@@ -4,7 +4,6 @@ import { MarketingFooter } from '@/components/marketing/site/marketing-footer'
 import { FeatureGrid, Steps } from '@/components/marketing/site/feature-grid'
 import { CostTable } from '@/components/marketing/site/cost-table'
 import { AccountingLogos } from '@/components/marketing/site/accounting-logos'
-import { LandingVideo } from '@/components/marketing/site/landing-video'
 
 export const metadata: Metadata = {
   title: 'For trades | WorkedWith',
@@ -56,7 +55,6 @@ export default function ForTradesPage() {
         </div>
       </section>
 
-      <LandingVideo title="See a job go from quote to paid" />
 
       <section className="px-4 py-16 sm:px-6">
         <div className="mx-auto max-w-6xl">

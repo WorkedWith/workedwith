@@ -14,7 +14,7 @@ import { InviteYourTradeLink } from '@/components/invite-your-trade'
 
 export const metadata: Metadata = {
   title: 'Find a Tradesperson | WorkedWith',
-  description: 'Search tradespeople near you. Every tradesperson on WorkedWith has confirmed jobs and genuine mutual reviews.',
+  description: 'Find trades near you. Every review on WorkedWith comes from a real, paid job.',
 }
 
 type PageProps = {
