@@ -51,8 +51,8 @@ export function bundleToInput(b: QuoteBundle, opts?: { copy?: boolean }): QuoteD
     quoteId: opts?.copy ? null : q.id,
     jobId: opts?.copy ? null : q.job_id,
     client: opts?.copy
-      ? { kind: 'person', name: '', companyName: '', mobile: '', email: '', jobAddress: '' }
-      : { kind: q.client_type, name: q.client_name, companyName: q.client_company_name ?? '', mobile: q.client_mobile, email: q.client_email, jobAddress: q.job_address ?? '' },
+      ? { kind: 'person', name: '', companyName: '', mobile: '', email: '', jobAddress: '', jobPostcode: '' }
+      : { kind: q.client_type, name: q.client_name, companyName: q.client_company_name ?? '', mobile: q.client_mobile, email: q.client_email, jobAddress: q.job_address ?? '', jobPostcode: q.job_postcode ?? '' },
     title: q.title,
     description: q.description ?? '',
     lines: b.lines.map(l => ({ description: l.description, pricePence: l.price_pence, kind: l.kind ?? 'other', quantity: Number(l.quantity ?? 1) })),
@@ -153,6 +153,7 @@ export async function persistDraft(
     client_mobile: input.client.mobile.trim(),
     client_email: input.client.email.trim().toLowerCase(),
     job_address: input.client.jobAddress.trim() || null,
+    job_postcode: (input.client.jobPostcode ?? '').trim().toUpperCase().slice(0, 10) || null,
     title: input.title.trim() || 'New job',
     description: input.description.trim() || null,
     photo_paths: input.photoPaths.slice(0, 10),
@@ -250,12 +251,13 @@ export async function createStagesFromQuote(admin: AdminClient, b: QuoteBundle, 
 }
 
 /**
- * Remember every line the trade sends, so it is suggested next time they type. No prompts: the latest price
- * and type win, and the trade can star, edit or delete them in Profile, Saved items.
+ * Lines the trade ticked "Save for future quotes" are added to their saved items (or updated with the latest
+ * price). Lines that match a saved item get counted as used, so the most used show first. Nothing else is
+ * kept: one off items like a particular kitchen stay on that quote only.
  */
 export async function rememberLines(admin: AdminClient, tradeUserId: string, lines: QuoteDraftInput['lines']): Promise<void> {
   const clean = lines
-    .map(l => ({ description: l.description.trim().slice(0, 200), pricePence: Math.round(l.pricePence), kind: l.kind ?? 'other' }))
+    .map(l => ({ description: l.description.trim().slice(0, 200), pricePence: Math.round(l.pricePence), kind: l.kind ?? 'labour', save: !!l.save }))
     .filter(l => l.description.length >= 2 && l.pricePence > 0)
   if (!clean.length) return
   const { data: existing } = await admin.from('saved_items').select('id, description, use_count').eq('trade_id', tradeUserId)
@@ -268,8 +270,9 @@ export async function rememberLines(admin: AdminClient, tradeUserId: string, lin
     seen.add(key)
     const found = byKey.get(key)
     if (found) {
-      await admin.from('saved_items').update({ price_pence: l.pricePence, kind: l.kind, use_count: ((found.use_count as number | null) ?? 0) + 1, last_used_at: now }).eq('id', found.id as string)
-    } else {
+      const patch = l.save ? { price_pence: l.pricePence, kind: l.kind } : {}
+      await admin.from('saved_items').update({ ...patch, use_count: ((found.use_count as number | null) ?? 0) + 1, last_used_at: now }).eq('id', found.id as string)
+    } else if (l.save) {
       await admin.from('saved_items').insert({ trade_id: tradeUserId, description: l.description, price_pence: l.pricePence, kind: l.kind, use_count: 1, last_used_at: now })
     }
   }

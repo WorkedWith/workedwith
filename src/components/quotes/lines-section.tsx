@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { saveSavedItem } from '@/actions/quotes'
 import { formatPenceExact } from '@/lib/money'
 import { EMPTY_LINE, lineTotalPence, quoteTotals, type DiscountInput, type Discounts, type LineInput } from '@/lib/quotes/calc'
 import type { LineKind } from '@/types/v42'
@@ -95,16 +96,17 @@ function PickItemSheet({ open, items, onPick, onNew, onClose }: {
         </>
       )}
       {items.length === 0 && !search.trim() && (
-        <p className="mt-4 text-sm text-gray-500">Items you add are remembered here, so next time you just tap them.</p>
+        <p className="mt-4 text-sm text-gray-500">Tick &quot;Save for future quotes&quot; on things you charge often, like a call out, and they&apos;ll be here next time.</p>
       )}
     </Sheet>
   )
 }
 
 /** A new item, or tapping an item on the quote: edit one item on its own screen. */
-function EditItemSheet({ initial, isNew, onSave, onDelete, onClose }: {
+function EditItemSheet({ initial, isNew, alreadySaved, onSave, onDelete, onClose }: {
   initial: LineInput
   isNew: boolean
+  alreadySaved: (description: string) => boolean
   onSave: (l: LineInput) => void
   onDelete: () => void
   onClose: () => void
@@ -117,19 +119,13 @@ function EditItemSheet({ initial, isNew, onSave, onDelete, onClose }: {
     if (!(draft.pricePence > 0)) return setError('Add a price.')
     onSave({ ...draft, description: draft.description.trim(), kind: isMaterials(draft.kind) ? 'materials' : 'labour' })
   }
+  const known = alreadySaved(draft.description)
   return (
     <Sheet
       open
       title={isNew ? 'New item' : 'Edit item'}
       onClose={onClose}
-      footer={
-        <div className="flex gap-2">
-          {!isNew && <button type="button" onClick={onDelete} className="min-h-[52px] rounded-xl px-4 text-sm font-semibold text-red-600">Delete</button>}
-          <button type="button" onClick={save} className="min-h-[52px] flex-1 rounded-xl bg-brand-amber text-base font-bold text-brand-navy">
-            {isNew ? 'Add to quote' : 'Save'}{total > 0 ? ` · ${formatPenceExact(total)}` : ''}
-          </button>
-        </div>
-      }
+      action={{ label: isNew ? 'Add' : 'Save', onClick: save }}
     >
       <label htmlFor="item-desc" className="mb-1 block text-sm font-semibold text-gray-700">Item</label>
       <input id="item-desc" value={draft.description} autoCapitalize="sentences" autoFocus={isNew && !draft.description}
@@ -158,8 +154,28 @@ function EditItemSheet({ initial, isNew, onSave, onDelete, onClose }: {
           <MoneyInput id="item-price" label="Price" valuePence={draft.pricePence} onChange={p => { setDraft({ ...draft, pricePence: p }); setError(null) }} />
         </div>
       </div>
-      {draft.quantity !== 1 && total > 0 && <p className="mt-2 text-right text-sm tabular-nums text-gray-600">{draft.quantity} × {formatPenceExact(draft.pricePence)} = {formatPenceExact(total)}</p>}
+      <p className="mt-3 flex items-baseline justify-between text-sm text-gray-600">
+        <span>{draft.quantity !== 1 && total > 0 ? `${draft.quantity} × ${formatPenceExact(draft.pricePence)}` : 'Item total'}</span>
+        <span className="text-base font-bold tabular-nums text-brand-navy">{formatPenceExact(total)}</span>
+      </p>
+
+      {known ? (
+        <p className="mt-4 rounded-xl bg-gray-50 px-3 py-2.5 text-sm text-gray-600">★ This is one of your saved items.</p>
+      ) : (
+        <label className="mt-4 flex min-h-[48px] items-start gap-3 rounded-xl border border-gray-200 p-3 text-sm">
+          <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={!!draft.save} onChange={e => setDraft({ ...draft, save: e.target.checked })} />
+          <span>
+            <span className="block font-semibold text-gray-900">Save for future quotes</span>
+            <span className="block text-gray-600">For things you charge often, like a call out. Leave it off for one offs.</span>
+          </span>
+        </label>
+      )}
       {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+
+      <button type="button" onClick={save} className="mt-5 min-h-[52px] w-full rounded-xl bg-brand-amber text-base font-bold text-brand-navy">
+        {isNew ? 'Add to quote' : 'Save'}
+      </button>
+      {!isNew && <button type="button" onClick={onDelete} className="mt-2 min-h-[48px] w-full rounded-xl text-sm font-semibold text-red-600">Delete item</button>}
     </Sheet>
   )
 }
@@ -198,14 +214,14 @@ function DiscountSheet({ initial, labourPence, materialsPence, grossPence, onSav
   const [d, setD] = useState<Discounts>(initial)
   const clean = (x: DiscountInput) => (x && x.value > 0 ? x : null)
   return (
-    <Sheet open title="Discounts" onClose={onClose}
-      footer={<button type="button" onClick={() => onSave({ labour: clean(d.labour), materials: clean(d.materials), job: clean(d.job) })} className="min-h-[52px] w-full rounded-xl bg-brand-amber text-base font-bold text-brand-navy">Save discounts</button>}>
+    <Sheet open title="Discounts" onClose={onClose} action={{ label: 'Save', onClick: () => onSave({ labour: clean(d.labour), materials: clean(d.materials), job: clean(d.job) }) }}>
       <p className="text-sm text-gray-500">Leave any at 0 for no discount. VAT is worked out after discounts.</p>
       <div className="divide-y divide-gray-100">
         {labourPence > 0 && <DiscountEditor label="Off the labour" sub={labourPence} value={d.labour} onChange={x => setD({ ...d, labour: x })} />}
         {materialsPence > 0 && <DiscountEditor label="Off the materials" sub={materialsPence} value={d.materials} onChange={x => setD({ ...d, materials: x })} />}
         <DiscountEditor label="Off the whole job" sub={grossPence} value={d.job} onChange={x => setD({ ...d, job: x })} />
       </div>
+      <button type="button" onClick={() => onSave({ labour: clean(d.labour), materials: clean(d.materials), job: clean(d.job) })} className="mt-4 min-h-[52px] w-full rounded-xl bg-brand-amber text-base font-bold text-brand-navy">Save discounts</button>
     </Sheet>
   )
 }
@@ -215,14 +231,22 @@ type Editing = { index: number | null; line: LineInput; key: number } | null
 /** Items on the quote, shown as a tidy list. Tap one to edit it; add from what you've charged before. */
 export function LinesSection({ q, set, savedItems, vatRegistered }: SectionProps & { savedItems: SavedItemOption[]; vatRegistered: boolean }) {
   const lines = q.lines.filter(l => l.description.trim() || l.pricePence > 0)
+  const [items, setItems] = useState<SavedItemOption[]>(savedItems)
   const [picking, setPicking] = useState(false)
+  const alreadySaved = (d: string) => items.some(i => i.description.toLowerCase() === d.trim().toLowerCase())
   const [editing, setEditing] = useState<Editing>(null)
   const [discounting, setDiscounting] = useState(0)
   const t = quoteTotals(lines, vatRegistered && q.vatApplies, q.discounts)
 
   const saveLine = (index: number | null, l: LineInput) => {
-    set({ lines: index === null ? [...lines, l] : lines.map((x, i) => (i === index ? l : x)) })
+    const { save, ...line } = l
+    set({ lines: index === null ? [...lines, line] : lines.map((x, i) => (i === index ? line : x)) })
     setEditing(null)
+    if (save && !alreadySaved(line.description)) {
+      // Saved straight away, so it's there for the next item and the next quote
+      setItems(prev => [...prev, { id: `new-${Date.now()}`, description: line.description, pricePence: line.pricePence, kind: line.kind, starred: false }])
+      void saveSavedItem({ description: line.description, pricePence: line.pricePence, kind: line.kind, starred: false })
+    }
   }
   const openEditor = (index: number | null, line: LineInput) => setEditing({ index, line, key: Date.now() })
 
@@ -281,7 +305,7 @@ export function LinesSection({ q, set, savedItems, vatRegistered }: SectionProps
 
       <PickItemSheet
         open={picking}
-        items={savedItems}
+        items={items}
         onClose={() => setPicking(false)}
         onPick={i => { setPicking(false); set({ lines: [...lines, { description: i.description, pricePence: i.pricePence, kind: isMaterials(i.kind) ? 'materials' : 'labour', quantity: 1 }] }) }}
         onNew={description => { setPicking(false); openEditor(null, { ...EMPTY_LINE, description }) }}
@@ -291,6 +315,7 @@ export function LinesSection({ q, set, savedItems, vatRegistered }: SectionProps
           key={editing.key}
           initial={editing.line}
           isNew={editing.index === null}
+          alreadySaved={alreadySaved}
           onClose={() => setEditing(null)}
           onSave={l => saveLine(editing.index, l)}
           onDelete={() => { if (editing.index !== null) set({ lines: lines.filter((_, i) => i !== editing.index) }); setEditing(null) }}

@@ -28,14 +28,15 @@ export function ClientSection({ q, set }: SectionProps) {
       </p>
       <div className="mt-4 space-y-3">
         {c.kind === 'company' && (
-          <div><Label htmlFor="cco">Company name</Label><Input id="cco" value={c.companyName} onChange={e => setC({ companyName: e.target.value })} /></div>
+          <div><Label htmlFor="cco">Company name</Label><Input id="cco" autoCapitalize="words" value={c.companyName} onChange={e => setC({ companyName: e.target.value })} /></div>
         )}
-        <div><Label htmlFor="cname">{c.kind === 'company' ? 'Contact name' : 'Name'}</Label><Input id="cname" autoComplete="off" value={c.name} onChange={e => setC({ name: e.target.value })} /></div>
+        <div><Label htmlFor="cname">{c.kind === 'company' ? 'Contact name' : 'Name'}</Label><Input id="cname" autoComplete="off" autoCapitalize="words" value={c.name} onChange={e => setC({ name: e.target.value })} /></div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><Label htmlFor="cmob">Mobile</Label><Input id="cmob" type="tel" inputMode="tel" value={c.mobile} onChange={e => setC({ mobile: e.target.value })} placeholder="07700 900123" /></div>
-          <div><Label htmlFor="cemail">Email</Label><Input id="cemail" type="email" inputMode="email" value={c.email} onChange={e => setC({ email: e.target.value })} /></div>
+          <div><Label htmlFor="cemail">Email</Label><Input id="cemail" type="email" inputMode="email" autoCapitalize="none" value={c.email} onChange={e => setC({ email: e.target.value })} /></div>
         </div>
-        <div><Label htmlFor="caddr">Job address</Label><TextArea id="caddr" rows={2} value={c.jobAddress} onChange={e => setC({ jobAddress: e.target.value })} /></div>
+        <div><Label htmlFor="caddr">Job address</Label><TextArea id="caddr" rows={2} autoCapitalize="words" autoComplete="street-address" value={c.jobAddress} onChange={e => setC({ jobAddress: e.target.value })} placeholder="House number and street, town" /></div>
+        <div className="w-40"><Label htmlFor="cpc" hint="Optional.">Postcode</Label><Input id="cpc" autoCapitalize="characters" autoComplete="postal-code" maxLength={8} value={c.jobPostcode} onChange={e => setC({ jobPostcode: e.target.value.toUpperCase() })} placeholder="WA14 1AB" /></div>
       </div>
     </Card>
   )
