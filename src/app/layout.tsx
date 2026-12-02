@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   },
   manifest: '/manifest.json',
   appleWebApp: { capable: true, title: 'WorkedWith', statusBarStyle: 'black-translucent' },
-  icons: { apple: '/icon-192.png' },
+  icons: { apple: '/apple-touch-icon.png' },
 }
 
 export const viewport: Viewport = {
