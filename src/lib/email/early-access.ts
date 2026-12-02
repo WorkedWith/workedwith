@@ -13,12 +13,12 @@ export function earlyAccessConfirmation(name: string): EmailContent {
       "Here's what you'll be able to do:",
     ],
     list: [
+      "**Know your client before you quote.** See how they've paid and treated other trades, before you commit your time.",
+      "**Build a reputation from real jobs.** Every review comes from a paid job, and your clients get reviewed too.",
       "**Quote from your phone.** Your client accepts in their own account, so the price is on record.",
       "**Get extras approved before you start them.** No arguments about the bill at the end.",
       "**Get paid by bank transfer.** Straight to your bank, with no transaction fees.",
       "**Stop chasing.** Reminders and late payment notices go out for you.",
-      "**Know your client before you quote.** See how they've paid and treated other trades.",
-      "**Build a reputation from real jobs.** Every review comes from a paid job, and your clients get reviewed too.",
     ],
     closing: [
       "It's £19.99 a month after a 30 day free trial, with no card needed to start. Your clients never pay a penny.",
