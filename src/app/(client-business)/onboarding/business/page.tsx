@@ -28,7 +28,7 @@ export default async function BusinessOnboardingPage() {
   if (userData.organisation_id) redirect('/dashboard')
 
   return (
-    <main className="min-h-screen bg-brand-navy flex flex-col items-center justify-center p-4">
+    <main className="min-h-screen bg-brand-navy flex flex-col items-center px-4 pb-10 pt-8 sm:justify-center sm:py-12">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <span className="text-2xl font-bold tracking-tight text-white">

@@ -24,7 +24,7 @@ export default async function LogJobPage() {
   const isFirstJob = (tradeProfile?.total_jobs ?? 0) === 0
 
   return (
-    <main className="min-h-screen bg-brand-navy flex flex-col items-center justify-center p-4">
+    <main className="min-h-screen bg-brand-navy flex flex-col items-center px-4 pb-10 pt-8 sm:justify-center sm:py-12">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <h1 className="text-2xl sm:text-3xl font-bold text-white">Log a job with a client</h1>

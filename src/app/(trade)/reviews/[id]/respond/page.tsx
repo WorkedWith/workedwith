@@ -9,7 +9,7 @@ export const metadata = { title: 'Respond to a review | WorkedWith' }
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="min-h-screen bg-brand-navy flex flex-col items-center justify-center p-4">
+    <main className="min-h-screen bg-brand-navy flex flex-col items-center px-4 pb-10 pt-8 sm:justify-center sm:py-12">
       <div className="w-full max-w-md">{children}</div>
     </main>
   )
