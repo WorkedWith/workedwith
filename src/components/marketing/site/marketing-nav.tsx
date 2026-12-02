@@ -7,7 +7,6 @@ const LINKS = [
   { href: '/for-clients', label: 'For clients' },
   { href: '/pricing', label: 'Pricing' },
   { href: '/faq', label: 'FAQ' },
-  { href: '/find', label: 'Find a trade' },
 ]
 
 /** Top bar for every marketing page. Collapses to a menu button on phones. */

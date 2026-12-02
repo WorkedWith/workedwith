@@ -13,7 +13,6 @@ export function MarketingFooter() {
           <a href="/faq" className="block hover:text-white">FAQ</a>
         </div>
         <div className="space-y-2 text-sm">
-          <a href="/find" className="block hover:text-white">Find a trade</a>
           <a href="/terms" className="block hover:text-white">Terms</a>
           <a href="/privacy" className="block hover:text-white">Privacy</a>
         </div>

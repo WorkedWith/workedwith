@@ -57,7 +57,15 @@ export default function HomePage() {
             </li>
           ))}
         </ul>
-        <div className="mx-auto mt-8 flex max-w-6xl justify-center"><AccountingLogos /></div>
+        <div className="mx-auto mt-4 flex max-w-6xl flex-col gap-5 rounded-2xl bg-white p-6 shadow-sm md:flex-row md:items-center md:justify-between">
+          <div className="max-w-md">
+            <h2 className="text-lg font-bold text-brand-navy">Your books stay up to date</h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-gray-600">
+              Invoices and payments sync to your accounting software, so there&apos;s nothing to type in twice. Switch it on whenever you&apos;re ready.
+            </p>
+          </div>
+          <AccountingLogos />
+        </div>
       </section>
 
       <section className="px-4 pb-14 sm:px-6">
@@ -79,7 +87,7 @@ export default function HomePage() {
             <span className="block text-lg font-bold text-brand-navy">Looking for a trade?</span>
             <span className="block text-sm text-gray-600">Every review comes from a real, paid job. Always free for clients.</span>
           </span>
-          <span className="inline-flex min-h-[44px] items-center rounded-xl bg-brand-navy px-5 text-sm font-bold text-white">Find a trade near you</span>
+          <span className="inline-flex min-h-[44px] items-center rounded-xl bg-brand-navy px-5 text-sm font-bold text-white">How it works for clients</span>
         </a>
       </section>
 
