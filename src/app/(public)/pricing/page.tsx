@@ -11,7 +11,6 @@ export const metadata: Metadata = {
 const EVERY_TRADE: [string, string][] = [
   ['Quotes, jobs, invoices, chasing', 'Unlimited'],
   ['Bank transfer payments and automatic matching', 'Included, no transaction fees'],
-  ['Accounting sync', 'Optional: Xero, QuickBooks, FreeAgent or Sage'],
   ['Profile gallery', 'Up to 10 photos'],
   ['Featured jobs', 'Up to 3 paid WorkedWith jobs, 5 photos each'],
   ['Operating districts', 'Up to 20 postcode districts'],

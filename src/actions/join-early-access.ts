@@ -2,8 +2,10 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { TRADE_TYPES } from '@/lib/trade-types'
+import { sendEmail } from '@/lib/email/send'
+import { earlyAccessConfirmation } from '@/lib/email/early-access'
 
-export type EarlyAccessState = { ok: boolean; error?: string }
+export type EarlyAccessState = { ok: boolean; error?: string; name?: string; email?: string }
 
 const clean = (v: FormDataEntryValue | null, max = 120): string => String(v ?? '').trim().slice(0, max)
 
@@ -39,10 +41,13 @@ export async function joinEarlyAccess(_prev: EarlyAccessState, form: FormData): 
     source: clean(form.get('source'), 60) || null,
   })
   // Already on the list: treat as a success rather than an error.
-  if (error?.code === '23505') return { ok: true }
+  if (error?.code === '23505') return { ok: true, name, email }
   if (error) {
     console.error('early access insert failed', error.message)
     return { ok: false, error: 'Something went wrong. Please try again, or email hello@workedwith.co.uk.' }
   }
-  return { ok: true }
+  // A failed email never fails the sign up: they're already on the list.
+  const sent = await sendEmail(email, earlyAccessConfirmation(name))
+  if (!sent.ok) console.error('early access email failed', sent.error)
+  return { ok: true, name, email }
 }

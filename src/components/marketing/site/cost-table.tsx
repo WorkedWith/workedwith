@@ -3,7 +3,6 @@ const ROWS: { what: string; cost: string; note?: string }[] = [
   { what: 'WorkedWith', cost: '£19.99 a month', note: 'After a 30 day free trial. Everything included.' },
   { what: 'Bank transfer payments from clients', cost: 'Free', note: 'No transaction fees, ever.' },
   { what: 'Connecting your bank so invoices mark themselves paid', cost: 'Free', note: 'WorkedWith pays for it.' },
-  { what: 'Accounting software sync', cost: 'Free', note: 'You need your own Xero, QuickBooks, FreeAgent or Sage account.' },
   { what: 'Card payments (optional, only if you switch them on)', cost: "Stripe's fee", note: 'Charged by Stripe directly, currently 1.5% + 20p for standard UK cards. WorkedWith takes nothing.' },
   { what: 'Boosted Districts (optional)', cost: '£10 a month per district' },
 ]
