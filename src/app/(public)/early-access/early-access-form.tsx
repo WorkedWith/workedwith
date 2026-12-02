@@ -55,9 +55,9 @@ export function EarlyAccessForm({ source }: { source?: string }) {
       <fieldset>
         <legend className={label}>Is your business a limited company?</legend>
         <div className="flex flex-wrap gap-2">
-          {[['yes', 'Yes'], ['no', 'No'], ['not_sure', 'Not sure']].map(([v, l]) => (
+          {[['yes', 'Yes'], ['no', 'No']].map(([v, l]) => (
             <label key={v} className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-gray-300 px-4 text-sm has-[:checked]:border-brand-navy has-[:checked]:bg-brand-navy/5">
-              <input type="radio" className="h-4 w-4 accent-brand-navy" name="is_limited_company" value={v} defaultChecked={v === 'not_sure'} />{l}
+              <input type="radio" className="h-4 w-4 accent-brand-navy" name="is_limited_company" value={v} required />{l}
             </label>
           ))}
         </div>
