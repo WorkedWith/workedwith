@@ -40,18 +40,17 @@ export default function HomePage() {
                 Looking for a trade?
               </a>
             </div>
-            <p className="mt-4 text-sm text-white/50">Opening soon. Join early access and be first in. Always free for clients.</p>
+            <p className="mt-4 text-sm text-white/50">We open soon. Join early access to get in first. Always free for clients.</p>
           </div>
           <LandingVideo />
         </div>
       </header>
 
       <section className="px-4 py-14 sm:px-6">
-        <ul className="mx-auto grid max-w-6xl gap-4 sm:grid-cols-3">
-          {PROOF.map((p, i) => (
-            <li key={p.title} className="rounded-2xl bg-white p-6 shadow-sm">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-amber text-sm font-bold text-brand-navy">{i + 1}</span>
-              <h2 className="mt-4 text-lg font-bold text-brand-navy">{p.title}</h2>
+        <ul className="mx-auto grid max-w-6xl gap-x-10 sm:grid-cols-3">
+          {PROOF.map(p => (
+            <li key={p.title} className="border-t-2 border-brand-navy py-5">
+              <h2 className="text-lg font-bold text-brand-navy">{p.title}</h2>
               <p className="mt-1.5 text-sm leading-relaxed text-gray-600">{p.body}</p>
             </li>
           ))}
@@ -59,7 +58,7 @@ export default function HomePage() {
       </section>
 
       <section className="px-4 pb-14 sm:px-6">
-        <div className="mx-auto max-w-3xl rounded-3xl bg-brand-navy p-8 text-center text-white sm:p-10">
+        <div className="mx-auto max-w-3xl rounded-2xl bg-brand-navy p-8 text-center text-white sm:p-10">
           <h2 className="text-2xl font-bold sm:text-3xl">One price. No transaction fees.</h2>
           <p className="mt-3 text-white/70">
             £19.99 a month after a 30 day free trial, with no card needed to start. WorkedWith never holds your money.

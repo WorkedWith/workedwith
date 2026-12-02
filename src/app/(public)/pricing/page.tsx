@@ -11,7 +11,6 @@ export const metadata: Metadata = {
 const EVERY_TRADE: [string, string][] = [
   ['Quotes, jobs, invoices, chasing', 'Unlimited'],
   ['Bank transfer payments and automatic matching', 'Included, no transaction fees'],
-  ['Accounting sync', 'Optional: Xero, QuickBooks, FreeAgent or Sage'],
   ['Profile gallery', 'Up to 10 photos'],
   ['Featured jobs', 'Up to 3 paid WorkedWith jobs, 5 photos each'],
   ['Operating districts', 'Up to 20 postcode districts'],
@@ -34,15 +33,14 @@ export default function PricingPage() {
       </header>
 
       <section className="px-4 sm:px-6">
-        <div className="mx-auto max-w-md rounded-3xl border-2 border-brand-amber bg-white p-8 text-center shadow-sm">
-          <p className="text-sm font-semibold uppercase tracking-widest text-amber-700">For trades</p>
-          <p className="mt-4 text-5xl font-bold text-brand-navy">£19.99</p>
+        <div className="mx-auto max-w-md rounded-2xl border-2 border-brand-navy bg-white p-8 text-center">
+          <p className="text-5xl font-bold text-brand-navy">£19.99</p>
           <p className="mt-1 text-gray-500">a month, after a 30 day free trial</p>
-          <ul className="mt-6 space-y-2 text-left text-sm text-gray-700">
-            <li>✓ Every feature included</li>
-            <li>✓ No card needed to start</li>
-            <li>✓ No transaction fees on bank payments</li>
-            <li>✓ Cancel any time</li>
+          <ul className="mt-6 divide-y divide-gray-100 border-y border-gray-100 text-left text-sm text-gray-700">
+            <li className="py-2.5">Every feature included</li>
+            <li className="py-2.5">No card needed to start</li>
+            <li className="py-2.5">No transaction fees on bank payments</li>
+            <li className="py-2.5">Cancel any time</li>
           </ul>
           <a href="/early-access" className="mt-8 flex min-h-[52px] items-center justify-center rounded-xl bg-brand-amber text-base font-bold text-brand-navy hover:bg-amber-400">
             Get early access
@@ -61,7 +59,7 @@ export default function PricingPage() {
       <section className="px-4 pb-14 sm:px-6">
         <div className="mx-auto max-w-3xl">
           <h2 className="text-2xl font-bold text-brand-navy">What every trade gets</h2>
-          <div className="mt-6 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+          <div className="mt-6 overflow-hidden rounded-2xl border border-gray-200 bg-white">
             <dl className="divide-y divide-gray-100">
               {EVERY_TRADE.map(([feature, value]) => (
                 <div key={feature} className="grid gap-1 px-5 py-3.5 sm:grid-cols-2 sm:gap-4">
@@ -76,14 +74,14 @@ export default function PricingPage() {
 
       <section className="px-4 pb-16 sm:px-6">
         <div className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl bg-white p-6 shadow-sm">
+          <div className="rounded-2xl border border-gray-200 bg-white p-6">
             <h3 className="text-base font-bold text-brand-navy">If the trial ends without a card</h3>
             <p className="mt-2 text-sm text-gray-600">
               You can&apos;t send new quotes, your listing is hidden and chasing stops. Clients can still pay invoices
               you&apos;ve already sent, and you can still mark payments, download invoices and write open reviews.
             </p>
           </div>
-          <div className="rounded-2xl bg-white p-6 shadow-sm">
+          <div className="rounded-2xl border border-gray-200 bg-white p-6">
             <h3 className="text-base font-bold text-brand-navy">Clients are always free</h3>
             <p className="mt-2 text-sm text-gray-600">
               Clients never pay WorkedWith. They pay the trade directly, by bank transfer or by card if the trade takes cards,

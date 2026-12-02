@@ -40,8 +40,6 @@ export default function EarlyAccessPage({ searchParams }: { searchParams: { from
             </p>
           </div>
           <div className="flex flex-col justify-center rounded-2xl bg-white p-6 sm:p-8">
-            <h2 className="text-xl font-bold text-brand-navy">Join the early access list</h2>
-            <p className="mb-6 mt-1 text-sm text-gray-500">Takes a minute. We only use this to tell you when we open.</p>
             <EarlyAccessForm source={from} />
           </div>
         </div>

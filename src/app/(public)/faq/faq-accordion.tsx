@@ -63,7 +63,7 @@ const FAQS: { q: string; a: string }[] = [
 
 export function FaqAccordion() {
   return (
-    <div className="divide-y divide-gray-100 rounded-2xl border border-gray-200 bg-white overflow-hidden shadow-sm">
+    <div className="divide-y divide-gray-100 rounded-2xl border border-gray-200 bg-white overflow-hidden">
       {FAQS.map(({ q, a }) => (
         <AccordionItem key={q} question={q} answer={a} />
       ))}

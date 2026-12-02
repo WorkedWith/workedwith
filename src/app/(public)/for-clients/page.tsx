@@ -27,9 +27,8 @@ export default function ForClientsPage() {
           <p className="mx-auto mt-4 max-w-xl text-balance text-lg leading-relaxed text-white/75">
             Every review on WorkedWith comes from a real, paid job. Always free for clients.
           </p>
-          <div className="mx-auto mt-8 max-w-xl rounded-2xl bg-white/10 p-6 shadow-xl ring-1 ring-white/20">
-            <p className="text-sm font-semibold uppercase tracking-widest text-brand-amber">Directory opens soon</p>
-            <p className="mt-3 text-lg font-semibold text-white">We&apos;re adding trades in Altrincham and Hale first, then across South Manchester.</p>
+          <div className="mx-auto mt-8 max-w-xl rounded-2xl border border-white/15 p-6">
+            <p className="text-lg font-semibold text-white">The directory opens soon. We&apos;re adding trades in Altrincham and Hale first, then across South Manchester.</p>
             <p className="mt-2 text-sm leading-relaxed text-white/70">
               Plumbers, electricians, builders, decorators and more, each with reviews from real, paid jobs.
             </p>
@@ -40,9 +39,9 @@ export default function ForClientsPage() {
       <section className="px-4 py-14 sm:px-6">
         <div className="mx-auto max-w-6xl">
           <h2 className="text-center text-2xl font-bold text-brand-navy sm:text-3xl">Why you can trust the reviews</h2>
-          <ul className="mt-8 grid gap-4 sm:grid-cols-3">
+          <ul className="mt-8 grid gap-x-10 sm:grid-cols-3">
             {TRUST.map(f => (
-              <li key={f.title} className="rounded-2xl bg-white p-6 shadow-sm">
+              <li key={f.title} className="border-t-2 border-brand-navy py-5">
                 <h3 className="text-lg font-bold text-brand-navy">{f.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-gray-600">{f.body}</p>
               </li>
@@ -52,19 +51,18 @@ export default function ForClientsPage() {
       </section>
 
       <section className="px-4 pb-14 sm:px-6">
-        <div className="mx-auto grid max-w-6xl items-center gap-8 rounded-3xl bg-white p-8 shadow-sm sm:p-10 lg:grid-cols-[1fr_380px]">
+        <div className="mx-auto grid max-w-6xl items-center gap-8 rounded-2xl border border-gray-200 bg-white p-8 sm:p-10 lg:grid-cols-[1fr_380px]">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-widest text-amber-700">Your reviews</p>
-            <h2 className="mt-3 text-3xl font-bold text-brand-navy">Trades review you too</h2>
+            <h2 className="text-3xl font-bold text-brand-navy">Trades review you too</h2>
             <p className="mt-4 leading-relaxed text-gray-600">
               After each job, you and your trade review each other. Clear about what you want and paid on time? Your record
               shows it, and good trades are happy to work for you.
             </p>
-            <ul className="mt-6 space-y-3 text-sm text-gray-700">
-              <li className="flex gap-3"><span className="font-bold text-green-700">✓</span><span><b>Private.</b> Your record is never public or searchable by name. Only trades quoting you can see it.</span></li>
-              <li className="flex gap-3"><span className="font-bold text-green-700">✓</span><span><b>Fair.</b> Every review comes from a real job, and you can reply to any review or dispute it.</span></li>
-              <li className="flex gap-3"><span className="font-bold text-green-700">✓</span><span><b>In your hands.</b> Nothing on a job is agreed unless you approve it in your own account.</span></li>
-            </ul>
+            <dl className="mt-6 divide-y divide-gray-200 border-y border-gray-200 text-sm">
+              <div className="py-3"><dt className="font-semibold text-brand-navy">Private</dt><dd className="mt-0.5 text-gray-600">Your record is never public or searchable by name. Only trades quoting you can see it.</dd></div>
+              <div className="py-3"><dt className="font-semibold text-brand-navy">Fair</dt><dd className="mt-0.5 text-gray-600">Every review comes from a real job, and you can reply to any review or dispute it.</dd></div>
+              <div className="py-3"><dt className="font-semibold text-brand-navy">In your hands</dt><dd className="mt-0.5 text-gray-600">Nothing on a job is agreed unless you approve it in your own account.</dd></div>
+            </dl>
           </div>
           <div aria-hidden="true" className="rounded-2xl border border-gray-100 bg-gray-50 p-5">
             <div className="flex items-center gap-3">
@@ -94,7 +92,7 @@ export default function ForClientsPage() {
       </section>
 
       <section className="px-4 pb-16 sm:px-6">
-        <div className="mx-auto max-w-3xl rounded-3xl bg-brand-navy p-8 text-center text-white sm:p-10">
+        <div className="mx-auto max-w-3xl rounded-2xl bg-brand-navy p-8 text-center text-white sm:p-10">
           <h2 className="text-2xl font-bold">Are you a tradesperson?</h2>
           <p className="mt-3 text-white/70">
             Quote, invoice and get paid in one place, and build a reputation from every paid job.

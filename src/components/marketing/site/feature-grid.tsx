@@ -1,26 +1,27 @@
-export type Feature = { title: string; body: string; icon: string }
+export type Feature = { title: string; body: string }
 
-export function FeatureGrid({ items, columns = 3 }: { items: Feature[]; columns?: 2 | 3 }) {
+/** Plain two column list with hairlines. No icons or cards. */
+export function FeatureGrid({ items }: { items: Feature[] }) {
   return (
-    <ul className={`grid gap-4 sm:grid-cols-2 ${columns === 3 ? 'lg:grid-cols-3' : ''}`}>
+    <dl className="grid gap-x-12 border-t border-gray-200 sm:grid-cols-2">
       {items.map(f => (
-        <li key={f.title} className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-          <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-xl">{f.icon}</span>
-          <h3 className="mt-4 text-lg font-bold text-brand-navy">{f.title}</h3>
-          <p className="mt-2 text-sm leading-relaxed text-gray-600">{f.body}</p>
-        </li>
+        <div key={f.title} className="border-b border-gray-200 py-6">
+          <dt className="text-lg font-bold text-brand-navy">{f.title}</dt>
+          <dd className="mt-1.5 leading-relaxed text-gray-600">{f.body}</dd>
+        </div>
       ))}
-    </ul>
+    </dl>
   )
 }
 
 export function Steps({ items }: { items: { title: string; body: string }[] }) {
   return (
-    <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <ol className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4">
       {items.map((s, i) => (
-        <li key={s.title} className="rounded-2xl bg-white p-6 shadow-sm">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-amber text-sm font-bold text-brand-navy">{i + 1}</span>
-          <h3 className="mt-4 text-base font-bold text-brand-navy">{s.title}</h3>
+        <li key={s.title} className="border-t-2 border-brand-navy py-5">
+          <h3 className="text-base font-bold text-brand-navy">
+            <span className="text-amber-600">{i + 1}.</span> {s.title}
+          </h3>
           <p className="mt-1.5 text-sm leading-relaxed text-gray-600">{s.body}</p>
         </li>
       ))}

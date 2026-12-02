@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { useFormState, useFormStatus } from 'react-dom'
 import { joinEarlyAccess, type EarlyAccessState } from '@/actions/join-early-access'
 import { TRADE_TYPES } from '@/lib/trade-types'
@@ -7,6 +8,21 @@ import { TRADE_TYPES } from '@/lib/trade-types'
 const input = 'min-h-[48px] w-full rounded-xl border border-gray-300 bg-white px-3.5 py-3 text-base text-gray-900 focus:border-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-navy/20'
 const label = 'mb-1.5 block text-sm font-semibold text-gray-800'
 const select = `${input} appearance-none pr-10`
+
+function CopyLink() {
+  const [copied, setCopied] = useState(false)
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        navigator.clipboard?.writeText('https://workedwith.co.uk/early-access').then(() => setCopied(true), () => setCopied(false))
+      }}
+      className="inline-flex min-h-[44px] items-center rounded-xl border border-gray-300 px-4 text-sm font-semibold text-brand-navy hover:bg-gray-50"
+    >
+      {copied ? 'Link copied' : 'Copy the link'}
+    </button>
+  )
+}
 
 function Submit() {
   const { pending } = useFormStatus()
@@ -20,15 +36,37 @@ function Submit() {
 export function EarlyAccessForm({ source }: { source?: string }) {
   const [state, action] = useFormState<EarlyAccessState, FormData>(joinEarlyAccess, { ok: false })
   if (state.ok) {
+    const first = state.name?.split(/\s+/)[0]
     return (
-      <div className="rounded-2xl bg-green-50 p-6 text-center">
-        <p className="text-xl font-bold text-green-900">You&apos;re on the list</p>
-        <p className="mt-2 text-sm text-green-800">We&apos;ll email you as soon as WorkedWith opens, so you can be one of the first trades on it.</p>
+      <div>
+        <h2 className="text-2xl font-bold text-brand-navy">You&apos;re on the list{first ? `, ${first}` : ''}.</h2>
+        <p className="mt-3 leading-relaxed text-gray-600">
+          We&apos;ve sent a confirmation to <span className="font-semibold text-gray-900">{state.email}</span>. We&apos;ll email you
+          again the day WorkedWith opens, and you&apos;ll get in before everyone else.
+        </p>
+        <dl className="mt-6 divide-y divide-gray-200 border-y border-gray-200">
+          <div className="py-4">
+            <dt className="font-semibold text-brand-navy">See how it works</dt>
+            <dd className="mt-1 text-sm text-gray-600">
+              The 58 second video on the <a href="/" className="underline">home page</a> walks through a job from quote to paid.
+            </dd>
+          </div>
+          <div className="py-4">
+            <dt className="font-semibold text-brand-navy">Know another trade who&apos;d want this?</dt>
+            <dd className="mt-1 text-sm text-gray-600">Send them workedwith.co.uk/early-access</dd>
+            <dd className="mt-3"><CopyLink /></dd>
+          </div>
+        </dl>
+        <p className="mt-6 text-sm text-gray-500">Not in your inbox? Check your spam folder, or email hello@workedwith.co.uk.</p>
       </div>
     )
   }
   return (
     <form action={action} className="space-y-4">
+      <div className="mb-6">
+        <h2 className="text-xl font-bold text-brand-navy">Join the early access list</h2>
+        <p className="mt-1 text-sm text-gray-500">Takes a minute. We only use this to tell you when we open.</p>
+      </div>
       <input type="hidden" name="source" value={source ?? ''} />
       <div className="grid gap-4 sm:grid-cols-2">
         <div><label htmlFor="name" className={label}>Your name</label><input id="name" name="name" required autoComplete="name" className={input} /></div>
