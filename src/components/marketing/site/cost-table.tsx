@@ -9,7 +9,7 @@ const ROWS: { what: string; cost: string; note?: string }[] = [
 
 export function CostTable() {
   return (
-    <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+    <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
       <dl className="divide-y divide-gray-100">
         {ROWS.map(r => (
           <div key={r.what} className="grid gap-1 px-5 py-4 sm:grid-cols-5 sm:gap-4">

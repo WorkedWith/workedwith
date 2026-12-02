@@ -17,15 +17,15 @@ const STEPS = [
 ]
 
 const FEATURES = [
-  { title: 'Quotes in under a minute', body: 'Saved items, copy a past quote, deposits, stages and VAT. The whole builder works one handed on a phone.' },
-  { title: 'Extras approved before the work', body: 'Send a variation from site with photos. The client approves it in their account, so there are no arguments at the end.' },
-  { title: 'Paid by bank transfer, no fees', body: 'Clients pay straight into your account using the reference on the invoice. Connect your bank and invoices mark themselves paid.' },
-  { title: 'Chasing done for you', body: 'Friendly reminders before the due date, then late payment notices in your name. A letter before action is ready when you need it.' },
-  { title: 'Know who pays before you quote', body: 'See a client’s record from other trades: jobs paid on time, reviews and red flags. Every client is reviewed too.' },
-  { title: 'A reputation from real jobs', body: 'Every review is tied to a paid job. Clients who liked how you worked come back to find you in the directory.' },
-  { title: 'Ready for your accountant', body: 'Download your invoices and payments as a CSV whenever you need them.' },
-  { title: 'Your profile link and QR code', body: 'For your van, your cards and social media. Clients tap Email now and the enquiry lands in your own inbox.' },
-  { title: 'Your money never touches us', body: 'WorkedWith never holds or moves money. Open banking only reads incoming payments so invoices can mark themselves paid.' },
+  { icon: '📝', title: 'Quotes in under a minute', body: 'Saved items, copy a past quote, deposits, stages and VAT. The whole builder works one handed on a phone.' },
+  { icon: '✅', title: 'Extras approved before the work', body: 'Send a variation from site with photos. The client approves it in their account, so there are no arguments at the end.' },
+  { icon: '🏦', title: 'Paid by bank transfer, no fees', body: 'Clients pay straight into your account using the reference on the invoice. Connect your bank and invoices mark themselves paid.' },
+  { icon: '⏰', title: 'Chasing done for you', body: 'Friendly reminders before the due date, then late payment notices in your name. A letter before action is ready when you need it.' },
+  { icon: '🔎', title: 'Know who pays before you quote', body: 'See a client’s record from other trades: jobs paid on time, reviews and red flags. Every client is reviewed too.' },
+  { icon: '⭐', title: 'A reputation from real jobs', body: 'Every review is tied to a paid job. Clients who liked how you worked come back to find you in the directory.' },
+  { icon: '📒', title: 'Ready for your accountant', body: 'Download your invoices and payments as a CSV whenever you need them.' },
+  { icon: '📱', title: 'Your profile link and QR code', body: 'For your van, your cards and social media. Clients tap Email now and the enquiry lands in your own inbox.' },
+  { icon: '🔒', title: 'Your money never touches us', body: 'WorkedWith never holds or moves money. Open banking only reads incoming payments so invoices can mark themselves paid.' },
 ]
 
 export default function ForTradesPage() {
@@ -35,14 +35,15 @@ export default function ForTradesPage() {
 
       <header className="bg-brand-navy px-4 pb-16 pt-12 sm:px-6 sm:pt-16">
         <div className="mx-auto max-w-4xl text-center">
-          <h1 className="text-balance text-4xl font-bold leading-tight text-white sm:text-6xl">Every job agreed. Every job paid.</h1>
+          <p className="text-sm font-semibold uppercase tracking-widest text-brand-amber">For trades</p>
+          <h1 className="mt-3 text-balance text-4xl font-bold leading-tight text-white sm:text-6xl">Every job agreed. Every job paid.</h1>
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-white/70">
             Quote, invoice and get paid in one place. Every job builds your reputation, and you&apos;ll know who pays before you quote.
           </p>
           <a href="/early-access" className="mt-8 inline-flex min-h-[52px] items-center justify-center rounded-xl bg-brand-amber px-8 text-base font-bold text-brand-navy hover:bg-amber-400">
             Get early access
           </a>
-          <p className="mt-3 text-sm text-white/50">30 days free, no card needed. Then £19.99 a month, with no transaction fees.</p>
+          <p className="mt-3 text-sm text-white/50">No card needed. £19.99 a month after that. No transaction fees.</p>
         </div>
       </header>
 
@@ -52,6 +53,7 @@ export default function ForTradesPage() {
           <div className="mt-10"><Steps items={STEPS} /></div>
         </div>
       </section>
+
 
       <section className="px-4 py-16 sm:px-6">
         <div className="mx-auto max-w-6xl">
