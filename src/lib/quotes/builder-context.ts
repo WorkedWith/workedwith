@@ -1,7 +1,8 @@
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { hasActivePlan } from '@/lib/plan'
 import { hasBankDetails } from '@/lib/getting-paid/bank-account'
-import type { QuoteDraftInput } from './calc'
+import { EMPTY_LINE, NO_DISCOUNTS, type QuoteDraftInput } from './calc'
+import type { LineKind } from '@/types/v42'
 import type { PastQuoteOption, SavedItemOption } from '@/components/quotes/builder-types'
 
 type AdminClient = ReturnType<typeof createAdminClient>
@@ -18,7 +19,8 @@ export type BuilderContext = {
 export async function loadBuilderContext(admin: AdminClient, userId: string): Promise<BuilderContext> {
   const [{ data: tp }, { data: items }, { data: past }, plan, bank] = await Promise.all([
     admin.from('trade_profiles').select('company_name, vat_number, default_deposit_for, default_deposit_refundable, default_non_refundable_from, extra_terms').eq('user_id', userId).maybeSingle(),
-    admin.from('saved_items').select('id, description, price_pence').eq('trade_id', userId).order('description'),
+    admin.from('saved_items').select('id, description, price_pence, kind, starred, use_count, last_used_at').eq('trade_id', userId)
+      .order('starred', { ascending: false }).order('use_count', { ascending: false }).order('last_used_at', { ascending: false, nullsFirst: false }).limit(500),
     admin.from('quotes').select('id, title, client_name, total_pence').eq('trade_user_id', userId).neq('status', 'draft').order('created_at', { ascending: false }).limit(10),
     hasActivePlan(userId, admin),
     hasBankDetails(admin, userId),
@@ -30,7 +32,7 @@ export async function loadBuilderContext(admin: AdminClient, userId: string): Pr
   return {
     businessName: (tp?.company_name as string | null) ?? 'Your business',
     vatRegistered: !!tp?.vat_number,
-    savedItems: (items ?? []).map(i => ({ id: i.id as string, description: i.description as string, pricePence: i.price_pence as number })),
+    savedItems: (items ?? []).map(i => ({ id: i.id as string, description: i.description as string, pricePence: i.price_pence as number, kind: ((i.kind as LineKind | null) ?? 'other'), starred: !!i.starred })),
     pastQuotes: (past ?? []).map(p => ({ id: p.id as string, title: p.title as string, clientName: p.client_name as string, totalPence: p.total_pence as number })),
     blockers,
     defaults: {
@@ -39,7 +41,9 @@ export async function loadBuilderContext(admin: AdminClient, userId: string): Pr
       client: { kind: 'person', name: '', companyName: '', mobile: '', email: '', jobAddress: '' },
       title: '',
       description: '',
-      lines: [{ description: '', pricePence: 0 }],
+      lines: [{ ...EMPTY_LINE }],
+      discounts: NO_DISCOUNTS,
+      workDone: false,
       vatApplies: !!tp?.vat_number,
       validDays: 30,
       plannedStart: { type: 'to_be_agreed', date: null },

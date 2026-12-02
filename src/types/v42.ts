@@ -158,6 +158,14 @@ export interface Quote {
   net_pence: number
   vat_pence: number
   total_pence: number
+  labour_discount_mode: DiscountMode | null
+  labour_discount_value: number | null
+  materials_discount_mode: DiscountMode | null
+  materials_discount_value: number | null
+  job_discount_mode: DiscountMode | null
+  job_discount_value: number | null
+  discount_pence: number
+  work_done: boolean
   extra_terms: string | null
   terms_snapshot: TermsSnapshot | null
   follow_ups_enabled: boolean
@@ -176,7 +184,10 @@ export interface Quote {
   updated_at: string
 }
 
-export interface QuoteLine { id: string; quote_id: string; position: number; description: string; price_pence: number }
+export type LineKind = 'labour' | 'materials' | 'other'
+export type DiscountMode = 'amount' | 'percent'
+/** price_pence is the unit price; the line total is quantity times it. */
+export interface QuoteLine { id: string; quote_id: string; position: number; description: string; price_pence: number; kind: LineKind; quantity: number }
 export interface QuoteStage { id: string; quote_id: string; position: number; name: string; amount_pence: number }
 export interface QuoteChangeRequest { id: string; quote_id: string; note: string; requested_by_user_id: string | null; created_at: string; resolved_by_version: number | null }
 export interface QuoteFollowUp { id: string; quote_id: string; kind: string; sent_at: string }
@@ -211,7 +222,7 @@ export interface PaymentStage {
   created_at: string
 }
 
-export interface SavedItem { id: string; trade_id: string; description: string; price_pence: number; vat_applies: boolean; created_at: string }
+export interface SavedItem { id: string; trade_id: string; description: string; price_pence: number; vat_applies: boolean; kind: LineKind; starred: boolean; use_count: number; last_used_at: string | null; created_at: string }
 
 // ── Phase 4: start dates and job events ──────────────────────
 

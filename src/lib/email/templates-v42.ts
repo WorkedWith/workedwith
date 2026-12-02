@@ -9,7 +9,20 @@ const url = (path: string) => (path.startsWith('http') ? path : `${APP_URL}${pat
 
 // ── Quotes to clients ─────────────────────────────────────────
 
-export function quoteSentEmail(p: { business: string; title: string; totalPence: number; link: string; updated: boolean; validUntil: string }): EmailContent {
+export function quoteSentEmail(p: { business: string; title: string; totalPence: number; link: string; updated: boolean; validUntil: string; workDone?: boolean }): EmailContent {
+  if (p.workDone) {
+    return {
+      subject: `${p.business}: confirm and pay for ${p.title}`,
+      preheader: `${p.title}: ${formatPence(p.totalPence)}`,
+      heading: `${p.business} has finished the work`,
+      paragraphs: [
+        `**${p.title}**: ${formatPence(p.totalPence)}.`,
+        'Open it on your phone to see what was done and the price. If you are happy, confirm the work is done and pay. If something is not right, you can ask for changes.',
+      ],
+      button: { label: 'See it and pay', url: url(p.link) },
+      small: ['You will get a text code to open it. No password or app needed.'],
+    }
+  }
   return {
     subject: p.updated ? `${p.business} has updated your quote` : `Your quote from ${p.business}`,
     preheader: `${p.title}: ${formatPence(p.totalPence)}`,

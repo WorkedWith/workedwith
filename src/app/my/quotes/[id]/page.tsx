@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { loadQuote } from '@/lib/quotes/service'
+import { loadQuote, quoteViewParts } from '@/lib/quotes/service'
 import { signedPhotoUrls } from '@/lib/photos'
 import { getTradeSender, messageTrade } from '@/lib/messages/send'
 import { tradeQuoteEventEmail } from '@/lib/email/templates-v42'
@@ -53,7 +53,7 @@ export default async function ClientQuotePage({ params }: { params: { id: string
 
       <QuoteDocument q={{
         businessName: sender.businessName, title: q.title, description: q.description, clientName: q.client_name, clientCompany: q.client_company_name,
-        jobAddress: q.job_address, lines: b.lines.map(l => ({ description: l.description, pricePence: l.price_pence })), vatApplies: q.vat_applies,
+        jobAddress: q.job_address, ...quoteViewParts(b), vatApplies: q.vat_applies,
         netPence: q.net_pence, vatPence: q.vat_pence, totalPence: q.total_pence,
         deposit: { required: q.deposit_required, amountPence: q.deposit_amount_pence, for: q.deposit_for, refundable: q.deposit_refundable, nonRefundableFrom: q.deposit_non_refundable_from },
         stages: q.payment_timing === 'on_completion' ? [{ name: 'Balance on completion', amountPence: q.total_pence - q.deposit_amount_pence }] : b.stages.map(s => ({ name: s.name, amountPence: s.amount_pence })),
@@ -67,6 +67,7 @@ export default async function ClientQuotePage({ params }: { params: { id: string
           consentNeeded={needsEarlyStartConsentAtAcceptance(kind, q.planned_start_type, q.planned_start_date)}
           consentWording={EARLY_START_CONSENT}
           deposit={{ required: q.deposit_required, amountPence: q.deposit_amount_pence, wording: dw }}
+          workDone={q.work_done ? { totalPence: q.total_pence } : undefined}
         />
       )}
 

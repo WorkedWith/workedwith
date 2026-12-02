@@ -43,7 +43,7 @@ export function QuoteBuilder({ initial, businessName, vatRegistered, savedItems,
     setQ(prev => ({ ...prev, ...patch }))
   }
 
-  const totals = quoteTotals(q.lines, vatRegistered && q.vatApplies)
+  const totals = quoteTotals(q.lines, vatRegistered && q.vatApplies, q.discounts)
   const problems = useMemo(() => quoteProblems(q), [q])
   const dep = depositPence(q.deposit, totals.totalPence)
 
@@ -87,7 +87,7 @@ export function QuoteBuilder({ initial, businessName, vatRegistered, savedItems,
         <QuoteDocument q={{
           businessName, title: q.title || 'Your job', description: q.description || null, clientName: q.client.name || 'Client',
           clientCompany: q.client.kind === 'company' ? q.client.companyName : null, jobAddress: q.client.jobAddress || null,
-          lines: q.lines.filter(l => l.description || l.pricePence), vatApplies: vatRegistered && q.vatApplies, ...totals,
+          lines: q.lines.filter(l => l.description || l.pricePence), vatApplies: vatRegistered && q.vatApplies, ...totals, workDone: q.workDone,
           deposit: { required: q.deposit.required, amountPence: dep, for: q.deposit.for, refundable: q.deposit.refundable, nonRefundableFrom: q.deposit.nonRefundableFrom },
           stages: plannedStages(q, totals.totalPence, dep), plannedStart: q.plannedStart,
           validUntil: new Date(Date.now() + q.validDays * 86_400_000).toISOString(), clientKind: q.client.kind,
@@ -98,9 +98,13 @@ export function QuoteBuilder({ initial, businessName, vatRegistered, savedItems,
           <ClientSection q={q} set={set} />
           <JobSection q={q} set={set} />
           <LinesSection q={q} set={set} savedItems={savedItems} vatRegistered={vatRegistered} />
-          <DepositSection q={q} set={set} vatRegistered={vatRegistered} />
-          <PaymentSection q={q} set={set} vatRegistered={vatRegistered} />
-          <StartSection q={q} set={set} />
+          {!q.workDone && (
+            <>
+              <DepositSection q={q} set={set} vatRegistered={vatRegistered} />
+              <PaymentSection q={q} set={set} vatRegistered={vatRegistered} />
+              <StartSection q={q} set={set} />
+            </>
+          )}
           <Card>
             <h2 className="text-base font-bold text-brand-navy">Photos</h2>
             <p className="mb-3 text-xs text-gray-500">Optional. Shown to the client with the quote.</p>

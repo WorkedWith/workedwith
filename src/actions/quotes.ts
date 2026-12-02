@@ -1,12 +1,14 @@
 'use server'
 
+import type { LineKind } from '@/types/v42'
+
 import { revalidatePath } from 'next/cache'
 import { getTradeSession, getUserSession } from '@/lib/auth/require-trade'
 import { hasActivePlan } from '@/lib/plan'
 import { hasBankDetails } from '@/lib/getting-paid/bank-account'
 import { normaliseUkMobile } from '@/lib/phone'
 import { quoteProblems, type QuoteDraftInput } from '@/lib/quotes/calc'
-import { createStagesFromQuote, loadQuote, persistDraft } from '@/lib/quotes/service'
+import { createStagesFromQuote, loadQuote, persistDraft, rememberLines } from '@/lib/quotes/service'
 import { buildTermsSnapshot, depositWording, needsEarlyStartConsentAtAcceptance } from '@/lib/quotes/wording'
 import { createAccessLink, ensureClientAccount } from '@/lib/clients/accounts'
 import { getTradeSender, messageClient, messageTrade } from '@/lib/messages/send'
@@ -90,12 +92,13 @@ export async function sendQuote(input: QuoteDraftInput): Promise<R<{ quoteId: st
   await recordClientRecordView(admin, { tradeId: userId, clientId: client.userId, reason: 'quoting', jobId: saved.jobId })
 
   await logJobEvent(admin, saved.jobId, 'quote_sent', `Quote version ${bundle.quote.version} sent to the client`, userId)
+  await rememberLines(admin, userId, input.lines)
   const sender = await getTradeSender(admin, userId)
   const link = await createAccessLink(admin, { clientUserId: client.userId, purpose: 'quote', targetPath: `/my/quotes/${saved.quoteId}`, createdBy: userId })
   await messageClient(admin, {
     tradeUserId: userId,
     clientUserId: client.userId,
-    email: quoteSentEmail({ business: sender.businessName, title: bundle.quote.title, totalPence: bundle.quote.total_pence, link, updated, validUntil: fmtDate(bundle.quote.valid_until) }),
+    email: quoteSentEmail({ business: sender.businessName, title: bundle.quote.title, totalPence: bundle.quote.total_pence, link, updated, validUntil: fmtDate(bundle.quote.valid_until), workDone: bundle.quote.work_done }),
     sms: smsQuoteSent(sender.businessName, link, updated),
   })
 
@@ -129,16 +132,27 @@ export async function extendDepositDeadline(quoteId: string): Promise<R> {
   return { ok: true }
 }
 
-export async function saveSavedItem(input: { id?: string; description: string; pricePence: number }): Promise<R> {
+export async function saveSavedItem(input: { id?: string; description: string; pricePence: number; kind?: LineKind; starred?: boolean }): Promise<R> {
   const s = await getTradeSession()
   if (!s) return { ok: false, error: 'Please sign in as a trade.' }
   const description = input.description.trim().slice(0, 200)
   if (!description) return { ok: false, error: 'Add a description.' }
   if (!Number.isFinite(input.pricePence) || input.pricePence < 0) return { ok: false, error: 'Enter a price.' }
-  const row = { trade_id: s.userId, description, price_pence: Math.round(input.pricePence) }
-  const q = input.id ? s.admin.from('saved_items').update(row).eq('id', input.id).eq('trade_id', s.userId) : s.admin.from('saved_items').insert(row)
+  const kind: LineKind = input.kind && ['labour', 'materials', 'other'].includes(input.kind) ? input.kind : 'other'
+  const row = { trade_id: s.userId, description, price_pence: Math.round(input.pricePence), kind, ...(input.starred !== undefined ? { starred: input.starred } : {}) }
+  const q = input.id
+    ? s.admin.from('saved_items').update(row).eq('id', input.id).eq('trade_id', s.userId)
+    : s.admin.from('saved_items').insert({ ...row, starred: input.starred ?? true })
   const { error } = await q
-  if (error) return { ok: false, error: 'We could not save that item.' }
+  if (error) return { ok: false, error: error.code === '23505' ? 'You already have an item with that name.' : 'We could not save that item.' }
+  revalidatePath('/profile/saved-items')
+  return { ok: true }
+}
+
+export async function starSavedItem(id: string, starred: boolean): Promise<R> {
+  const s = await getTradeSession()
+  if (!s) return { ok: false, error: 'Please sign in as a trade.' }
+  await s.admin.from('saved_items').update({ starred }).eq('id', id).eq('trade_id', s.userId)
   revalidatePath('/profile/saved-items')
   return { ok: true }
 }
@@ -218,8 +232,10 @@ export async function acceptQuote(input: { quoteId: string; termsAgreed: boolean
   if (error) return { ok: false, error: 'We could not record that. Please try again.' }
 
   await admin.from('jobs').update({
-    status: q.deposit_required ? 'quoted' : 'booked',
+    // Work already done: accepting confirms it, so the job is complete and the payment is due now
+    status: q.work_done ? 'completed' : q.deposit_required ? 'quoted' : 'booked',
     booked_at: q.deposit_required ? null : nowIso,
+    ...(q.work_done ? { started_at: nowIso, completed_at: nowIso } : {}),
     client_type_at_acceptance: kind,
     total_pence: q.total_pence,
     current_quote_id: q.id,
@@ -230,15 +246,16 @@ export async function acceptQuote(input: { quoteId: string; termsAgreed: boolean
   }).eq('id', job.id)
 
   await logJobEvent(admin, job.id, 'quote_accepted', `Client accepted quote version ${q.version} in their account${consentAt ? ', and asked for an early start' : ''}`, userId, { quoteId: q.id, clientType: kind })
-  const depositStageId = await createStagesFromQuote(admin, bundle, nowIso, userId)
-  if (depositStageId) await onStageDue(admin, depositStageId)
+  const dueStageId = await createStagesFromQuote(admin, bundle, nowIso, userId)
+  if (dueStageId) await onStageDue(admin, dueStageId)
+  if (q.work_done) await logJobEvent(admin, job.id, 'completed', 'Client confirmed the work is done. Payment is due now.', userId)
 
   const sender = await getTradeSender(admin, q.trade_user_id)
   const { data: cu } = await admin.from('users').select('full_name').eq('id', userId).maybeSingle()
   const clientName = (cu?.full_name as string | undefined) ?? q.client_name
   await messageTrade(admin, {
     tradeUserId: q.trade_user_id, type: 'quote', title: `Quote accepted: ${q.title}`,
-    body: `${clientName} accepted your quote${q.deposit_required ? '. The deposit is now due.' : '. The job is booked.'}`,
+    body: `${clientName} accepted your quote${q.work_done ? ' and confirmed the work is done. Payment is now due.' : q.deposit_required ? '. The deposit is now due.' : '. The job is booked.'}`,
     link: `/jobs/${job.id}`,
     email: tradeQuoteEventEmail({ title: q.title, client: clientName, event: 'accepted', jobId: job.id }),
   })
@@ -251,7 +268,7 @@ export async function acceptQuote(input: { quoteId: string; termsAgreed: boolean
     })
   }
   revalidatePath(`/my/quotes/${q.id}`)
-  return { ok: true, data: { jobId: job.id, depositDue: q.deposit_required } }
+  return { ok: true, data: { jobId: job.id, depositDue: q.deposit_required || q.work_done } }
 }
 
 export async function requestQuoteChanges(quoteId: string, note: string): Promise<R> {

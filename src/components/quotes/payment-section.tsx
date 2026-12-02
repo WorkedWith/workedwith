@@ -7,7 +7,7 @@ import { MoneyInput } from './money-input'
 import type { SectionProps } from './builder-types'
 
 export function PaymentSection({ q, set, vatRegistered }: SectionProps & { vatRegistered: boolean }) {
-  const total = quoteTotals(q.lines, vatRegistered && q.vatApplies).totalPence
+  const total = quoteTotals(q.lines, vatRegistered && q.vatApplies, q.discounts).totalPence
   const dep = depositPence(q.deposit, total)
   const remaining = total - dep
   const staged = q.stages.reduce((s, x) => s + x.amountPence, 0)

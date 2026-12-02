@@ -1,9 +1,15 @@
 // Pure quote maths, used by the builder preview and the server. Integer pence only.
 
 import { percentOf, vatOn } from '@/lib/money'
-import type { DepositFor, NonRefundableFrom, PaymentTiming, PlannedStartType, ClientKind } from '@/types/v42'
+import type { DepositFor, NonRefundableFrom, PaymentTiming, PlannedStartType, ClientKind, LineKind, DiscountMode } from '@/types/v42'
 
-export type LineInput = { description: string; pricePence: number }
+/** pricePence is the unit price. quantity defaults to 1 and can be a decimal, for example 2.5 hours. */
+export type LineInput = { description: string; pricePence: number; kind: LineKind; quantity: number }
+/** value is pence when mode is 'amount', a percentage (for example 10) when mode is 'percent'. */
+export type DiscountInput = { mode: DiscountMode; value: number } | null
+export type Discounts = { labour: DiscountInput; materials: DiscountInput; job: DiscountInput }
+export const NO_DISCOUNTS: Discounts = { labour: null, materials: null, job: null }
+export const EMPTY_LINE: LineInput = { description: '', pricePence: 0, kind: 'other', quantity: 1 }
 export type StageInput = { name: string; amountPence: number }
 
 export type DepositInput = {
@@ -23,6 +29,9 @@ export type QuoteDraftInput = {
   title: string
   description: string
   lines: LineInput[]
+  discounts: Discounts
+  /** Work already done: no deposit, paid on completion, the client accepts and pays in one go. */
+  workDone: boolean
   vatApplies: boolean
   validDays: number
   plannedStart: { type: PlannedStartType; date: string | null }
@@ -34,12 +43,55 @@ export type QuoteDraftInput = {
   photoPaths: string[]
 }
 
-export type Totals = { netPence: number; vatPence: number; totalPence: number }
+export type Totals = {
+  /** Before any discount */
+  grossPence: number
+  labourPence: number
+  materialsPence: number
+  labourDiscountPence: number
+  materialsDiscountPence: number
+  jobDiscountPence: number
+  discountPence: number
+  netPence: number
+  vatPence: number
+  totalPence: number
+}
 
-export function quoteTotals(lines: LineInput[], vatApplies: boolean, rateBp = 2000): Totals {
-  const net = lines.reduce((s, l) => s + Math.max(0, Math.round(l.pricePence || 0)), 0)
+export function lineTotalPence(l: Pick<LineInput, 'pricePence' | 'quantity'>): number {
+  const qty = Number.isFinite(l.quantity) && l.quantity > 0 ? l.quantity : 1
+  return Math.max(0, Math.round((l.pricePence || 0) * qty))
+}
+
+function discountOn(base: number, d: DiscountInput): number {
+  if (!d || base <= 0 || !(d.value > 0)) return 0
+  const raw = d.mode === 'percent' ? Math.round((base * Math.min(100, d.value)) / 100) : Math.round(d.value)
+  return Math.min(base, Math.max(0, raw))
+}
+
+/**
+ * Line totals, then any labour and materials discounts, then any whole job discount, then VAT on what is
+ * left (VAT is charged on the discounted price).
+ */
+export function quoteTotals(lines: LineInput[], vatApplies: boolean, discounts: Discounts = NO_DISCOUNTS, rateBp = 2000): Totals {
+  let gross = 0, labour = 0, materials = 0
+  for (const l of lines) {
+    const t = lineTotalPence(l)
+    gross += t
+    if (l.kind === 'labour') labour += t
+    else if (l.kind === 'materials') materials += t
+  }
+  const labourDiscount = discountOn(labour, discounts.labour)
+  const materialsDiscount = discountOn(materials, discounts.materials)
+  const afterParts = gross - labourDiscount - materialsDiscount
+  const jobDiscount = discountOn(afterParts, discounts.job)
+  const net = afterParts - jobDiscount
   const vat = vatApplies ? vatOn(net, rateBp) : 0
-  return { netPence: net, vatPence: vat, totalPence: net + vat }
+  return {
+    grossPence: gross, labourPence: labour, materialsPence: materials,
+    labourDiscountPence: labourDiscount, materialsDiscountPence: materialsDiscount, jobDiscountPence: jobDiscount,
+    discountPence: labourDiscount + materialsDiscount + jobDiscount,
+    netPence: net, vatPence: vat, totalPence: net + vat,
+  }
 }
 
 export function depositPence(d: DepositInput, totalPence: number): number {
@@ -70,9 +122,15 @@ export function quoteProblems(q: QuoteDraftInput): QuoteProblem[] {
   const lines = q.lines.filter(l => l.description.trim() || l.pricePence > 0)
   if (lines.length === 0) out.push('Add at least one line with a price.')
   if (lines.some(l => !l.description.trim())) out.push('Every line needs a description.')
-  const t = quoteTotals(lines, q.vatApplies)
+  const t = quoteTotals(lines, q.vatApplies, q.discounts)
   if (t.totalPence <= 0) out.push('The quote total must be more than £0.')
-  if (q.plannedStart.type === 'date' && !q.plannedStart.date) out.push('Pick a planned start date.')
+  if (lines.some(l => !(l.quantity > 0))) out.push('Every line needs a quantity above 0.')
+  for (const [key, label] of [['labour', 'labour'], ['materials', 'materials'], ['job', 'whole job']] as const) {
+    const d = q.discounts[key]
+    if (d && d.mode === 'percent' && d.value > 100) out.push(`The ${label} discount can't be more than 100%.`)
+  }
+  if (q.workDone && (q.deposit.required || q.timing !== 'on_completion')) out.push('A job that is already done is paid in one go, with no deposit or stages.')
+  if (!q.workDone && q.plannedStart.type === 'date' && !q.plannedStart.date) out.push('Pick a planned start date.')
   const dep = depositPence(q.deposit, t.totalPence)
   if (q.deposit.required) {
     if (dep <= 0) out.push('Set the deposit amount.')

@@ -81,7 +81,11 @@ export async function renderClaimPack(admin: AdminClient, jobId: string): Promis
   pdf.text('2. Accepted quote, terms and acceptance record', { size: 12, bold: true })
   if (quote) {
     pdf.text(`${quote.title}, version ${quote.version}. Total ${formatPenceExact(quote.total_pence)}${quote.vat_applies ? ` including VAT of ${formatPenceExact(quote.vat_pence)}` : ''}.`)
-    for (const l of (lines ?? []) as QuoteLine[]) pdf.row(l.description, formatPenceExact(l.price_pence))
+    for (const l of (lines ?? []) as QuoteLine[]) {
+      const qty = Number(l.quantity ?? 1)
+      pdf.row(qty !== 1 ? `${l.description} (${qty} x ${formatPenceExact(l.price_pence)})` : l.description, formatPenceExact(Math.round(l.price_pence * qty)))
+    }
+    if (quote.discount_pence > 0) pdf.row('Discount', `-${formatPenceExact(quote.discount_pence)}`)
     pdf.text(`Sent ${dt(quote.sent_at)}. Opened ${dt(quote.viewed_at)}. Accepted ${dt(quote.accepted_at)} by the client from their own signed in WorkedWith account (user ${quote.accepted_by_user_id}), as a ${quote.client_type_at_acceptance ?? 'person'} client.`)
     if (quote.terms_snapshot?.depositWording) pdf.text(`Deposit terms accepted: ${quote.terms_snapshot.depositWording}`)
     if (quote.early_start_consent_at) pdf.text(`Early start consent given at acceptance, ${dt(quote.early_start_consent_at)}: ${quote.terms_snapshot?.earlyStartConsentWording ?? ''}`)
