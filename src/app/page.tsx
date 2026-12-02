@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import { MarketingNav } from '@/components/marketing/site/marketing-nav'
 import { MarketingFooter } from '@/components/marketing/site/marketing-footer'
 import { LandingVideo } from '@/components/marketing/site/landing-video'
-import { AccountingLogos } from '@/components/marketing/site/accounting-logos'
 
 export const metadata: Metadata = {
   title: 'WorkedWith | Every job agreed. Every job paid.',
@@ -34,14 +33,14 @@ export default function HomePage() {
               every paid job builds your reviews.
             </p>
             <div className="mx-auto mt-8 flex max-w-md flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center lg:justify-start">
-              <a href="/join/trade" className="flex min-h-[52px] items-center justify-center rounded-xl bg-brand-amber px-7 text-base font-bold text-brand-navy hover:bg-amber-400">
-                Create your free account
+              <a href="/early-access" className="flex min-h-[52px] items-center justify-center rounded-xl bg-brand-amber px-7 text-base font-bold text-brand-navy hover:bg-amber-400">
+                Get early access
               </a>
               <a href="/for-clients" className="flex min-h-[52px] items-center justify-center rounded-xl border-2 border-white/30 px-7 text-base font-semibold text-white hover:bg-white/10">
                 Looking for a trade?
               </a>
             </div>
-            <p className="mt-4 text-sm text-white/50">30 days free, no card needed. Then £19.99 a month. Always free for clients.</p>
+            <p className="mt-4 text-sm text-white/50">Opening soon. Join early access and be first in. Always free for clients.</p>
           </div>
           <LandingVideo />
         </div>
@@ -57,7 +56,6 @@ export default function HomePage() {
             </li>
           ))}
         </ul>
-        <div className="mx-auto mt-8 flex max-w-6xl justify-center"><AccountingLogos /></div>
       </section>
 
       <section className="px-4 pb-14 sm:px-6">
@@ -67,7 +65,7 @@ export default function HomePage() {
             £19.99 a month after a 30 day free trial, with no card needed to start. WorkedWith never holds your money.
           </p>
           <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-            <a href="/join/trade" className="flex min-h-[48px] items-center justify-center rounded-xl bg-brand-amber px-6 text-sm font-bold text-brand-navy">Create your free account</a>
+            <a href="/early-access" className="flex min-h-[48px] items-center justify-center rounded-xl bg-brand-amber px-6 text-sm font-bold text-brand-navy">Get early access</a>
             <a href="/pricing" className="flex min-h-[48px] items-center justify-center rounded-xl border-2 border-white/30 px-6 text-sm font-semibold text-white">See pricing</a>
           </div>
         </div>
@@ -79,7 +77,7 @@ export default function HomePage() {
             <span className="block text-lg font-bold text-brand-navy">Looking for a trade?</span>
             <span className="block text-sm text-gray-600">Every review comes from a real, paid job. Always free for clients.</span>
           </span>
-          <span className="inline-flex min-h-[44px] items-center rounded-xl bg-brand-navy px-5 text-sm font-bold text-white">Find a trade near you</span>
+          <span className="inline-flex min-h-[44px] items-center rounded-xl bg-brand-navy px-5 text-sm font-bold text-white">How it works for clients</span>
         </a>
       </section>
 

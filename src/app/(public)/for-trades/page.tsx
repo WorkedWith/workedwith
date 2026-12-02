@@ -3,7 +3,6 @@ import { MarketingNav } from '@/components/marketing/site/marketing-nav'
 import { MarketingFooter } from '@/components/marketing/site/marketing-footer'
 import { FeatureGrid, Steps } from '@/components/marketing/site/feature-grid'
 import { CostTable } from '@/components/marketing/site/cost-table'
-import { AccountingLogos } from '@/components/marketing/site/accounting-logos'
 
 export const metadata: Metadata = {
   title: 'For trades | WorkedWith',
@@ -24,7 +23,7 @@ const FEATURES = [
   { icon: '⏰', title: 'Chasing done for you', body: 'Friendly reminders before the due date, then late payment notices in your name. A letter before action is ready when you need it.' },
   { icon: '🔎', title: 'Know who pays before you quote', body: 'See a client’s record from other trades: jobs paid on time, reviews and red flags. Every client is reviewed too.' },
   { icon: '⭐', title: 'A reputation from real jobs', body: 'Every review is tied to a paid job. Clients who liked how you worked come back to find you in the directory.' },
-  { icon: '📒', title: 'Accounting sync', body: 'Invoices and payments go straight to Xero, QuickBooks, FreeAgent or Sage. Or download a CSV for your accountant.' },
+  { icon: '📒', title: 'Ready for your accountant', body: 'Download your invoices and payments as a CSV whenever you need them.' },
   { icon: '📱', title: 'Your profile link and QR code', body: 'For your van, your cards and social media. Clients tap Email now and the enquiry lands in your own inbox.' },
   { icon: '🔒', title: 'Your money never touches us', body: 'WorkedWith never holds or moves money. Open banking only reads incoming payments so invoices can mark themselves paid.' },
 ]
@@ -41,8 +40,8 @@ export default function ForTradesPage() {
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-white/70">
             Quote, invoice and get paid in one place. Every job builds your reputation, and you&apos;ll know who pays before you quote.
           </p>
-          <a href="/join/trade" className="mt-8 inline-flex min-h-[52px] items-center justify-center rounded-xl bg-brand-amber px-8 text-base font-bold text-brand-navy hover:bg-amber-400">
-            Start your 30 day free trial
+          <a href="/early-access" className="mt-8 inline-flex min-h-[52px] items-center justify-center rounded-xl bg-brand-amber px-8 text-base font-bold text-brand-navy hover:bg-amber-400">
+            Get early access
           </a>
           <p className="mt-3 text-sm text-white/50">No card needed. £19.99 a month after that. No transaction fees.</p>
         </div>
@@ -64,27 +63,14 @@ export default function ForTradesPage() {
         </div>
       </section>
 
-      <section className="bg-white px-4 py-16 sm:px-6">
-        <div className="mx-auto max-w-4xl text-center">
-          <h2 className="text-2xl font-bold text-brand-navy sm:text-3xl">Works with your accounting software</h2>
-          <p className="mx-auto mt-3 max-w-2xl text-gray-600">
-            One way and optional. We send invoices, payments and credit notes. We never read or change anything else in your accounts.
-          </p>
-          <div className="mt-6 flex justify-center"><AccountingLogos /></div>
-        </div>
-      </section>
-
       <section className="px-4 py-16 sm:px-6">
         <div className="mx-auto max-w-3xl">
           <h2 className="text-center text-2xl font-bold text-brand-navy sm:text-3xl">What it costs, in plain words</h2>
           <div className="mt-8"><CostTable /></div>
           <div className="mt-8 text-center">
-            <a href="/join/trade" className="inline-flex min-h-[52px] items-center justify-center rounded-xl bg-brand-amber px-8 text-base font-bold text-brand-navy hover:bg-amber-400">
-              Start free trial
+            <a href="/early-access" className="inline-flex min-h-[52px] items-center justify-center rounded-xl bg-brand-amber px-8 text-base font-bold text-brand-navy hover:bg-amber-400">
+              Get early access
             </a>
-            <p className="mt-3 text-sm text-gray-500">
-              Already listed on WorkedWith? Find your business and claim it to start your trial.
-            </p>
           </div>
         </div>
       </section>

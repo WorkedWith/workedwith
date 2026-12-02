@@ -11,7 +11,6 @@ export const metadata: Metadata = {
 const EVERY_TRADE: [string, string][] = [
   ['Quotes, jobs, invoices, chasing', 'Unlimited'],
   ['Bank transfer payments and automatic matching', 'Included, no transaction fees'],
-  ['Accounting sync', 'Optional: Xero, QuickBooks, FreeAgent or Sage'],
   ['Profile gallery', 'Up to 10 photos'],
   ['Featured jobs', 'Up to 3 paid WorkedWith jobs, 5 photos each'],
   ['Operating districts', 'Up to 20 postcode districts'],
@@ -44,8 +43,8 @@ export default function PricingPage() {
             <li>✓ No transaction fees on bank payments</li>
             <li>✓ Cancel any time</li>
           </ul>
-          <a href="/join/trade" className="mt-8 flex min-h-[52px] items-center justify-center rounded-xl bg-brand-amber text-base font-bold text-brand-navy hover:bg-amber-400">
-            Start free trial
+          <a href="/early-access" className="mt-8 flex min-h-[52px] items-center justify-center rounded-xl bg-brand-amber text-base font-bold text-brand-navy hover:bg-amber-400">
+            Get early access
           </a>
           <p className="mt-3 text-xs text-gray-500">We ask for a card before the trial ends, with reminders at day 23, 28 and 30.</p>
         </div>

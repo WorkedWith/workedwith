@@ -1,18 +1,12 @@
 import type { Metadata } from 'next'
 import { MarketingNav } from '@/components/marketing/site/marketing-nav'
 import { MarketingFooter } from '@/components/marketing/site/marketing-footer'
-import { FindForm } from '../find/find-form'
 
 export const metadata: Metadata = {
   title: 'Find a trade you can trust | WorkedWith',
   description:
     'Find trades near you where every review comes from a real, paid job. Always free for clients.',
 }
-
-const POPULAR = [
-  'Plumber', 'Electrician', 'Builder', 'Painter and Decorator', 'Roofer', 'Joiner',
-  'Plasterer', 'Flooring Fitter', 'Kitchen Fitter', 'Bathroom Fitter', 'Landscaper', 'Handyman',
-]
 
 const TRUST = [
   { title: 'Real, paid jobs only', body: 'A trade can only be reviewed after a job that ran through WorkedWith and was paid for. Reviews cannot be bought or invented.' },
@@ -33,20 +27,12 @@ export default function ForClientsPage() {
           <p className="mx-auto mt-4 max-w-xl text-balance text-lg leading-relaxed text-white/75">
             Every review on WorkedWith comes from a real, paid job. Always free for clients.
           </p>
-          <div className="mt-8 rounded-2xl bg-white/10 p-5 text-left shadow-xl ring-1 ring-white/20">
-            <FindForm />
-          </div>
-          <div className="mt-6">
-            <p className="text-sm font-semibold text-white/60">Popular trades</p>
-            <ul className="mt-3 flex flex-wrap justify-center gap-2">
-              {POPULAR.map(t => (
-                <li key={t}>
-                  <a href={`/find?trade=${encodeURIComponent(t)}`} className="inline-flex min-h-[40px] items-center rounded-full bg-white/10 px-4 text-sm font-medium text-white ring-1 ring-white/20 hover:bg-white/20">
-                    {t}
-                  </a>
-                </li>
-              ))}
-            </ul>
+          <div className="mx-auto mt-8 max-w-xl rounded-2xl bg-white/10 p-6 shadow-xl ring-1 ring-white/20">
+            <p className="text-sm font-semibold uppercase tracking-widest text-brand-amber">Directory opens soon</p>
+            <p className="mt-3 text-lg font-semibold text-white">We&apos;re adding trades in Altrincham and Hale first, then across South Manchester.</p>
+            <p className="mt-2 text-sm leading-relaxed text-white/70">
+              Plumbers, electricians, builders, decorators and more, each with reviews from real, paid jobs.
+            </p>
           </div>
         </div>
       </header>
@@ -109,12 +95,12 @@ export default function ForClientsPage() {
 
       <section className="px-4 pb-16 sm:px-6">
         <div className="mx-auto max-w-3xl rounded-3xl bg-brand-navy p-8 text-center text-white sm:p-10">
-          <h2 className="text-2xl font-bold">Had a quote from a trade on WorkedWith?</h2>
+          <h2 className="text-2xl font-bold">Are you a tradesperson?</h2>
           <p className="mt-3 text-white/70">
-            Open the link in your text or email. It takes you straight to your quote, with no app or password.
+            Quote, invoice and get paid in one place, and build a reputation from every paid job.
           </p>
-          <a href="/sign-in" className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-xl bg-brand-amber px-6 text-sm font-bold text-brand-navy">
-            See my jobs
+          <a href="/early-access" className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-xl bg-brand-amber px-6 text-sm font-bold text-brand-navy">
+            Get early access
           </a>
         </div>
       </section>
