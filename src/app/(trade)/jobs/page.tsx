@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { formatPence } from '@/lib/money'
 import { jobFilterOf, nextStepForTrade, plannedStartShort, JOB_STATUS_LABEL, type JobFilter } from '@/lib/jobs/status'
-import { LinkButton, PageShell, Pill } from '@/components/ui'
+import { LinkButton, Pill } from '@/components/ui'
 import type { PaymentStage, Quote } from '@/types/v42'
 
 export const metadata = { title: 'Jobs | WorkedWith' }
@@ -58,44 +58,91 @@ export default async function JobsPage({ searchParams }: { searchParams: { f?: s
     }
   }).filter(r => filter === 'all' || r.filter === filter)
 
+  const all = (jobs ?? []).map(j => {
+    const st = stagesByJob.get(j.id as string) ?? []
+    return { filter: jobFilterOf({ status: j.status as never }, st), total: (j.total_pence as number | null) ?? 0 }
+  })
+  const count = (k: JobFilter) => all.filter(r => r.filter === k).length
+  const owed = all.filter(r => r.filter === 'awaiting_payment').reduce((n, r) => n + r.total, 0)
+  const tone = (status: string): 'green' | 'grey' | 'blue' | 'amber' =>
+    status === 'paid' ? 'green' : status === 'cancelled' ? 'grey' : status === 'completed' ? 'amber' : 'blue'
+
   return (
-    <PageShell width="max-w-4xl">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-brand-navy">Jobs</h1>
-        <LinkButton href="/quotes/new">New quote</LinkButton>
-      </div>
-      <nav aria-label="Filter jobs" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
-        {FILTERS.map(f => (
-          <a key={f.key} href={f.key === 'all' ? '/jobs' : `/jobs?f=${f.key}`} aria-current={filter === f.key ? 'page' : undefined}
-            className={`flex min-h-[40px] shrink-0 items-center rounded-full px-4 text-sm font-semibold ${filter === f.key ? 'bg-brand-navy text-white' : 'bg-white text-gray-700 ring-1 ring-gray-200'}`}>
-            {f.label}
-          </a>
-        ))}
-      </nav>
-      {rows.length === 0 ? (
-        <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center">
-          <p className="text-gray-600">Nothing here yet.</p>
-          <LinkButton href="/quotes/new" className="mt-4">Send your first quote</LinkButton>
+    <div className="pb-8">
+      <section className="bg-brand-navy px-4 pb-6 pt-5 text-white sm:px-6">
+        <div className="mx-auto max-w-4xl">
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="text-2xl font-bold">Jobs</h1>
+            <a href="/quotes/new" className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-brand-amber px-4 text-sm font-bold text-brand-navy">
+              <span className="text-lg leading-none">+</span> New quote
+            </a>
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            <a href="/jobs?f=quotes" className="rounded-xl bg-white/10 px-3 py-2.5">
+              <p className="text-xl font-bold tabular-nums">{count('quotes')}</p>
+              <p className="text-xs text-white/70">Quotes out</p>
+            </a>
+            <a href="/jobs?f=booked" className="rounded-xl bg-white/10 px-3 py-2.5">
+              <p className="text-xl font-bold tabular-nums">{count('booked') + count('in_progress')}</p>
+              <p className="text-xs text-white/70">Booked and on</p>
+            </a>
+            <a href="/jobs?f=awaiting_payment" className="rounded-xl bg-white/10 px-3 py-2.5">
+              <p className="text-xl font-bold tabular-nums">{formatPence(owed)}</p>
+              <p className="text-xs text-white/70">Owed to you</p>
+            </a>
+          </div>
         </div>
-      ) : (
-        <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white">
-          {rows.map(r => (
-            <li key={r.id}>
-              <a href={`/jobs/${r.id}`} className="block px-4 py-3.5 hover:bg-gray-50 sm:grid sm:grid-cols-12 sm:items-center sm:gap-4">
-                <div className="sm:col-span-5">
-                  <p className="font-semibold text-brand-navy">{r.title}</p>
-                  <p className="text-sm text-gray-500">{r.client}</p>
-                </div>
-                <p className="mt-1 text-sm text-gray-700 sm:col-span-4 sm:mt-0">{r.next}</p>
-                <div className="mt-2 flex items-center justify-between gap-2 sm:col-span-3 sm:mt-0 sm:justify-end">
-                  <span className="text-xs text-gray-500">Start: {r.start}</span>
-                  <span className="flex items-center gap-2"><Pill tone={r.status === 'paid' ? 'green' : r.status === 'cancelled' ? 'grey' : 'blue'}>{JOB_STATUS_LABEL[r.status] ?? r.status}</Pill><span className="text-sm font-semibold tabular-nums">{formatPence(r.total)}</span></span>
-                </div>
-              </a>
-            </li>
+      </section>
+
+      <div className="mx-auto max-w-4xl space-y-4 px-4 pt-4 sm:px-6">
+        <nav aria-label="Filter jobs" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+          {FILTERS.map(f => (
+            <a key={f.key} href={f.key === 'all' ? '/jobs' : `/jobs?f=${f.key}`} aria-current={filter === f.key ? 'page' : undefined}
+              className={`flex min-h-[40px] shrink-0 items-center rounded-full px-4 text-sm font-semibold ${filter === f.key ? 'bg-brand-navy text-white' : 'bg-white text-gray-700 ring-1 ring-gray-200'}`}>
+              {f.label}
+            </a>
           ))}
-        </ul>
-      )}
-    </PageShell>
+        </nav>
+
+        {rows.length === 0 ? (
+          filter === 'all' ? (
+            <div className="rounded-2xl border border-gray-200 bg-white p-6">
+              <h2 className="text-lg font-bold text-brand-navy">Your first job starts with a quote</h2>
+              <ol className="mt-4 space-y-3 text-sm text-gray-700">
+                <li className="flex gap-3"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-100 text-xs font-bold text-amber-800">1</span><span><b className="text-gray-900">Send a quote</b> from your phone. Add items you&apos;ve charged before in a tap.</span></li>
+                <li className="flex gap-3"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-100 text-xs font-bold text-amber-800">2</span><span><b className="text-gray-900">Your client accepts</b> in their own account, so the price is on record.</span></li>
+                <li className="flex gap-3"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-100 text-xs font-bold text-amber-800">3</span><span><b className="text-gray-900">Get paid</b> and you both leave a review.</span></li>
+              </ol>
+              <LinkButton href="/quotes/new" full className="mt-5">Send your first quote</LinkButton>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-gray-200 bg-white p-6 text-center text-sm text-gray-600">Nothing in {FILTERS.find(f => f.key === filter)?.label.toLowerCase()} right now.</div>
+          )
+        ) : (
+          <ul className="space-y-2">
+            {rows.map(r => (
+              <li key={r.id}>
+                <a href={`/jobs/${r.id}`} className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 hover:border-brand-navy/30">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-navy/5 text-sm font-bold text-brand-navy" aria-hidden="true">
+                    {(r.client || r.title).trim().charAt(0).toUpperCase() || 'J'}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="truncate font-semibold text-brand-navy">{r.title}</span>
+                      <span className="shrink-0 text-sm font-semibold tabular-nums text-gray-900">{formatPence(r.total)}</span>
+                    </span>
+                    <span className="mt-0.5 flex items-center justify-between gap-2">
+                      <span className="truncate text-sm text-gray-500">{r.client}{r.start ? ` · ${r.start}` : ''}</span>
+                      <Pill tone={tone(r.status)}>{JOB_STATUS_LABEL[r.status] ?? r.status}</Pill>
+                    </span>
+                    {r.next && <span className="mt-1.5 block text-sm text-gray-700">{r.next}</span>}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
   )
 }
