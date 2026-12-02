@@ -34,7 +34,7 @@ export default async function ClaimTokenPage({ params }: Props) {
 
   if (profile.status === 'removed') {
     return (
-      <main className="min-h-screen bg-brand-navy flex flex-col items-center justify-center p-4">
+      <main className="min-h-screen bg-brand-navy flex flex-col items-center px-4 pb-10 pt-8 sm:justify-center sm:py-12">
         <div className="w-full max-w-md text-center">
           <span className="text-2xl font-bold text-white">Worked<span className="text-brand-amber">With</span></span>
           <h1 className="mt-8 text-xl font-bold text-white">Listing removed</h1>
@@ -46,7 +46,7 @@ export default async function ClaimTokenPage({ params }: Props) {
 
   if (profile.status === 'claimed') {
     return (
-      <main className="min-h-screen bg-brand-navy flex flex-col items-center justify-center p-4">
+      <main className="min-h-screen bg-brand-navy flex flex-col items-center px-4 pb-10 pt-8 sm:justify-center sm:py-12">
         <div className="w-full max-w-md text-center">
           <span className="text-2xl font-bold text-white">Worked<span className="text-brand-amber">With</span></span>
           <h1 className="mt-8 text-xl font-bold text-white">Already claimed</h1>
@@ -63,7 +63,7 @@ export default async function ClaimTokenPage({ params }: Props) {
 
   if (new Date(profile.expires_at) < new Date()) {
     return (
-      <main className="min-h-screen bg-brand-navy flex flex-col items-center justify-center p-4">
+      <main className="min-h-screen bg-brand-navy flex flex-col items-center px-4 pb-10 pt-8 sm:justify-center sm:py-12">
         <div className="w-full max-w-md text-center">
           <span className="text-2xl font-bold text-white">Worked<span className="text-brand-amber">With</span></span>
           <h1 className="mt-8 text-xl font-bold text-white">This invite has expired</h1>

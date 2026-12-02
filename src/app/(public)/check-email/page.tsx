@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 
 export default function CheckEmailPage() {
   return (
-    <main className="min-h-screen bg-brand-navy flex flex-col items-center justify-center p-4">
+    <main className="min-h-screen bg-brand-navy flex flex-col items-center px-4 pb-10 pt-8 sm:justify-center sm:py-12">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <a href="/" className="text-2xl font-bold tracking-tight text-white">
@@ -15,8 +15,8 @@ export default function CheckEmailPage() {
           </a>
         </div>
 
-        <div className="rounded-2xl bg-white px-8 py-10 text-center shadow-xl">
-          <div className="text-6xl mb-6" aria-hidden>✉️</div>
+        <div className="rounded-2xl bg-white px-6 py-8 text-center shadow-xl sm:px-8">
+          <div className="mb-4 text-4xl" aria-hidden>✉️</div>
 
           <h1 className="text-2xl font-bold text-brand-navy">
             Check your email

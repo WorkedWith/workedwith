@@ -98,7 +98,7 @@ export default async function RemoveSeededProfilePage({ params, searchParams }: 
 
 function Screen({ heading, children }: { heading: string; children: React.ReactNode }) {
   return (
-    <main className="min-h-screen bg-brand-navy flex flex-col items-center justify-center p-4">
+    <main className="min-h-screen bg-brand-navy flex flex-col items-center px-4 pb-10 pt-8 sm:justify-center sm:py-12">
       <div className="w-full max-w-md">
         <a href="/" className="text-2xl font-bold text-white">
           Worked<span className="text-brand-amber">With</span>

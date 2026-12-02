@@ -7,7 +7,7 @@ export default function GlobalError({
   reset: () => void
 }) {
   return (
-    <main className="min-h-screen bg-brand-navy flex flex-col items-center justify-center p-4 text-center">
+    <main className="min-h-screen bg-brand-navy flex flex-col items-center px-4 pb-10 pt-8 sm:justify-center sm:py-12 text-center">
       <a href="/" className="text-2xl font-bold tracking-tight text-white">
         Worked<span className="text-brand-amber">With</span>
       </a>
