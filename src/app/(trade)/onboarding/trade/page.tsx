@@ -73,11 +73,8 @@ export default async function TradeOnboardingPage({ searchParams }: PageProps) {
   return (
     <main className="min-h-screen bg-brand-navy flex flex-col items-center px-4 pb-10 pt-8 sm:justify-center sm:py-12">
       <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <span className="text-2xl font-bold tracking-tight text-white">
-            Worked<span className="text-brand-amber">With</span>
-          </span>
-          <h1 className="mt-4 text-2xl sm:text-3xl font-bold text-white">
+        <div className="mb-6 text-center">
+          <h1 className="text-2xl font-bold text-white sm:text-3xl">
             {seededData ? 'Complete your claim' : 'Create your trade profile'}
           </h1>
           {seededData ? (
