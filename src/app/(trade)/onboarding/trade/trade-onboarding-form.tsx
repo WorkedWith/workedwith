@@ -139,7 +139,6 @@ export function TradeOnboardingForm({
   }
 
   const percent = Math.round(((stepIndex + 1) / STEPS.length) * 100)
-  const filtered = TRADE_TYPES.filter(t => t !== 'Other' && t.toLowerCase().includes(tradeFilter.trim().toLowerCase()))
   const nextButton = (label = 'Continue', disabled = false) => (
     <button type="submit" disabled={disabled} className="mt-6 min-h-[52px] w-full rounded-xl bg-brand-amber px-4 text-base font-semibold text-brand-navy transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
       {label}
@@ -165,31 +164,16 @@ export function TradeOnboardingForm({
         <form onSubmit={next} noValidate>
           <h2 className="text-xl font-bold text-brand-navy">What trades do you do?</h2>
           <p className="mt-1 text-sm text-gray-500">Pick up to {MAX_TRADES}. Clients find you under each one.</p>
-          <input
-            type="search"
-            value={tradeFilter}
-            onChange={e => setTradeFilter(e.target.value)}
-            placeholder="Search trades"
-            aria-label="Search trades"
-            className="mt-4 min-h-[48px] w-full rounded-xl border border-gray-300 px-4 text-base focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand-amber"
+          <TradeDropdown
+            options={TRADE_TYPES.filter(t => t !== 'Other')}
+            selected={trades}
+            max={MAX_TRADES}
+            filter={tradeFilter}
+            setFilter={setTradeFilter}
+            onToggle={toggleTrade}
+            otherLabel={otherTrade.trim()}
+            hasError={!!fieldErrors.trade_types}
           />
-          <div className="mt-3 flex flex-wrap gap-2">
-            {filtered.map(t => {
-              const on = trades.includes(t)
-              return (
-                <button key={t} type="button" onClick={() => toggleTrade(t)} aria-pressed={on}
-                  disabled={!on && trades.length >= MAX_TRADES}
-                  className={`min-h-[44px] rounded-full border px-4 text-sm font-medium transition-colors disabled:opacity-40 ${on ? 'border-brand-navy bg-brand-navy text-white' : 'border-gray-300 text-gray-800 hover:border-brand-navy'}`}>
-                  {on ? '✓ ' : ''}{t}
-                </button>
-              )
-            })}
-            <button type="button" onClick={() => toggleTrade('Other')} aria-pressed={trades.includes('Other')}
-              disabled={!trades.includes('Other') && trades.length >= MAX_TRADES}
-              className={`min-h-[44px] rounded-full border border-dashed px-4 text-sm font-medium disabled:opacity-40 ${trades.includes('Other') ? 'border-brand-navy bg-brand-navy text-white' : 'border-gray-400 text-gray-800'}`}>
-              {trades.includes('Other') ? '✓ ' : ''}Something else
-            </button>
-          </div>
           {trades.includes('Other') && (
             <div className="mt-4">
               <label htmlFor="other-trade" className="mb-1.5 block text-sm font-medium text-gray-700">What&apos;s your trade?</label>
@@ -199,7 +183,6 @@ export function TradeOnboardingForm({
             </div>
           )}
           {fieldErrors.trade_types && <p className="mt-3 text-sm text-red-600">{fieldErrors.trade_types}</p>}
-          {trades.length > 0 && <p className="mt-4 text-sm text-gray-600">Picked: {trades.map(t => (t === 'Other' ? (otherTrade.trim() || 'Something else') : t)).join(', ')}</p>}
           {nextButton()}
         </form>
       )}
@@ -270,6 +253,99 @@ export function TradeOnboardingForm({
 }
 
 // ── Sub-components ────────────────────────────────────────────
+
+function TradeDropdown({ options, selected, max, filter, setFilter, onToggle, otherLabel, hasError }: {
+  options: readonly string[]
+  selected: string[]
+  max: number
+  filter: string
+  setFilter: (v: string) => void
+  onToggle: (t: string) => void
+  otherLabel: string
+  hasError: boolean
+}) {
+  const [open, setOpen] = useState(false)
+  const shown = options.filter(t => t.toLowerCase().includes(filter.trim().toLowerCase()))
+  const full = selected.length >= max
+  const label = (t: string) => (t === 'Other' ? otherLabel || 'Not listed' : t)
+
+  return (
+    <div className="mt-4">
+      <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl border bg-white px-4 text-left text-base ${hasError ? 'border-red-400' : open ? 'border-brand-navy ring-2 ring-brand-navy/20' : 'border-gray-300'}`}
+      >
+        <span className={selected.length ? 'text-gray-900' : 'text-gray-400'}>
+          {selected.length ? `${selected.length} selected` : 'Select your trades'}
+        </span>
+        <svg aria-hidden="true" viewBox="0 0 20 20" className={`h-5 w-5 shrink-0 text-gray-500 transition-transform ${open ? 'rotate-180' : ''}`}>
+          <path d="M5.5 7.5 10 12l4.5-4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+
+      {open && (
+        <div className="absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl">
+          <div className="border-b border-gray-100 p-2">
+            <input
+              type="search"
+              autoFocus
+              value={filter}
+              onChange={e => setFilter(e.target.value)}
+              placeholder="Search trades"
+              aria-label="Search trades"
+              className="min-h-[44px] w-full rounded-lg border border-gray-200 px-3 text-base focus:border-brand-navy focus:outline-none"
+            />
+          </div>
+          <ul role="listbox" aria-multiselectable="true" className="max-h-72 overflow-y-auto py-1">
+            {shown.map(t => {
+              const on = selected.includes(t)
+              return (
+                <li key={t}>
+                  <button type="button" role="option" aria-selected={on} disabled={!on && full} onClick={() => onToggle(t)}
+                    className="flex min-h-[48px] w-full items-center gap-3 px-4 text-left text-base hover:bg-gray-50 disabled:opacity-40">
+                    <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${on ? 'border-brand-navy bg-brand-navy text-white' : 'border-gray-300'}`} aria-hidden="true">
+                      {on && <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="currentColor"><path fillRule="evenodd" d="M16.7 4.15a.75.75 0 01.14 1.05l-8 10.5a.75.75 0 01-1.13.08l-4.5-4.5a.75.75 0 011.06-1.06l3.9 3.9 7.48-9.83a.75.75 0 011.05-.14z" clipRule="evenodd" /></svg>}
+                    </span>
+                    {t}
+                  </button>
+                </li>
+              )
+            })}
+            <li className="border-t border-gray-100">
+              <button type="button" role="option" aria-selected={selected.includes('Other')} disabled={!selected.includes('Other') && full} onClick={() => onToggle('Other')}
+                className="flex min-h-[48px] w-full items-center gap-3 px-4 text-left text-base hover:bg-gray-50 disabled:opacity-40">
+                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${selected.includes('Other') ? 'border-brand-navy bg-brand-navy text-white' : 'border-gray-300'}`} aria-hidden="true">
+                  {selected.includes('Other') && <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="currentColor"><path fillRule="evenodd" d="M16.7 4.15a.75.75 0 01.14 1.05l-8 10.5a.75.75 0 01-1.13.08l-4.5-4.5a.75.75 0 011.06-1.06l3.9 3.9 7.48-9.83a.75.75 0 011.05-.14z" clipRule="evenodd" /></svg>}
+                </span>
+                My trade isn&apos;t listed
+              </button>
+            </li>
+          </ul>
+          <div className="flex items-center justify-between gap-3 border-t border-gray-100 p-2">
+            <span className="px-2 text-sm text-gray-500">{selected.length} of {max}</span>
+            <button type="button" onClick={() => { setOpen(false); setFilter('') }} className="min-h-[44px] rounded-lg bg-brand-navy px-5 text-sm font-semibold text-white">Done</button>
+          </div>
+        </div>
+      )}
+      </div>
+
+      {selected.length > 0 && (
+        <ul className="mt-3 divide-y divide-gray-100 rounded-xl border border-gray-200">
+          {selected.map(t => (
+            <li key={t} className="flex min-h-[48px] items-center justify-between gap-3 px-4 text-sm">
+              <span className="text-gray-900">{label(t)}</span>
+              <button type="button" onClick={() => onToggle(t)} className="min-h-[40px] px-2 text-sm text-gray-500 hover:text-red-600" aria-label={`Remove ${label(t)}`}>Remove</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
 
 function ErrorMessage({ message, className }: { message: string; className?: string }) {
   return (
