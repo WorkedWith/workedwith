@@ -7,4 +7,5 @@ export type SectionProps = {
 }
 
 export type SavedItemOption = { id: string; description: string; pricePence: number; kind: LineKind; starred: boolean }
+export type PastClientOption = { key: string; kind: 'person' | 'company'; name: string; companyName: string; mobile: string; email: string; jobAddress: string; jobPostcode: string }
 export type PastQuoteOption = { id: string; title: string; clientName: string; totalPence: number }

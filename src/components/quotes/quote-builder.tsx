@@ -14,7 +14,7 @@ import { StartSection } from './start-section'
 import { MoreSection } from './more-section'
 import { PhotoPicker } from './photo-picker'
 import { QuoteDocument } from './quote-document'
-import type { PastQuoteOption, SavedItemOption } from './builder-types'
+import type { PastClientOption, PastQuoteOption, SavedItemOption } from './builder-types'
 
 type Props = {
   initial: QuoteDraftInput
@@ -22,6 +22,7 @@ type Props = {
   vatRegistered: boolean
   savedItems: SavedItemOption[]
   pastQuotes: PastQuoteOption[]
+  pastClients?: PastClientOption[]
   isNewVersion: boolean
   blockers: string[]
   photoPreviews: Record<string, string>
@@ -31,7 +32,7 @@ type Props = {
  * The quote builder (PRD 6). One column, works one handed on a phone. The default quote needs only the
  * client, the job and the price. A sticky bar keeps the total and the Send button in reach.
  */
-export function QuoteBuilder({ initial, businessName, vatRegistered, savedItems, pastQuotes, isNewVersion, blockers, photoPreviews }: Props) {
+export function QuoteBuilder({ initial, businessName, vatRegistered, savedItems, pastQuotes, pastClients = [], isNewVersion, blockers, photoPreviews }: Props) {
   const [q, setQ] = useState<QuoteDraftInput>(initial)
   const [previews, setPreviews] = useState<Record<string, string>>(photoPreviews)
   const [preview, setPreview] = useState(false)
@@ -112,7 +113,7 @@ export function QuoteBuilder({ initial, businessName, vatRegistered, savedItems,
         }} />
       ) : (
         <>
-          <Section id="client" problems={problemsIn('client')}><ClientSection q={q} set={set} /></Section>
+          <Section id="client" problems={problemsIn('client')}><ClientSection q={q} set={set} pastClients={pastClients} /></Section>
           <Section id="job" problems={problemsIn('job')}><JobSection q={q} set={set} /></Section>
           <Section id="items" problems={problemsIn('items')}><LinesSection q={q} set={set} savedItems={savedItems} vatRegistered={vatRegistered} /></Section>
           {!q.workDone && (

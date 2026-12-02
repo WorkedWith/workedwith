@@ -27,6 +27,19 @@ body {
   }
 }
 
+/* iPhone date pickers ignore width and spill out of their box */
+input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 /* When a field is tapped, scroll it to sit below the sticky header with the question above still in view. */
 input, select, textarea {
   scroll-margin-top: 140px;

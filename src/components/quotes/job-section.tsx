@@ -2,7 +2,6 @@
 
 import { Card, Input, Label, TextArea } from '@/components/ui'
 import type { SectionProps } from './builder-types'
-import { DictateButton } from '@/components/dictate-button'
 
 export function JobSection({ q, set }: SectionProps) {
   return (
@@ -11,11 +10,8 @@ export function JobSection({ q, set }: SectionProps) {
       <div className="mt-3 space-y-3">
         <div><Label htmlFor="jt">Title</Label><Input id="jt" autoCapitalize="sentences" value={q.title} onChange={e => set({ title: e.target.value })} placeholder="Bathroom refit" /></div>
         <div>
-          <div className="flex items-end justify-between gap-2">
-            <Label htmlFor="jd" hint="Optional.">Description</Label>
-            <DictateButton className="mb-1.5" onText={t => set({ description: q.description.trim() ? `${q.description.trim()} ${t}` : t })} />
-          </div>
-          <TextArea id="jd" rows={4} autoCapitalize="sentences" value={q.description} onChange={e => set({ description: e.target.value })} placeholder="What you'll do, in your own words. Tap Talk to say it instead." />
+          <Label htmlFor="jd" hint="Optional.">Description</Label>
+          <TextArea id="jd" rows={4} autoCapitalize="sentences" value={q.description} onChange={e => set({ description: e.target.value })} placeholder="What you'll do, in your own words." />
         </div>
         <label className="flex min-h-[48px] items-start gap-3 rounded-xl border border-gray-200 p-3 text-sm">
           <input

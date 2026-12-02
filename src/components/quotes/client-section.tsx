@@ -1,14 +1,62 @@
 'use client'
 
+import { useState } from 'react'
 import { Card, Input, Label, TextArea } from '@/components/ui'
-import type { SectionProps } from './builder-types'
+import { Sheet } from '@/components/ui/sheet'
+import type { PastClientOption, SectionProps } from './builder-types'
 
-export function ClientSection({ q, set }: SectionProps) {
+function PickClientSheet({ clients, onPick, onClose }: { clients: PastClientOption[]; onPick: (c: PastClientOption) => void; onClose: () => void }) {
+  const [search, setSearch] = useState('')
+  const s = search.trim().toLowerCase()
+  const list = s
+    ? clients.filter(c => [c.name, c.companyName, c.email, c.mobile, c.jobAddress, c.jobPostcode].some(v => v.toLowerCase().includes(s)))
+    : clients
+  return (
+    <Sheet open title="Past clients" onClose={onClose}>
+      <input type="search" autoFocus value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name, email or address" aria-label="Search past clients"
+        className="block min-h-[48px] w-full rounded-xl border border-gray-300 px-4 text-base focus:border-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-navy/20" />
+      {list.length === 0 ? (
+        <p className="mt-4 text-sm text-gray-500">No past client matches that.</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-gray-100">
+          {list.map(c => (
+            <li key={c.key}>
+              <button type="button" onClick={() => onPick(c)} className="flex min-h-[64px] w-full flex-col justify-center py-2 text-left">
+                <span className="text-base font-medium text-gray-900">{c.kind === 'company' && c.companyName ? `${c.companyName} (${c.name})` : c.name}</span>
+                <span className="text-sm text-gray-500">{[c.jobAddress.split('\n')[0], c.jobPostcode].filter(Boolean).join(', ') || c.email}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Sheet>
+  )
+}
+
+export function ClientSection({ q, set, pastClients = [] }: SectionProps & { pastClients?: PastClientOption[] }) {
   const c = q.client
   const setC = (patch: Partial<typeof c>) => set({ client: { ...c, ...patch } })
+  const [picking, setPicking] = useState(false)
   return (
     <Card>
-      <h2 className="text-base font-bold text-brand-navy">Client</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-base font-bold text-brand-navy">Client</h2>
+        {pastClients.length > 0 && (
+          <button type="button" onClick={() => setPicking(true)} className="min-h-[40px] rounded-lg px-2 text-sm font-semibold text-brand-navy underline">
+            Pick a past client
+          </button>
+        )}
+      </div>
+      {picking && (
+        <PickClientSheet
+          clients={pastClients}
+          onClose={() => setPicking(false)}
+          onPick={p => {
+            set({ client: { kind: p.kind, name: p.name, companyName: p.companyName, mobile: p.mobile, email: p.email, jobAddress: p.jobAddress, jobPostcode: p.jobPostcode } })
+            setPicking(false)
+          }}
+        />
+      )}
       <div className="mt-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Client type">
         {(['person', 'company'] as const).map(k => (
           <button
