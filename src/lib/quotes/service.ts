@@ -1,6 +1,6 @@
 import type { createAdminClient } from '@/lib/supabase/admin'
-import { depositPence, plannedStages, quoteTotals, type QuoteDraftInput } from './calc'
-import type { Quote, QuoteLine, QuoteStage } from '@/types/v42'
+import { depositPence, plannedStages, quoteTotals, type DiscountInput, type Discounts, type QuoteDraftInput } from './calc'
+import type { DiscountMode, Quote, QuoteLine, QuoteStage } from '@/types/v42'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
@@ -16,6 +16,34 @@ export async function loadQuote(admin: AdminClient, quoteId: string): Promise<Qu
   return { quote: quote as Quote, lines: (lines ?? []) as QuoteLine[], stages: (stages ?? []) as QuoteStage[] }
 }
 
+function readDiscount(mode: DiscountMode | null, value: number | string | null): DiscountInput {
+  if (!mode || value === null || value === undefined) return null
+  const v = Number(value)
+  return v > 0 ? { mode, value: v } : null
+}
+
+export function quoteDiscounts(q: Quote): Discounts {
+  return {
+    labour: readDiscount(q.labour_discount_mode, q.labour_discount_value),
+    materials: readDiscount(q.materials_discount_mode, q.materials_discount_value),
+    job: readDiscount(q.job_discount_mode, q.job_discount_value),
+  }
+}
+
+/** The lines and discount breakdown to show a stored quote (client page, trade job page). */
+export function quoteViewParts(b: QuoteBundle) {
+  const lines = b.lines.map(l => ({ description: l.description, pricePence: l.price_pence, kind: l.kind ?? 'other', quantity: Number(l.quantity ?? 1) }))
+  const t = quoteTotals(lines, b.quote.vat_applies, quoteDiscounts(b.quote))
+  return {
+    lines: lines.map(l => ({ description: l.description, pricePence: l.pricePence, quantity: l.quantity })),
+    grossPence: t.grossPence,
+    labourDiscountPence: t.labourDiscountPence,
+    materialsDiscountPence: t.materialsDiscountPence,
+    jobDiscountPence: t.jobDiscountPence,
+    workDone: !!b.quote.work_done,
+  }
+}
+
 /** A loaded quote back into builder input (editing, or copying a previous quote). */
 export function bundleToInput(b: QuoteBundle, opts?: { copy?: boolean }): QuoteDraftInput {
   const q = b.quote
@@ -27,7 +55,9 @@ export function bundleToInput(b: QuoteBundle, opts?: { copy?: boolean }): QuoteD
       : { kind: q.client_type, name: q.client_name, companyName: q.client_company_name ?? '', mobile: q.client_mobile, email: q.client_email, jobAddress: q.job_address ?? '' },
     title: q.title,
     description: q.description ?? '',
-    lines: b.lines.map(l => ({ description: l.description, pricePence: l.price_pence })),
+    lines: b.lines.map(l => ({ description: l.description, pricePence: l.price_pence, kind: l.kind ?? 'other', quantity: Number(l.quantity ?? 1) })),
+    discounts: quoteDiscounts(q),
+    workDone: opts?.copy ? false : !!q.work_done,
     vatApplies: q.vat_applies,
     validDays: 30,
     plannedStart: opts?.copy ? { type: 'to_be_agreed', date: null } : { type: q.planned_start_type, date: q.planned_start_date },
@@ -65,9 +95,14 @@ export async function persistDraft(
 ): Promise<{ ok: true; quoteId: string; jobId: string } | { ok: false; error: string }> {
   const lines = input.lines.filter(l => l.description.trim() || l.pricePence > 0)
   const vatApplies = trade.vatRegistered && input.vatApplies
-  const totals = quoteTotals(lines, vatApplies)
-  const dep = depositPence(input.deposit, totals.totalPence)
-  const stages = input.timing === 'in_stages' ? plannedStages(input, totals.totalPence, dep) : []
+  const totals = quoteTotals(lines, vatApplies, input.discounts)
+  const workDone = !!input.workDone
+  const deposit = workDone ? { ...input.deposit, required: false } : input.deposit
+  const timing = workDone ? 'on_completion' as const : input.timing
+  const dep = depositPence(deposit, totals.totalPence)
+  const stages = timing === 'in_stages' ? plannedStages(input, totals.totalPence, dep) : []
+  const disc = (d: DiscountInput) => (d && d.value > 0 ? { mode: d.mode, value: d.value } : { mode: null, value: null })
+  const labourD = disc(input.discounts.labour), materialsD = disc(input.discounts.materials), jobD = disc(input.discounts.job)
   const validDays = Math.min(90, Math.max(1, Math.round(input.validDays || 30)))
 
   let jobId = input.jobId ?? null
@@ -122,16 +157,24 @@ export async function persistDraft(
     description: input.description.trim() || null,
     photo_paths: input.photoPaths.slice(0, 10),
     valid_until: addDays(validDays),
-    deposit_required: input.deposit.required,
-    deposit_mode: input.deposit.required ? input.deposit.mode : null,
-    deposit_percent: input.deposit.required && input.deposit.mode === 'percent' ? input.deposit.percent : null,
+    deposit_required: deposit.required,
+    deposit_mode: deposit.required ? deposit.mode : null,
+    deposit_percent: deposit.required && deposit.mode === 'percent' ? deposit.percent : null,
     deposit_amount_pence: dep,
-    deposit_for: input.deposit.required ? input.deposit.for : null,
-    deposit_refundable: input.deposit.required ? input.deposit.refundable : true,
-    deposit_non_refundable_from: input.deposit.required && !input.deposit.refundable ? input.deposit.nonRefundableFrom : null,
-    payment_timing: input.timing,
-    planned_start_type: input.plannedStart.type,
-    planned_start_date: input.plannedStart.type === 'date' ? input.plannedStart.date : null,
+    deposit_for: deposit.required ? deposit.for : null,
+    deposit_refundable: deposit.required ? deposit.refundable : true,
+    deposit_non_refundable_from: deposit.required && !deposit.refundable ? deposit.nonRefundableFrom : null,
+    payment_timing: timing,
+    planned_start_type: workDone ? 'to_be_agreed' as const : input.plannedStart.type,
+    planned_start_date: !workDone && input.plannedStart.type === 'date' ? input.plannedStart.date : null,
+    labour_discount_mode: labourD.mode,
+    labour_discount_value: labourD.value,
+    materials_discount_mode: materialsD.mode,
+    materials_discount_value: materialsD.value,
+    job_discount_mode: jobD.mode,
+    job_discount_value: jobD.value,
+    discount_pence: totals.discountPence,
+    work_done: workDone,
     vat_registered: trade.vatRegistered,
     vat_applies: vatApplies,
     net_pence: totals.netPence,
@@ -158,7 +201,10 @@ export async function persistDraft(
 
   await admin.from('quote_lines').delete().eq('quote_id', quoteId)
   if (lines.length) {
-    await admin.from('quote_lines').insert(lines.map((l, i) => ({ quote_id: quoteId as string, position: i, description: l.description.trim(), price_pence: Math.round(l.pricePence) })))
+    await admin.from('quote_lines').insert(lines.map((l, i) => ({
+      quote_id: quoteId as string, position: i, description: l.description.trim(), price_pence: Math.round(l.pricePence),
+      kind: l.kind ?? 'other', quantity: l.quantity > 0 ? Math.round(l.quantity * 100) / 100 : 1,
+    })))
   }
   await admin.from('quote_stages').delete().eq('quote_id', quoteId)
   if (stages.length) {
@@ -186,9 +232,45 @@ export async function createStagesFromQuote(admin: AdminClient, b: QuoteBundle, 
   const later = q.payment_timing === 'on_completion'
     ? [{ name: 'Balance on completion', amount_pence: q.total_pence - q.deposit_amount_pence }]
     : b.stages.map(s => ({ name: s.name, amount_pence: s.amount_pence }))
-  later.filter(s => s.amount_pence > 0).forEach((s, i) => rows.push({
-    job_id: q.job_id, quote_id: q.id, position: i + 1, name: s.name, amount_pence: s.amount_pence, is_deposit: false, status: 'upcoming',
-  }))
-  const { data } = await admin.from('payment_stages').insert(rows).select('id, is_deposit')
-  return (data ?? []).find(r => r.is_deposit)?.id ?? null
+  if (q.work_done) {
+    // Work already done: accepting is the client confirming it, so the one payment is due straight away
+    const total = q.total_pence
+    if (total > 0) rows.push({
+      job_id: q.job_id, quote_id: q.id, position: 1, name: 'Work done', amount_pence: total, is_deposit: false,
+      status: 'approved', approved_at: acceptedAt, approved_by_user_id: clientUserId, due_at: acceptedAt,
+    })
+  } else {
+    later.filter(s => s.amount_pence > 0).forEach((s, i) => rows.push({
+      job_id: q.job_id, quote_id: q.id, position: i + 1, name: s.name, amount_pence: s.amount_pence, is_deposit: false, status: 'upcoming',
+    }))
+  }
+  const { data } = await admin.from('payment_stages').insert(rows).select('id, is_deposit, status')
+  // The stage due now: the deposit, or for work already done, the whole job
+  return (data ?? []).find(r => r.is_deposit || r.status === 'approved')?.id ?? null
+}
+
+/**
+ * Remember every line the trade sends, so it is suggested next time they type. No prompts: the latest price
+ * and type win, and the trade can star, edit or delete them in Profile, Saved items.
+ */
+export async function rememberLines(admin: AdminClient, tradeUserId: string, lines: QuoteDraftInput['lines']): Promise<void> {
+  const clean = lines
+    .map(l => ({ description: l.description.trim().slice(0, 200), pricePence: Math.round(l.pricePence), kind: l.kind ?? 'other' }))
+    .filter(l => l.description.length >= 2 && l.pricePence > 0)
+  if (!clean.length) return
+  const { data: existing } = await admin.from('saved_items').select('id, description, use_count').eq('trade_id', tradeUserId)
+  const byKey = new Map((existing ?? []).map(e => [(e.description as string).toLowerCase(), e]))
+  const now = new Date().toISOString()
+  const seen = new Set<string>()
+  for (const l of clean) {
+    const key = l.description.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    const found = byKey.get(key)
+    if (found) {
+      await admin.from('saved_items').update({ price_pence: l.pricePence, kind: l.kind, use_count: ((found.use_count as number | null) ?? 0) + 1, last_used_at: now }).eq('id', found.id as string)
+    } else {
+      await admin.from('saved_items').insert({ trade_id: tradeUserId, description: l.description, price_pence: l.pricePence, kind: l.kind, use_count: 1, last_used_at: now })
+    }
+  }
 }

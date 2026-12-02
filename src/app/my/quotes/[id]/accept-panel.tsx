@@ -11,11 +11,12 @@ type Props = {
   consentNeeded: boolean
   consentWording: string
   deposit: { required: boolean; amountPence: number; wording: string | null }
+  workDone?: { totalPence: number }
 }
 
 type Mode = 'accept' | 'changes' | 'decline'
 
-export function AcceptPanel({ quoteId, isPerson, consentNeeded, consentWording, deposit }: Props) {
+export function AcceptPanel({ quoteId, isPerson, consentNeeded, consentWording, deposit, workDone }: Props) {
   const [mode, setMode] = useState<Mode>('accept')
   const [terms, setTerms] = useState(false)
   const [cancel, setCancel] = useState(false)
@@ -61,7 +62,7 @@ export function AcceptPanel({ quoteId, isPerson, consentNeeded, consentWording, 
           {deposit.required && <p className="rounded-xl bg-gray-50 p-3 text-sm text-gray-800"><strong>Deposit of {formatPence(deposit.amountPence)}</strong> to book the job in. {deposit.wording}</p>}
           <Button type="button" full disabled={pending || !terms || (isPerson && !cancel)}
             onClick={() => run(() => acceptQuote({ quoteId, termsAgreed: terms, cancellationRead: cancel, earlyStartConsent: consent }), '')}>
-            {pending ? 'Accepting…' : deposit.required ? 'Accept and see how to pay the deposit' : 'Accept quote'}
+            {pending ? 'Accepting…' : workDone ? `Confirm the work is done and pay ${formatPence(workDone.totalPence)}` : deposit.required ? 'Accept and see how to pay the deposit' : 'Accept quote'}
           </Button>
         </div>
       )}

@@ -11,7 +11,7 @@ import type { DepositFor, NonRefundableFrom } from '@/types/v42'
 export function DepositSection({ q, set, vatRegistered }: SectionProps & { vatRegistered: boolean }) {
   const d = q.deposit
   const setD = (patch: Partial<typeof d>) => set({ deposit: { ...d, ...patch } })
-  const total = quoteTotals(q.lines, vatRegistered && q.vatApplies).totalPence
+  const total = quoteTotals(q.lines, vatRegistered && q.vatApplies, q.discounts).totalPence
   const amount = depositPence(d, total)
 
   return (

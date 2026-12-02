@@ -1,6 +1,6 @@
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { withdrawQuote, extendDepositDeadline } from '@/actions/quotes'
-import { loadQuote } from '@/lib/quotes/service'
+import { loadQuote, quoteViewParts } from '@/lib/quotes/service'
 import { signedPhotoUrls } from '@/lib/photos'
 import { QUOTE_STATUS_LABEL } from '@/lib/jobs/status'
 import { formatPence } from '@/lib/money'
@@ -51,7 +51,7 @@ export async function TradeQuotePanel({ admin, bundle, businessName }: { admin: 
       <div className="mt-4">
         <QuoteDocument q={{
           businessName, title: q.title, description: q.description, clientName: q.client_name, clientCompany: q.client_company_name,
-          jobAddress: q.job_address, lines: full.lines.map(l => ({ description: l.description, pricePence: l.price_pence })),
+          jobAddress: q.job_address, ...quoteViewParts(full),
           vatApplies: q.vat_applies, netPence: q.net_pence, vatPence: q.vat_pence, totalPence: q.total_pence,
           deposit: { required: q.deposit_required, amountPence: q.deposit_amount_pence, for: q.deposit_for, refundable: q.deposit_refundable, nonRefundableFrom: q.deposit_non_refundable_from },
           stages: q.payment_timing === 'on_completion' ? [{ name: 'Balance on completion', amountPence: q.total_pence - q.deposit_amount_pence }] : full.stages.map(s => ({ name: s.name, amountPence: s.amount_pence })),
