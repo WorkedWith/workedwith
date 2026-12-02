@@ -13,6 +13,8 @@ export function BottomTabBar({ links }: { links: NavLink[] }) {
   const pathname = usePathname() ?? ''
   // No tabs while setting up: they lead nowhere useful yet and cover the Continue button
   if (['/onboarding', '/verify', '/welcome'].some(p => pathname.startsWith(p))) return null
+  // The quote builder has its own bar with the total and Send
+  if (pathname.startsWith('/quotes/new') || /^\/quotes\/[^/]+\/edit/.test(pathname)) return null
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] sm:hidden">
       <ul className="grid" style={{ gridTemplateColumns: `repeat(${links.length}, minmax(0, 1fr))` }}>

@@ -10,8 +10,8 @@ import { checkUsername } from '@/actions/check-username'
 import { OperatingAreasPicker } from '@/components/operating-areas-picker'
 import type { DistrictEntry } from '@/actions/resolve-district'
 
-type StepKey = 'trades' | 'name' | 'areas' | 'bio' | 'username'
-const STEPS: StepKey[] = ['trades', 'name', 'areas', 'bio', 'username']
+type StepKey = 'trades' | 'name' | 'areas' | 'username'
+const STEPS: StepKey[] = ['trades', 'name', 'areas', 'username']
 type UsernameStatus = 'idle' | 'checking' | 'available' | 'taken' | 'invalid'
 type FieldErrors = Partial<Record<keyof CreateTradeProfileInput, string>>
 
@@ -43,7 +43,7 @@ export function TradeOnboardingForm({
   const [otherTrade, setOtherTrade] = useState('')
   const [tradeFilter, setTradeFilter] = useState('')
   const [companyName, setCompanyName] = useState(seededData?.businessName ?? '')
-  const [bio, setBio] = useState('')
+  const bio = '' // written later from Profile, so sign up stays quick
   const [operatingAreas, setOperatingAreas] = useState<DistrictEntry[]>(
     seededData?.operatingAreas.map(code => ({ code, adminDistrict: null })) ?? []
   )
@@ -85,7 +85,6 @@ export function TradeOnboardingForm({
     }
     if (k === 'name' && !companyName.trim()) e.company_name = 'Add your business or trading name.'
     if (k === 'areas' && operatingAreas.length === 0) e.operating_areas = 'Add at least one postcode district so clients can find you.'
-    if (k === 'bio' && bio.length > 300) e.bio = 'Keep it to 300 characters or fewer.'
     return e
   }
 
@@ -97,13 +96,20 @@ export function TradeOnboardingForm({
     const to = stepIndex + 1
     if (STEPS[to] === 'username' && !username && companyName.trim()) setUsername(slugify(companyName))
     setGlobalError(null)
-    setStepIndex(to)
+    goTo(to)
+  }
+
+  /** Every step starts at the top with the keyboard down, so the whole question is in view. */
+  function goTo(i: number) {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    setStepIndex(i)
+    window.scrollTo({ top: 0, behavior: 'auto' })
   }
 
   function back() {
     setGlobalError(null)
     setFieldErrors({})
-    setStepIndex(i => Math.max(0, i - 1))
+    goTo(Math.max(0, stepIndex - 1))
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -128,10 +134,10 @@ export function TradeOnboardingForm({
       } else if (result.field) {
         setFieldErrors({ [result.field]: result.error })
         const map: Partial<Record<keyof CreateTradeProfileInput, StepKey>> = {
-          trade_types: 'trades', other_trade: 'trades', company_name: 'name', operating_areas: 'areas', bio: 'bio', username: 'username',
+          trade_types: 'trades', other_trade: 'trades', company_name: 'name', operating_areas: 'areas', username: 'username',
         }
         const target = map[result.field]
-        if (target) setStepIndex(STEPS.indexOf(target))
+        if (target) goTo(STEPS.indexOf(target))
       } else {
         setGlobalError(result.error)
       }
@@ -177,7 +183,7 @@ export function TradeOnboardingForm({
           {trades.includes('Other') && (
             <div className="mt-4">
               <label htmlFor="other-trade" className="mb-1.5 block text-sm font-medium text-gray-700">What&apos;s your trade?</label>
-              <input id="other-trade" value={otherTrade} maxLength={40} onChange={e => { setOtherTrade(e.target.value); setFieldErrors(p => ({ ...p, other_trade: undefined })) }}
+              <input id="other-trade" autoCapitalize="sentences" value={otherTrade} maxLength={40} onChange={e => { setOtherTrade(e.target.value); setFieldErrors(p => ({ ...p, other_trade: undefined })) }}
                 placeholder="For example, chimney sweep" className={inputClass(!!fieldErrors.other_trade)} />
               {fieldErrors.other_trade && <p className="mt-1 text-xs text-red-600">{fieldErrors.other_trade}</p>}
             </div>
@@ -191,7 +197,7 @@ export function TradeOnboardingForm({
         <form onSubmit={next} noValidate>
           <h2 className="text-xl font-bold text-brand-navy">What&apos;s your business called?</h2>
           <p className="mt-1 text-sm text-gray-500">This is the heading on your profile, quotes and invoices. Your own name is fine if you trade under it.</p>
-          <input autoFocus type="text" value={companyName} maxLength={80}
+          <input type="text" value={companyName} maxLength={80} autoCapitalize="words" autoComplete="organization"
             onChange={e => { setCompanyName(e.target.value); setFieldErrors(p => ({ ...p, company_name: undefined })) }}
             placeholder="For example, Jasmine's Tiling" aria-label="Business or trading name" className={`mt-4 ${inputClass(!!fieldErrors.company_name)}`} />
           {fieldErrors.company_name && <p className="mt-1 text-xs text-red-600">{fieldErrors.company_name}</p>}
@@ -206,20 +212,6 @@ export function TradeOnboardingForm({
           <OperatingAreasPicker value={operatingAreas} onChange={e => { setOperatingAreas(e); setFieldErrors({}) }} />
           {fieldErrors.operating_areas && <p className="mt-2 text-sm text-red-600">{fieldErrors.operating_areas}</p>}
           {nextButton()}
-        </form>
-      )}
-
-      {step === 'bio' && (
-        <form onSubmit={next} noValidate>
-          <h2 className="text-xl font-bold text-brand-navy">Tell clients about you</h2>
-          <p className="mt-1 text-sm text-gray-500">Optional. A couple of lines on your experience and the work you like doing.</p>
-          <textarea value={bio} rows={4} autoFocus
-            onChange={e => { setBio(e.target.value); setFieldErrors(p => ({ ...p, bio: undefined })) }}
-            placeholder="For example, 15 years as a plumber in Altrincham. Boilers, bathrooms and everything in between."
-            aria-label="About you" className={`mt-4 resize-none ${inputClass(!!fieldErrors.bio)}`} />
-          <p className={`mt-1 text-right text-xs ${bio.length > 300 ? 'text-red-500' : 'text-gray-400'}`}>{bio.length} / 300</p>
-          {fieldErrors.bio && <p className="mt-1 text-xs text-red-600">{fieldErrors.bio}</p>}
-          {nextButton(bio.trim() ? 'Continue' : 'Skip for now')}
         </form>
       )}
 

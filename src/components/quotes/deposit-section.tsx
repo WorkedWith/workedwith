@@ -3,8 +3,9 @@
 import { depositPence, quoteTotals } from '@/lib/quotes/calc'
 import { formatPence } from '@/lib/money'
 import { depositWording, PERSON_NON_REFUNDABLE_NOTE } from '@/lib/quotes/wording'
-import { Card, Input, Label, Notice, Select } from '@/components/ui'
+import { Card, Label, Notice, Select } from '@/components/ui'
 import { MoneyInput } from './money-input'
+import { PercentInput } from './percent-input'
 import type { SectionProps } from './builder-types'
 import type { DepositFor, NonRefundableFrom } from '@/types/v42'
 
@@ -35,7 +36,7 @@ export function DepositSection({ q, set, vatRegistered }: SectionProps & { vatRe
           ) : (
             <div>
               <Label htmlFor="dpct" hint={`That is ${formatPence(amount)}.`}>Percentage of the total</Label>
-              <Input id="dpct" inputMode="decimal" value={d.percent || ''} onChange={e => setD({ percent: Number(e.target.value.replace(/[^\d.]/g, '')) || 0 })} />
+              <PercentInput id="dpct" value={d.percent} onChange={v => setD({ percent: v })} />
             </div>
           )}
           <div>

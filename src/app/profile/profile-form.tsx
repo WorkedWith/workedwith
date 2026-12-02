@@ -296,15 +296,16 @@ export function ProfileForm({ user, tradeProfile, clientProfile }: Props) {
 
           <div>
             <label htmlFor="bio" className="block text-sm font-medium text-gray-700 mb-1.5">
-              Bio <span className="font-normal text-gray-400">(optional)</span>
+              Business bio <span className="font-normal text-gray-400">(optional)</span>
             </label>
+            <p className="mb-2 text-xs text-gray-500">Shown on your public profile. A few lines on your business: what you do, where, and how long you&apos;ve been doing it.</p>
             <textarea
               id="bio"
               rows={4}
               maxLength={500}
               value={bio}
               onChange={e => setBio(e.target.value)}
-              placeholder="Tell clients about your experience and approach…"
+              placeholder="For example, family run plumbing business in Altrincham since 2010. Boilers, bathrooms and everything in between."
               className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm text-gray-900 focus:border-brand-amber focus:outline-none focus:ring-1 focus:ring-brand-amber resize-none"
             />
             <p className="mt-1 text-right text-xs text-gray-400">{bio.length}/500</p>

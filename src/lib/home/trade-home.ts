@@ -6,7 +6,7 @@ type AdminClient = ReturnType<typeof createAdminClient>
 
 export type NeedItem = { key: string; text: string; href: string; tone: 'amber' | 'red' | 'blue' }
 export type HomeFigures = { owed: number; overdue: number; awaitingApproval: number; paidThisMonth: number }
-export type Checklist = { profile: boolean; bank: boolean; openBanking: boolean; accounting: boolean }
+export type Checklist = { profile: boolean; bank: boolean; bio: boolean; firstQuote: boolean }
 
 const DUE = ['approved', 'requested_by_trade', 'part_paid', 'overdue']
 
@@ -57,12 +57,12 @@ export async function loadTradeHome(admin: AdminClient, userId: string): Promise
     for (const w of windows ?? []) needs.push({ key: `rv-${w.job_id}`, text: `Write your review: ${title.get(w.job_id as string)}`, href: `/jobs/${w.job_id}#review`, tone: 'blue' })
   }
 
-  const { data: tp } = await admin.from('trade_profiles').select('company_name, business_email, operating_areas').eq('user_id', userId).maybeSingle()
+  const { data: tp } = await admin.from('trade_profiles').select('company_name, business_email, operating_areas, bio').eq('user_id', userId).maybeSingle()
   const checklist: Checklist = {
     profile: !!tp?.company_name && !!tp?.business_email && ((tp?.operating_areas as string[] | null) ?? []).length > 0,
     bank: !!bank,
-    openBanking: ['connected', 'needs_reconfirm', 'unsupported'].includes((bank?.connection_status as string | undefined) ?? ''),
-    accounting: acc?.status === 'connected',
+    bio: !!((tp?.bio as string | null) ?? '').trim(),
+    firstQuote: (await admin.from('quotes').select('id', { count: 'exact', head: true }).eq('trade_user_id', userId).neq('status', 'draft')).count! > 0,
   }
   return { figures, needs, checklist }
 }

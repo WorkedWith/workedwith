@@ -11,7 +11,6 @@ import type { SavedItemOption, SectionProps } from './builder-types'
 const KINDS: { value: LineKind; label: string }[] = [
   { value: 'labour', label: 'Labour' },
   { value: 'materials', label: 'Materials' },
-  { value: 'other', label: 'Other' },
 ]
 
 /** Saved and remembered lines that match what the trade is typing. Starred and most used first. */
@@ -59,7 +58,7 @@ function LineRow({ line, index, canRemove, items, takenDescriptions, onChange, o
   return (
     <li className="rounded-xl border border-gray-200 p-3">
       <div className="relative">
-        <label htmlFor={`line-${index}`} className="sr-only">What it is for</label>
+        <label htmlFor={`line-${index}`} className="mb-1 block text-xs font-semibold text-gray-600">Item</label>
         <input
           id={`line-${index}`}
           value={line.description}
@@ -67,7 +66,8 @@ function LineRow({ line, index, canRemove, items, takenDescriptions, onChange, o
           onChange={e => onChange({ description: e.target.value })}
           onFocus={() => setFocused(true)}
           onBlur={() => setTimeout(() => setFocused(false), 150)}
-          placeholder="What's it for? For example, call out"
+          autoCapitalize="sentences"
+          placeholder="For example, call out"
           className="block min-h-[48px] w-full rounded-xl border border-gray-300 bg-white px-3.5 text-base focus:border-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-navy/20"
         />
         {suggestions.length > 0 && (
@@ -83,7 +83,7 @@ function LineRow({ line, index, canRemove, items, takenDescriptions, onChange, o
                   <span className="min-w-0">
                     {s.starred && <span className="mr-1 text-brand-amber" aria-label="Starred">★</span>}
                     {s.description}
-                    {s.kind !== 'other' && <span className="ml-2 text-xs text-gray-500">{s.kind === 'labour' ? 'Labour' : 'Materials'}</span>}
+                    {s.kind === 'materials' && <span className="ml-2 text-xs text-gray-500">Materials</span>}
                   </span>
                   <span className="shrink-0 tabular-nums text-gray-600">{formatPenceExact(s.pricePence)}</span>
                 </button>
@@ -93,37 +93,34 @@ function LineRow({ line, index, canRemove, items, takenDescriptions, onChange, o
         )}
       </div>
 
-      <div className="mt-2 flex gap-1.5" role="radiogroup" aria-label={`Line ${index + 1} type`}>
-        {KINDS.map(k => (
-          <button
-            key={k.value}
-            type="button"
-            role="radio"
-            aria-checked={line.kind === k.value}
-            onClick={() => onChange({ kind: k.value })}
-            className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold ${line.kind === k.value ? 'border-brand-navy bg-brand-navy text-white' : 'border-gray-300 text-gray-700'}`}
-          >
-            {k.label}
-          </button>
-        ))}
+      <div className="mt-3 grid grid-cols-2 overflow-hidden rounded-xl border border-gray-300" role="radiogroup" aria-label={`Line ${index + 1} type`}>
+        {KINDS.map(k => {
+          const on = line.kind === k.value || (k.value === 'labour' && line.kind === 'other')
+          return (
+            <button key={k.value} type="button" role="radio" aria-checked={on} onClick={() => onChange({ kind: k.value })}
+              className={`min-h-[44px] text-sm font-semibold ${on ? 'bg-brand-navy text-white' : 'bg-white text-gray-700'}`}>
+              {k.label}
+            </button>
+          )
+        })}
       </div>
 
-      <div className="mt-2 flex items-center gap-2">
-        <div className="w-20 shrink-0">
-          <label htmlFor={`qty-${index}`} className="sr-only">Quantity</label>
+      <div className="mt-3 grid grid-cols-[72px_1fr] gap-2">
+        <div>
+          <label htmlFor={`qty-${index}`} className="mb-1 block text-xs font-semibold text-gray-600">Qty</label>
           <QtyInput id={`qty-${index}`} value={line.quantity} onChange={v => onChange({ quantity: v })} />
         </div>
-        <span className="text-gray-400" aria-hidden>×</span>
-        <MoneyInput label={`Line ${index + 1} price each`} valuePence={line.pricePence} onChange={p => onChange({ pricePence: p })} className="flex-1" />
-        {canRemove && (
-          <button type="button" onClick={onRemove} className="min-h-[48px] rounded-xl px-2 text-sm text-red-600 hover:bg-red-50" aria-label={`Remove line ${index + 1}`}>
-            Remove
-          </button>
-        )}
+        <div>
+          <label htmlFor={`price-${index}`} className="mb-1 block text-xs font-semibold text-gray-600">{line.quantity !== 1 ? 'Price each' : 'Price'}</label>
+          <MoneyInput id={`price-${index}`} label={`Line ${index + 1} price`} valuePence={line.pricePence} onChange={p => onChange({ pricePence: p })} />
+        </div>
       </div>
-      {line.quantity !== 1 && total > 0 && (
-        <p className="mt-1 text-right text-sm tabular-nums text-gray-600">Line total {formatPenceExact(total)}</p>
-      )}
+      <div className="mt-2 flex min-h-[36px] items-center justify-between">
+        {canRemove ? (
+          <button type="button" onClick={onRemove} className="min-h-[36px] text-sm text-red-600" aria-label={`Remove line ${index + 1}`}>Remove</button>
+        ) : <span />}
+        <span className="text-sm tabular-nums text-gray-700">{total > 0 ? formatPenceExact(total) : ''}</span>
+      </div>
     </li>
   )
 }
@@ -188,7 +185,7 @@ export function LinesSection({ q, set, savedItems, vatRegistered }: SectionProps
 
   return (
     <Card>
-      <h2 className="text-base font-bold text-brand-navy">Price</h2>
+      <h2 className="text-base font-bold text-brand-navy">Items</h2>
       <p className="mt-1 text-xs text-gray-500">Start typing and pick from things you&apos;ve charged before. Anything new is remembered for next time.</p>
       <ul className="mt-3 space-y-3">
         {lines.map((l, i) => (
@@ -206,7 +203,7 @@ export function LinesSection({ q, set, savedItems, vatRegistered }: SectionProps
       </ul>
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" onClick={() => set({ lines: [...lines, { ...EMPTY_LINE }] })} className="min-h-[48px] rounded-xl border-2 border-dashed border-gray-300 px-4 text-sm font-semibold text-brand-navy">
-          + Add a line
+          + Add an item
         </button>
         {!showDiscounts && (
           <button type="button" onClick={() => setShowDiscounts(true)} className="min-h-[48px] rounded-xl border-2 border-gray-200 px-4 text-sm font-semibold text-brand-navy">
@@ -227,9 +224,6 @@ export function LinesSection({ q, set, savedItems, vatRegistered }: SectionProps
           {discounts.job
             ? <DiscountRow label="Whole job discount" sub={t.grossPence - t.labourDiscountPence - t.materialsDiscountPence} value={discounts.job} onChange={d => setDiscount('job', d)} />
             : <button type="button" onClick={() => setDiscount('job', { mode: 'percent', value: 0 })} className="block min-h-[44px] text-sm font-semibold text-brand-navy underline">Discount the whole job</button>}
-          {!hasLabour && !hasMaterials && (
-            <p className="text-xs text-gray-500">To discount labour or materials on their own, mark the lines as Labour or Materials.</p>
-          )}
         </div>
       )}
 
