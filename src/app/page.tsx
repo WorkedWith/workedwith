@@ -1,156 +1,89 @@
 import type { Metadata } from 'next'
-import { PhoneMockup } from '@/components/marketing/phone-mockup'
-import { HowItWorksStrip } from '@/components/marketing/how-it-works-strip'
+import { MarketingNav } from '@/components/marketing/site/marketing-nav'
+import { MarketingFooter } from '@/components/marketing/site/marketing-footer'
+import { LandingVideo } from '@/components/marketing/site/landing-video'
+import { AccountingLogos } from '@/components/marketing/site/accounting-logos'
 
 export const metadata: Metadata = {
-  title: "WorkedWith | Know who you're working with",
-  description: 'The only platform where both tradespeople and clients have a reputation to protect.',
+  title: 'WorkedWith | Every job agreed. Every job paid.',
+  description:
+    'Quoting and invoicing for UK trades where your clients build a reputation too. Quotes and extras approved by the client, paid by bank transfer with no fees, and late payments chased for you.',
 }
+
+const PROOF = [
+  { title: 'Know your client before you quote', body: 'See how they have paid and treated other trades.' },
+  { title: 'Every extra approved first', body: 'Quotes and extras are agreed in the client’s own account, on record.' },
+  { title: 'Paid straight to your bank', body: 'No transaction fees. Invoices mark themselves paid, and late ones are chased for you.' },
+]
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-brand-navy flex flex-col">
+    <div className="min-h-screen bg-gray-50">
+      <MarketingNav dark />
 
-      {/* ── Top bar ─────────────────────────────────────────── */}
-      <div className="flex items-center justify-between px-6 py-5">
-        <a href="/" className="text-xl font-bold tracking-tight text-white">
-          Worked<span className="text-brand-amber">With</span>
-        </a>
-        <a
-          href="/sign-in"
-          className="min-h-[44px] flex items-center rounded-lg border border-white/20 px-4 text-sm font-medium text-white/80 hover:bg-white/10 transition-colors"
-        >
-          Sign in
-        </a>
-      </div>
-
-      {/* ── Centre content ──────────────────────────────────── */}
-      <div className="flex-1 flex flex-col items-center justify-center px-4 py-12 sm:px-6">
-        {/* Dot-grid background */}
-        <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full">
-          <defs>
-            <pattern id="dot-grid" x="0" y="0" width="24" height="24" patternUnits="userSpaceOnUse">
-              <circle cx="1" cy="1" r="1" fill="white" fillOpacity="0.08" />
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#dot-grid)" />
-        </svg>
-
-        <div className="relative w-full max-w-2xl text-center">
-          <p className="text-xs font-semibold uppercase tracking-widest text-brand-amber mb-6">
-            WorkedWith
-          </p>
-          <h1 className="text-4xl font-bold text-white sm:text-5xl lg:text-6xl text-balance leading-[1.1]">
-            Know who you&apos;re working with.
-          </h1>
-          <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-white/60 text-balance sm:text-lg">
-            The only platform where both tradespeople and clients have a reputation to protect.
-          </p>
-          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-white/50 text-balance">
-            Every job is confirmed by both sides before it starts, then both sides review it. Free for clients, always.
-          </p>
-
-          {/* Audience cards */}
-          <div className="mt-14 grid grid-cols-1 gap-4 sm:grid-cols-2">
-
-            {/* Tradesperson card — primary */}
-            <a
-              href="/for-trades"
-              className="group flex flex-col items-start rounded-2xl bg-brand-navy p-8 text-left hover:bg-brand-navy/90 transition-colors"
-            >
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10">
-                <HardHatIcon />
-              </div>
-              <h2 className="mt-5 text-xl font-bold text-white">I&apos;m a tradesperson</h2>
-              <p className="mt-2 text-sm leading-relaxed text-white/70 flex-1">
-                Build a reputation from jobs your clients have confirmed, check clients before you commit, and add the work you have already done.
-              </p>
-              <span className="mt-6 w-full rounded-xl bg-brand-amber py-3 text-center text-sm font-bold text-brand-navy group-hover:bg-amber-400 transition-colors">
-                Get started
-              </span>
-            </a>
-
-            {/* Client card */}
-            <a
-              href="/for-clients"
-              className="group flex flex-col items-start rounded-2xl border-2 border-brand-amber bg-amber-50 p-8 text-left hover:bg-amber-100 transition-colors"
-            >
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-navy/10">
-                <SearchIcon />
-              </div>
-              <h2 className="mt-5 text-xl font-bold text-brand-navy">I&apos;m looking for a tradesperson</h2>
-              <p className="mt-2 text-sm leading-relaxed text-brand-navy/70 flex-1">
-                Find tradespeople with reviews from real jobs, confirmed by both sides. You review them too, so everyone has something to protect.
-              </p>
-              <span className="mt-6 w-full rounded-xl bg-brand-navy py-3 text-center text-sm font-bold text-white group-hover:bg-brand-navy/90 transition-colors">
-                Find a tradesperson
-              </span>
-            </a>
-
+      <header className="bg-brand-navy px-4 pb-16 pt-10 sm:px-6 sm:pt-16">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1fr_360px] lg:gap-16">
+          <div className="text-center lg:text-left">
+            <h1 className="text-balance text-4xl font-bold leading-[1.08] text-white sm:text-6xl">
+              Every job agreed.
+              <br />
+              <span className="text-brand-amber">Every job paid.</span>
+            </h1>
+            <p className="mx-auto mt-5 max-w-xl text-balance text-lg leading-relaxed text-white/75 lg:mx-0">
+              Because on WorkedWith, your clients build a reputation too. Quote, invoice and get paid in one place, and
+              every paid job builds your reviews.
+            </p>
+            <div className="mx-auto mt-8 flex max-w-md flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center lg:justify-start">
+              <a href="/early-access" className="flex min-h-[52px] items-center justify-center rounded-xl bg-brand-amber px-7 text-base font-bold text-brand-navy hover:bg-amber-400">
+                Get early access
+              </a>
+              <a href="/for-clients" className="flex min-h-[52px] items-center justify-center rounded-xl border-2 border-white/30 px-7 text-base font-semibold text-white hover:bg-white/10">
+                Looking for a trade?
+              </a>
+            </div>
+            <p className="mt-4 text-sm text-white/50">Opening soon. Join early access and be first in. Always free for clients.</p>
           </div>
-
-          {/* Sign-in nudge */}
-          <p className="mt-8 text-sm text-white/40">
-            Already have an account?{' '}
-            <a href="/sign-in" className="text-white/70 underline underline-offset-2 hover:text-white transition-colors">
-              Sign in
-            </a>
-          </p>
+          <LandingVideo />
         </div>
-      </div>
+      </header>
 
-      {/* ── How it works ─────────────────────────────────────── */}
-      <section className="border-t border-white/10 px-4 py-16 sm:px-6">
-        <div className="mx-auto max-w-4xl">
-          <h2 className="text-center text-2xl font-bold text-white sm:text-3xl text-balance">
-            Both sides have a reputation to protect
-          </h2>
-          <div className="mt-12">
-            <HowItWorksStrip />
-          </div>
-          <div className="mt-16 grid items-start gap-10 sm:grid-cols-2">
-            <div>
-              <PhoneMockup variant="trade" />
-              <p className="mt-6 text-center text-sm text-white/70">What clients see when they check a tradesperson</p>
-            </div>
-            <div>
-              <PhoneMockup variant="client" />
-              <p className="mt-6 text-center text-sm text-white/70">What tradespeople see when they check a client</p>
-            </div>
+      <section className="px-4 py-14 sm:px-6">
+        <ul className="mx-auto grid max-w-6xl gap-4 sm:grid-cols-3">
+          {PROOF.map((p, i) => (
+            <li key={p.title} className="rounded-2xl bg-white p-6 shadow-sm">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-amber text-sm font-bold text-brand-navy">{i + 1}</span>
+              <h2 className="mt-4 text-lg font-bold text-brand-navy">{p.title}</h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-gray-600">{p.body}</p>
+            </li>
+          ))}
+        </ul>
+        <div className="mx-auto mt-8 flex max-w-6xl justify-center"><AccountingLogos /></div>
+      </section>
+
+      <section className="px-4 pb-14 sm:px-6">
+        <div className="mx-auto max-w-3xl rounded-3xl bg-brand-navy p-8 text-center text-white sm:p-10">
+          <h2 className="text-2xl font-bold sm:text-3xl">One price. No transaction fees.</h2>
+          <p className="mt-3 text-white/70">
+            £19.99 a month after a 30 day free trial, with no card needed to start. WorkedWith never holds your money.
+          </p>
+          <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+            <a href="/early-access" className="flex min-h-[48px] items-center justify-center rounded-xl bg-brand-amber px-6 text-sm font-bold text-brand-navy">Get early access</a>
+            <a href="/pricing" className="flex min-h-[48px] items-center justify-center rounded-xl border-2 border-white/30 px-6 text-sm font-semibold text-white">See pricing</a>
           </div>
         </div>
       </section>
 
-      {/* ── Footer strip ─────────────────────────────────────── */}
-      <div className="flex items-center justify-between border-t border-white/10 px-6 py-4">
-        <p className="text-xs text-white/30">
-          &copy; {new Date().getFullYear()} WorkedWith
-        </p>
-        <div className="flex gap-5">
-          <a href="/terms" className="text-xs text-white/40 hover:text-white/70 transition-colors">Terms</a>
-          <a href="/privacy" className="text-xs text-white/40 hover:text-white/70 transition-colors">Privacy</a>
-        </div>
-      </div>
+      <section className="px-4 pb-16 sm:px-6">
+        <a href="/for-clients" className="mx-auto flex max-w-3xl flex-col items-center justify-between gap-3 rounded-2xl border-2 border-brand-amber bg-white p-6 text-center sm:flex-row sm:text-left">
+          <span>
+            <span className="block text-lg font-bold text-brand-navy">Looking for a trade?</span>
+            <span className="block text-sm text-gray-600">Every review comes from a real, paid job. Always free for clients.</span>
+          </span>
+          <span className="inline-flex min-h-[44px] items-center rounded-xl bg-brand-navy px-5 text-sm font-bold text-white">Find a trade near you</span>
+        </a>
+      </section>
 
+      <MarketingFooter />
     </div>
-  )
-}
-
-function HardHatIcon() {
-  return (
-    <svg className="h-6 w-6 text-brand-amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M2 18a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v2z" />
-      <path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5" />
-      <path d="M4 15v-3a8 8 0 0 1 16 0v3" />
-    </svg>
-  )
-}
-
-function SearchIcon() {
-  return (
-    <svg className="h-6 w-6 text-brand-navy" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <circle cx="11" cy="11" r="8" />
-      <path d="m21 21-4.35-4.35" />
-    </svg>
   )
 }
