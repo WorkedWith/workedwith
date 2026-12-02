@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import type { NavLink } from '@/components/app-nav'
 
@@ -8,21 +9,60 @@ function active(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
-/** On phones the main navigation is a bottom tab bar (PRD 18). */
+const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
+
+/** One simple line icon per tab. Unknown links fall back to a dot. */
+function TabIcon({ href }: { href: string }): ReactNode {
+  const box = 'h-6 w-6'
+  switch (href) {
+    case '/dashboard': // home
+      return <svg viewBox="0 0 24 24" className={box} aria-hidden="true"><path {...stroke} d="M3.5 10.5 12 3.5l8.5 7M5.5 9v11h13V9M10 20v-6h4v6" /></svg>
+    case '/jobs': // briefcase
+    case '/my/jobs':
+      return <svg viewBox="0 0 24 24" className={box} aria-hidden="true"><rect {...stroke} x="3" y="7" width="18" height="13" rx="2" /><path {...stroke} d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7M3 12.5h18" /></svg>
+    case '/search': // magnifying glass
+    case '/find':
+      return <svg viewBox="0 0 24 24" className={box} aria-hidden="true"><circle {...stroke} cx="10.5" cy="10.5" r="6.5" /><path {...stroke} d="m15.5 15.5 5 5" /></svg>
+    case '/profile': // person
+    case '/my/record':
+      return <svg viewBox="0 0 24 24" className={box} aria-hidden="true"><circle {...stroke} cx="12" cy="8.5" r="4" /><path {...stroke} d="M4.5 20.5c1.3-3.6 4.2-5.5 7.5-5.5s6.2 1.9 7.5 5.5" /></svg>
+    case '/settings': // cog
+      return <svg viewBox="0 0 24 24" className={box} aria-hidden="true"><circle {...stroke} cx="12" cy="12" r="3" /><path {...stroke} d="M12 2.5v2.5M12 19v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12H5M19 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8" /></svg>
+    default:
+      return <span className="h-2 w-2 rounded-full bg-current" aria-hidden="true" />
+  }
+}
+
+const HIDDEN = (pathname: string) =>
+  ['/onboarding', '/verify', '/welcome'].some(p => pathname.startsWith(p)) || // setting up: tabs lead nowhere useful yet
+  pathname.startsWith('/quotes/new') || /^\/quotes\/[^/]+\/edit/.test(pathname) // the quote builder has its own bar
+
+/** On phones the main navigation is a bottom tab bar of icons (PRD 18). */
 export function BottomTabBar({ links }: { links: NavLink[] }) {
   const pathname = usePathname() ?? ''
-  // No tabs while setting up: they lead nowhere useful yet and cover the Continue button
-  if (['/onboarding', '/verify', '/welcome'].some(p => pathname.startsWith(p))) return null
+  const hidden = HIDDEN(pathname)
+
+  // Leave room at the bottom of every page so the bar never covers a Save or Continue button
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)')
+    const apply = () => { document.body.style.paddingBottom = !hidden && mq.matches ? 'calc(56px + env(safe-area-inset-bottom))' : '' }
+    apply()
+    mq.addEventListener('change', apply)
+    return () => { mq.removeEventListener('change', apply); document.body.style.paddingBottom = '' }
+  }, [hidden])
+
+  if (hidden) return null
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] sm:hidden">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
       <ul className="grid" style={{ gridTemplateColumns: `repeat(${links.length}, minmax(0, 1fr))` }}>
         {links.map(l => {
           const on = active(pathname, l.href)
           return (
             <li key={l.href}>
-              <a href={l.href} aria-current={on ? 'page' : undefined} className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-xs font-semibold ${on ? 'text-brand-navy' : 'text-gray-500'}`}>
-                <span className={`h-1 w-6 rounded-full ${on ? 'bg-brand-amber' : 'bg-transparent'}`} aria-hidden="true" />
-                {l.shortLabel ?? l.label}
+              <a href={l.href} aria-label={l.label} aria-current={on ? 'page' : undefined}
+                className={`flex h-14 flex-col items-center justify-center gap-1 ${on ? 'text-brand-navy' : 'text-gray-400'}`}>
+                <TabIcon href={l.href} />
+                <span className={`h-1 w-1 rounded-full ${on ? 'bg-brand-amber' : 'bg-transparent'}`} aria-hidden="true" />
               </a>
             </li>
           )

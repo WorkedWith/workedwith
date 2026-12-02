@@ -9,7 +9,7 @@ import type { LineKind } from '@/types/v42'
 
 export type SavedItemRow = { id: string; description: string; pricePence: number; kind: LineKind; starred: boolean; useCount: number }
 
-const KIND_LABEL: Record<LineKind, string> = { labour: 'Labour', materials: 'Materials', other: 'Other' }
+const KIND_LABEL: Record<LineKind, string> = { labour: 'Labour', materials: 'Materials', other: 'Labour' }
 
 function ItemRow({ item }: { item: SavedItemRow }) {
   const [editing, setEditing] = useState(false)
@@ -39,7 +39,7 @@ function ItemRow({ item }: { item: SavedItemRow }) {
       {editing && (
         <div className="mt-2 space-y-2 pl-9">
           <div className="flex gap-1.5">
-            {(['labour', 'materials', 'other'] as const).map(k => (
+            {(['labour', 'materials'] as const).map(k => (
               <button key={k} type="button" onClick={() => setKind(k)} className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold ${kind === k ? 'border-brand-navy bg-brand-navy text-white' : 'border-gray-300 text-gray-700'}`}>{KIND_LABEL[k]}</button>
             ))}
           </div>
@@ -57,7 +57,7 @@ function ItemRow({ item }: { item: SavedItemRow }) {
 export function SavedItemsClient({ items }: { items: SavedItemRow[] }) {
   const [desc, setDesc] = useState('')
   const [price, setPrice] = useState(0)
-  const [kind, setKind] = useState<LineKind>('other')
+  const [kind, setKind] = useState<LineKind>('labour')
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
 
@@ -66,7 +66,7 @@ export function SavedItemsClient({ items }: { items: SavedItemRow[] }) {
     setError(null)
     start(async () => {
       const r = await saveSavedItem({ description: desc, pricePence: price, kind, starred: true })
-      if (r.ok) { setDesc(''); setPrice(0); setKind('other') } else setError(r.error)
+      if (r.ok) { setDesc(''); setPrice(0); setKind('labour') } else setError(r.error)
     })
   }
   const starred = items.filter(i => i.starred)
@@ -96,7 +96,7 @@ export function SavedItemsClient({ items }: { items: SavedItemRow[] }) {
         <form onSubmit={add} className="mt-3 space-y-3">
           <Input aria-label="Description" placeholder="Call out" value={desc} onChange={e => setDesc(e.target.value)} />
           <div className="flex gap-1.5">
-            {(['labour', 'materials', 'other'] as const).map(k => (
+            {(['labour', 'materials'] as const).map(k => (
               <button key={k} type="button" onClick={() => setKind(k)} className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold ${kind === k ? 'border-brand-navy bg-brand-navy text-white' : 'border-gray-300 text-gray-700'}`}>{KIND_LABEL[k]}</button>
             ))}
           </div>

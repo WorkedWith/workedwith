@@ -9,7 +9,7 @@ export type LineInput = { description: string; pricePence: number; kind: LineKin
 export type DiscountInput = { mode: DiscountMode; value: number } | null
 export type Discounts = { labour: DiscountInput; materials: DiscountInput; job: DiscountInput }
 export const NO_DISCOUNTS: Discounts = { labour: null, materials: null, job: null }
-export const EMPTY_LINE: LineInput = { description: '', pricePence: 0, kind: 'other', quantity: 1 }
+export const EMPTY_LINE: LineInput = { description: '', pricePence: 0, kind: 'labour', quantity: 1 }
 export type StageInput = { name: string; amountPence: number }
 
 export type DepositInput = {
@@ -77,8 +77,9 @@ export function quoteTotals(lines: LineInput[], vatApplies: boolean, discounts: 
   for (const l of lines) {
     const t = lineTotalPence(l)
     gross += t
-    if (l.kind === 'labour') labour += t
-    else if (l.kind === 'materials') materials += t
+    // Anything not marked as materials counts as labour (older lines saved as 'other' included)
+    if (l.kind === 'materials') materials += t
+    else labour += t
   }
   const labourDiscount = discountOn(labour, discounts.labour)
   const materialsDiscount = discountOn(materials, discounts.materials)

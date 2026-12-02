@@ -8,8 +8,7 @@ export const metadata = { title: 'Welcome to WorkedWith', robots: { index: false
 const STEPS = [
   { label: 'Build your profile', href: '/profile/edit', note: 'Business name, trades, districts and your business email.' },
   { label: 'Add your bank details', href: '/profile/getting-paid', note: 'Needed before your first quote, so clients know where to pay.' },
-  { label: 'Connect your bank', href: '/profile/getting-paid', note: 'Optional. Invoices mark themselves paid when the money arrives.' },
-  { label: 'Connect accounting software', href: '/profile/getting-paid', note: 'Optional. Xero, QuickBooks, FreeAgent or Sage.' },
+  { label: 'Write your business bio', href: '/profile/edit#bio', note: 'A few lines clients read on your profile. You can do this later.' },
   { label: 'Send your first quote', href: '/quotes/new', note: 'From your phone or your desktop.' },
 ]
 

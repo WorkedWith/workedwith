@@ -16,8 +16,8 @@ export async function TradeHome({ userId, firstName, tradeProfileId }: { userId:
   const steps = [
     { done: checklist.profile, label: 'Build your profile', note: 'Business name, business email and districts', href: '/profile/business' },
     { done: checklist.bank, label: 'Add your bank details', note: 'Needed before your first quote', href: '/profile/getting-paid' },
-    { done: checklist.openBanking, label: 'Connect your bank', note: 'Optional. Invoices mark themselves paid', href: '/profile/getting-paid' },
-    { done: checklist.accounting, label: 'Connect accounting software', note: 'Optional. Xero, QuickBooks, FreeAgent or Sage', href: '/profile/getting-paid' },
+    { done: checklist.bio, label: 'Write your business bio', note: 'A few lines clients read on your profile', href: '/profile/edit#bio' },
+    { done: checklist.firstQuote, label: 'Send your first quote', note: 'From your phone, in a minute', href: '/quotes/new' },
   ]
   const setupDone = steps.every(s => s.done)
   const stat = (label: string, pence: number, tone?: string) => (
