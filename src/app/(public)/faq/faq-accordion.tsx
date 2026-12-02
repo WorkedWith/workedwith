@@ -49,7 +49,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'Which accounting software do you work with?',
-    a: 'Xero, QuickBooks, FreeAgent and Sage. The sync is optional and one way: we send invoices, payments and credit notes, and never read or change anything else. A CSV export is always available.',
+    a: 'You can download your invoices and payments as a CSV for your accountant at any time. Direct sync with Xero, QuickBooks, FreeAgent and Sage is on the way.',
   },
   {
     q: 'How do I find a trade?',
