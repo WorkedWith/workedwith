@@ -31,14 +31,21 @@ export async function addTradeRole(
     return { success: false, error: 'Phone verification is required before adding a trade profile.' }
   }
 
-  const trade_type = input.trade_type.trim()
+  const trade_types = Array.from(new Set((input.trade_types ?? []).map(t => t.trim()).filter(Boolean))).slice(0, 8)
+  const other_trade = trade_types.includes('Other') ? (input.other_trade ?? '').trim().slice(0, 40) : ''
   const company_name = input.company_name.trim()
   const bio = input.bio.trim()
   const username = input.username.trim().toLowerCase()
   const operating_areas = input.operating_areas.map(d => d.trim().toUpperCase())
 
-  if (!(TRADE_TYPES as readonly string[]).includes(trade_type)) {
-    return { success: false, error: 'Please select a valid trade type.', field: 'trade_type' }
+  if (trade_types.length === 0) {
+    return { success: false, error: 'Pick at least one trade.', field: 'trade_types' }
+  }
+  if (!trade_types.every(t => (TRADE_TYPES as readonly string[]).includes(t))) {
+    return { success: false, error: 'Please pick your trades from the list.', field: 'trade_types' }
+  }
+  if (trade_types.includes('Other') && !other_trade) {
+    return { success: false, error: 'Tell us what your trade is.', field: 'other_trade' }
   }
   if (operating_areas.length === 0 || !operating_areas.every(d => UK_DISTRICT_RE.test(d))) {
     return { success: false, error: 'Please add at least one postcode district where you work.', field: 'operating_areas' }
@@ -66,7 +73,8 @@ export async function addTradeRole(
 
   const { error: insertError } = await admin.from('trade_profiles').insert({
     user_id: user.id,
-    trade_types: [trade_type],
+    trade_types,
+    other_trade: other_trade || null,
     company_name: company_name || null,
     public_slug: username,
     bio: bio || null,

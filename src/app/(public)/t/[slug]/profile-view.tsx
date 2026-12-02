@@ -156,7 +156,8 @@ export async function TradeProfileView({ slug, preview = false, searchId = null 
     notFound()
   }
 
-  const tradeTypes = tradeProfile.trade_types as string[]
+  const otherTrade = (tradeProfile.other_trade as string | null | undefined) ?? null
+  const tradeTypes = (tradeProfile.trade_types as string[]).map(t => (t === 'Other' && otherTrade ? otherTrade : t))
   const userId = tradeProfile.user_id as string
 
   const tradeProfileId = tradeProfile.id as string

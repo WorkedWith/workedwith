@@ -39,6 +39,7 @@ export interface User {
 export interface TradeProfile {
   id: string
   user_id: string
+  other_trade: string | null
   trade_types: string[]
   company_name: string | null
   postcode: string | null

@@ -10,12 +10,18 @@ import { checkUsername } from '@/actions/check-username'
 import { OperatingAreasPicker } from '@/components/operating-areas-picker'
 import type { DistrictEntry } from '@/actions/resolve-district'
 
-type Step = 1 | 2 | 3
+type StepKey = 'trades' | 'name' | 'areas' | 'bio' | 'username'
+const STEPS: StepKey[] = ['trades', 'name', 'areas', 'bio', 'username']
 type UsernameStatus = 'idle' | 'checking' | 'available' | 'taken' | 'invalid'
 type FieldErrors = Partial<Record<keyof CreateTradeProfileInput, string>>
 
-
 type SeededData = { businessName: string; tradeCategory: string; slug: string; operatingAreas: string[] }
+
+const MAX_TRADES = 5
+
+function slugify(name: string): string {
+  return name.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30).replace(/-+$/, '')
+}
 
 export function TradeOnboardingForm({
   redirectTo,
@@ -29,10 +35,13 @@ export function TradeOnboardingForm({
   seededData?: SeededData
 }) {
   const router = useRouter()
-  const [step, setStep] = useState<Step>(1)
+  const [stepIndex, setStepIndex] = useState(0)
+  const step = STEPS[stepIndex]
   const [isPending, startTransition] = useTransition()
 
-  const [tradeType, setTradeType] = useState(seededData?.tradeCategory ?? '')
+  const [trades, setTrades] = useState<string[]>(seededData?.tradeCategory ? [seededData.tradeCategory] : [])
+  const [otherTrade, setOtherTrade] = useState('')
+  const [tradeFilter, setTradeFilter] = useState('')
   const [companyName, setCompanyName] = useState(seededData?.businessName ?? '')
   const [bio, setBio] = useState('')
   const [operatingAreas, setOperatingAreas] = useState<DistrictEntry[]>(
@@ -63,28 +72,38 @@ export function TradeOnboardingForm({
     return () => clearTimeout(timer)
   }, [username])
 
-  function validateStep1(): FieldErrors {
-    const errors: FieldErrors = {}
-    if (!tradeType) errors.trade_type = 'Please select your trade type.'
-    if (bio.length > 300) errors.bio = 'Bio must be 300 characters or fewer.'
-    return errors
+  function toggleTrade(t: string) {
+    setFieldErrors(prev => ({ ...prev, trade_types: undefined, other_trade: undefined }))
+    setTrades(prev => prev.includes(t) ? prev.filter(x => x !== t) : prev.length >= MAX_TRADES ? prev : [...prev, t])
   }
 
-  function handleNext(e: React.FormEvent) {
-    e.preventDefault()
-    const errors = validateStep1()
-    setFieldErrors(errors)
-    if (Object.keys(errors).length === 0) setStep(2)
-  }
-
-  function handleNextFromAreas(e: React.FormEvent) {
-    e.preventDefault()
-    if (operatingAreas.length === 0) {
-      setFieldErrors({ operating_areas: 'Add at least one postcode district so clients can find you.' })
-      return
+  function validate(k: StepKey): FieldErrors {
+    const e: FieldErrors = {}
+    if (k === 'trades') {
+      if (trades.length === 0) e.trade_types = 'Pick at least one trade.'
+      else if (trades.includes('Other') && !otherTrade.trim()) e.other_trade = 'Tell us what your trade is.'
     }
+    if (k === 'name' && !companyName.trim()) e.company_name = 'Add your business or trading name.'
+    if (k === 'areas' && operatingAreas.length === 0) e.operating_areas = 'Add at least one postcode district so clients can find you.'
+    if (k === 'bio' && bio.length > 300) e.bio = 'Keep it to 300 characters or fewer.'
+    return e
+  }
+
+  function next(e?: React.FormEvent) {
+    e?.preventDefault()
+    const errors = validate(step)
+    setFieldErrors(errors)
+    if (Object.keys(errors).length) return
+    const to = stepIndex + 1
+    if (STEPS[to] === 'username' && !username && companyName.trim()) setUsername(slugify(companyName))
+    setGlobalError(null)
+    setStepIndex(to)
+  }
+
+  function back() {
+    setGlobalError(null)
     setFieldErrors({})
-    setStep(3)
+    setStepIndex(i => Math.max(0, i - 1))
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -93,7 +112,8 @@ export function TradeOnboardingForm({
     setGlobalError(null)
     startTransition(async () => {
       const payload: CreateTradeProfileInput = {
-        trade_type: tradeType,
+        trade_types: trades,
+        other_trade: trades.includes('Other') ? otherTrade.trim() : undefined,
         company_name: companyName,
         bio,
         username: username.trim().toLowerCase(),
@@ -105,182 +125,144 @@ export function TradeOnboardingForm({
         : await createTradeProfile(payload)
       if (result.success) {
         router.push(redirectTo ?? (upgrading ? '/dashboard' : '/welcome'))
-      } else {
-        if (result.field) {
-          setFieldErrors({ [result.field]: result.error })
-          // Go back to the relevant step for field-level errors
-          if (result.field === 'username') setStep(3)
-          else if (result.field === 'operating_areas') setStep(2)
-          else setStep(1)
-        } else {
-          setGlobalError(result.error)
+      } else if (result.field) {
+        setFieldErrors({ [result.field]: result.error })
+        const map: Partial<Record<keyof CreateTradeProfileInput, StepKey>> = {
+          trade_types: 'trades', other_trade: 'trades', company_name: 'name', operating_areas: 'areas', bio: 'bio', username: 'username',
         }
+        const target = map[result.field]
+        if (target) setStepIndex(STEPS.indexOf(target))
+      } else {
+        setGlobalError(result.error)
       }
     })
   }
 
+  const percent = Math.round(((stepIndex + 1) / STEPS.length) * 100)
+  const filtered = TRADE_TYPES.filter(t => t !== 'Other' && t.toLowerCase().includes(tradeFilter.trim().toLowerCase()))
+  const nextButton = (label = 'Continue', disabled = false) => (
+    <button type="submit" disabled={disabled} className="mt-6 min-h-[52px] w-full rounded-xl bg-brand-amber px-4 text-base font-semibold text-brand-navy transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
+      {label}
+    </button>
+  )
+
   return (
-    <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8">
-      {/* Step indicator */}
-      <div className="flex items-center gap-3 mb-7">
-        <StepDot n={1} current={step} />
-        <div className="h-px flex-1 bg-gray-200" />
-        <StepDot n={2} current={step} />
-        <div className="h-px flex-1 bg-gray-200" />
-        <StepDot n={3} current={step} />
+    <div className="rounded-2xl bg-white p-6 shadow-xl sm:p-8">
+      {/* Progress */}
+      <div className="mb-6">
+        <div className="flex items-center justify-between text-xs font-semibold text-gray-500">
+          {stepIndex > 0
+            ? <button type="button" onClick={back} disabled={isPending} className="-ml-1 min-h-[36px] px-1 text-brand-navy">← Back</button>
+            : <span />}
+          <span>Step {stepIndex + 1} of {STEPS.length}</span>
+        </div>
+        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-gray-100" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Profile progress">
+          <div className="h-full rounded-full bg-brand-amber transition-all duration-300" style={{ width: `${percent}%` }} />
+        </div>
       </div>
 
-      {step === 1 && (
-        <form onSubmit={handleNext} noValidate>
-          <h2 className="text-xl font-semibold text-brand-navy mb-1">Your trade</h2>
-          <p className="text-sm text-gray-500 mb-6">Tell us what you do and where you&apos;re based.</p>
-
-          <Field label="Trade type" error={fieldErrors.trade_type} required>
-            <select
-              value={tradeType}
-              onChange={(e) => { setTradeType(e.target.value); setFieldErrors(prev => ({ ...prev, trade_type: undefined })) }}
-              className={selectClass(!!fieldErrors.trade_type)}
-            >
-              <option value="">Select your trade…</option>
-              {TRADE_TYPES.map((t) => (
-                <option key={t} value={t}>{t}</option>
-              ))}
-            </select>
-          </Field>
-
-          <Field label="Business or trading name" hint="Shown as the heading on your profile" error={fieldErrors.company_name} required className="mt-4">
-            <input
-              type="text"
-              value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
-              placeholder="e.g. Jasmine's Tiling Services"
-              className={inputClass(!!fieldErrors.company_name)}
-            />
-          </Field>
-
-          <Field label="Bio" hint="Optional: 300 characters max" error={fieldErrors.bio} className="mt-4">
-            <textarea
-              value={bio}
-              onChange={(e) => { setBio(e.target.value); setFieldErrors(prev => ({ ...prev, bio: undefined })) }}
-              rows={3}
-              placeholder="Tell clients a bit about yourself and your experience…"
-              className={`${inputClass(!!fieldErrors.bio)} resize-none`}
-            />
-            <p className={`mt-1 text-right text-xs ${bio.length > 300 ? 'text-red-500' : 'text-gray-400'}`}>
-              {bio.length} / 300
-            </p>
-          </Field>
-
-          <button
-            type="submit"
-            className="mt-6 w-full rounded-lg bg-brand-amber px-4 py-3 text-base font-semibold text-brand-navy transition-opacity hover:opacity-90"
-          >
-            Next
-          </button>
-        </form>
-      )}
-
-      {step === 2 && (
-        <form onSubmit={handleNextFromAreas} noValidate>
-          <h2 className="text-xl font-semibold text-brand-navy mb-1">Where do you work?</h2>
-          <p className="text-sm text-gray-500 mb-6">
-            Add the postcode districts you cover, up to 20. Clients searching in these areas will find your profile, so add at least one.
-            You can update this at any time.
-          </p>
-
-          <OperatingAreasPicker value={operatingAreas} onChange={e => { setOperatingAreas(e); setFieldErrors({}) }} />
-          {fieldErrors.operating_areas && (
-            <p className="mt-2 text-sm text-red-600">{fieldErrors.operating_areas}</p>
-          )}
-
-          <div className="mt-6 flex gap-3">
-            <button
-              type="button"
-              onClick={() => { setStep(1); setGlobalError(null) }}
-              className="flex-none rounded-lg border border-gray-300 px-4 py-3 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
-            >
-              Back
-            </button>
-            <button
-              type="submit"
-              className="flex-1 rounded-lg bg-brand-amber px-4 py-3 text-base font-semibold text-brand-navy transition-opacity hover:opacity-90"
-            >
-              Next
+      {step === 'trades' && (
+        <form onSubmit={next} noValidate>
+          <h2 className="text-xl font-bold text-brand-navy">What trades do you do?</h2>
+          <p className="mt-1 text-sm text-gray-500">Pick up to {MAX_TRADES}. Clients find you under each one.</p>
+          <input
+            type="search"
+            value={tradeFilter}
+            onChange={e => setTradeFilter(e.target.value)}
+            placeholder="Search trades"
+            aria-label="Search trades"
+            className="mt-4 min-h-[48px] w-full rounded-xl border border-gray-300 px-4 text-base focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand-amber"
+          />
+          <div className="mt-3 flex flex-wrap gap-2">
+            {filtered.map(t => {
+              const on = trades.includes(t)
+              return (
+                <button key={t} type="button" onClick={() => toggleTrade(t)} aria-pressed={on}
+                  disabled={!on && trades.length >= MAX_TRADES}
+                  className={`min-h-[44px] rounded-full border px-4 text-sm font-medium transition-colors disabled:opacity-40 ${on ? 'border-brand-navy bg-brand-navy text-white' : 'border-gray-300 text-gray-800 hover:border-brand-navy'}`}>
+                  {on ? '✓ ' : ''}{t}
+                </button>
+              )
+            })}
+            <button type="button" onClick={() => toggleTrade('Other')} aria-pressed={trades.includes('Other')}
+              disabled={!trades.includes('Other') && trades.length >= MAX_TRADES}
+              className={`min-h-[44px] rounded-full border border-dashed px-4 text-sm font-medium disabled:opacity-40 ${trades.includes('Other') ? 'border-brand-navy bg-brand-navy text-white' : 'border-gray-400 text-gray-800'}`}>
+              {trades.includes('Other') ? '✓ ' : ''}Something else
             </button>
           </div>
-        </form>
-      )}
-
-      {step === 3 && (
-        <form onSubmit={handleSubmit} noValidate>
-          <h2 className="text-xl font-semibold text-brand-navy mb-1">Choose your username</h2>
-          <p className="text-sm text-gray-500 mb-6">
-            This becomes your public profile URL. You can&apos;t change it later.
-          </p>
-
-          <Field label="Username" error={fieldErrors.username} required>
-            <div className="relative">
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => {
-                  setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))
-                  setFieldErrors(prev => ({ ...prev, username: undefined }))
-                }}
-                placeholder="your-username"
-                maxLength={30}
-                className={inputClass(!!fieldErrors.username || usernameStatus === 'taken')}
-                autoComplete="off"
-                spellCheck={false}
-              />
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
-                {usernameStatus === 'checking' && <SpinnerIcon />}
-                {usernameStatus === 'available' && <CheckIcon />}
-                {(usernameStatus === 'taken' || usernameStatus === 'invalid') && <XIcon />}
-              </span>
+          {trades.includes('Other') && (
+            <div className="mt-4">
+              <label htmlFor="other-trade" className="mb-1.5 block text-sm font-medium text-gray-700">What&apos;s your trade?</label>
+              <input id="other-trade" value={otherTrade} maxLength={40} onChange={e => { setOtherTrade(e.target.value); setFieldErrors(p => ({ ...p, other_trade: undefined })) }}
+                placeholder="For example, chimney sweep" className={inputClass(!!fieldErrors.other_trade)} />
+              {fieldErrors.other_trade && <p className="mt-1 text-xs text-red-600">{fieldErrors.other_trade}</p>}
             </div>
+          )}
+          {fieldErrors.trade_types && <p className="mt-3 text-sm text-red-600">{fieldErrors.trade_types}</p>}
+          {trades.length > 0 && <p className="mt-4 text-sm text-gray-600">Picked: {trades.map(t => (t === 'Other' ? (otherTrade.trim() || 'Something else') : t)).join(', ')}</p>}
+          {nextButton()}
+        </form>
+      )}
 
-            {usernameStatus === 'available' && (
-              <p className="mt-1.5 text-xs text-green-600">Username available</p>
-            )}
-            {usernameStatus === 'taken' && (
-              <p className="mt-1.5 text-xs text-red-600">Username already taken</p>
-            )}
-            {usernameStatus === 'invalid' && username.length > 0 && (
-              <p className="mt-1.5 text-xs text-red-600">
-                3 to 30 characters, letters, numbers, and hyphens only
-              </p>
-            )}
+      {step === 'name' && (
+        <form onSubmit={next} noValidate>
+          <h2 className="text-xl font-bold text-brand-navy">What&apos;s your business called?</h2>
+          <p className="mt-1 text-sm text-gray-500">This is the heading on your profile, quotes and invoices. Your own name is fine if you trade under it.</p>
+          <input autoFocus type="text" value={companyName} maxLength={80}
+            onChange={e => { setCompanyName(e.target.value); setFieldErrors(p => ({ ...p, company_name: undefined })) }}
+            placeholder="For example, Jasmine's Tiling" aria-label="Business or trading name" className={`mt-4 ${inputClass(!!fieldErrors.company_name)}`} />
+          {fieldErrors.company_name && <p className="mt-1 text-xs text-red-600">{fieldErrors.company_name}</p>}
+          {nextButton()}
+        </form>
+      )}
 
-            {usernameStatus === 'available' && (
-              <div className="mt-3 rounded-lg bg-gray-50 px-3 py-2 text-sm">
-                <span className="text-gray-500">Your profile: </span>
-                <span className="font-medium text-brand-navy">
-                  {APP_HOST}/t/{username.trim().toLowerCase()}
-                </span>
-              </div>
-            )}
-          </Field>
+      {step === 'areas' && (
+        <form onSubmit={next} noValidate>
+          <h2 className="text-xl font-bold text-brand-navy">Where do you work?</h2>
+          <p className="mb-4 mt-1 text-sm text-gray-500">Add the postcode districts you cover, up to 20. Clients searching there will find you. You can change these later.</p>
+          <OperatingAreasPicker value={operatingAreas} onChange={e => { setOperatingAreas(e); setFieldErrors({}) }} />
+          {fieldErrors.operating_areas && <p className="mt-2 text-sm text-red-600">{fieldErrors.operating_areas}</p>}
+          {nextButton()}
+        </form>
+      )}
 
-          {globalError && <ErrorMessage message={globalError} className="mt-4" />}
+      {step === 'bio' && (
+        <form onSubmit={next} noValidate>
+          <h2 className="text-xl font-bold text-brand-navy">Tell clients about you</h2>
+          <p className="mt-1 text-sm text-gray-500">Optional. A couple of lines on your experience and the work you like doing.</p>
+          <textarea value={bio} rows={4} autoFocus
+            onChange={e => { setBio(e.target.value); setFieldErrors(p => ({ ...p, bio: undefined })) }}
+            placeholder="For example, 15 years as a plumber in Altrincham. Boilers, bathrooms and everything in between."
+            aria-label="About you" className={`mt-4 resize-none ${inputClass(!!fieldErrors.bio)}`} />
+          <p className={`mt-1 text-right text-xs ${bio.length > 300 ? 'text-red-500' : 'text-gray-400'}`}>{bio.length} / 300</p>
+          {fieldErrors.bio && <p className="mt-1 text-xs text-red-600">{fieldErrors.bio}</p>}
+          {nextButton(bio.trim() ? 'Continue' : 'Skip for now')}
+        </form>
+      )}
 
-          <div className="mt-6 flex gap-3">
-            <button
-              type="button"
-              onClick={() => { setStep(2); setGlobalError(null) }}
-              disabled={isPending}
-              className="flex-none rounded-lg border border-gray-300 px-4 py-3 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-40"
-            >
-              Back
-            </button>
-            <button
-              type="submit"
-              disabled={isPending || usernameStatus !== 'available'}
-              className="flex-1 rounded-lg bg-brand-amber px-4 py-3 text-base font-semibold text-brand-navy transition-opacity hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              {isPending ? 'Creating profile…' : 'Complete profile'}
-            </button>
+      {step === 'username' && (
+        <form onSubmit={handleSubmit} noValidate>
+          <h2 className="text-xl font-bold text-brand-navy">Your profile link</h2>
+          <p className="mt-1 text-sm text-gray-500">Share it on your van, cards and social media. You can&apos;t change it later.</p>
+          <div className="relative mt-4">
+            <input type="text" value={username}
+              onChange={e => { setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '')); setFieldErrors(p => ({ ...p, username: undefined })) }}
+              placeholder="your-business" maxLength={30} aria-label="Profile link"
+              className={inputClass(!!fieldErrors.username || usernameStatus === 'taken')} autoComplete="off" spellCheck={false} />
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
+              {usernameStatus === 'checking' && <SpinnerIcon />}
+              {usernameStatus === 'available' && <CheckIcon />}
+              {(usernameStatus === 'taken' || usernameStatus === 'invalid') && <XIcon />}
+            </span>
           </div>
+          <p className="mt-2 break-all rounded-lg bg-gray-50 px-3 py-2 text-sm">
+            <span className="text-gray-500">{APP_HOST}/t/</span><span className="font-medium text-brand-navy">{username.trim().toLowerCase() || 'your-business'}</span>
+          </p>
+          {usernameStatus === 'taken' && <p className="mt-1.5 text-xs text-red-600">That link is taken. Try adding your area, like {username}-altrincham.</p>}
+          {usernameStatus === 'invalid' && username.length > 0 && <p className="mt-1.5 text-xs text-red-600">3 to 30 characters: letters, numbers and hyphens only.</p>}
+          {fieldErrors.username && <p className="mt-1.5 text-xs text-red-600">{fieldErrors.username}</p>}
+          {globalError && <ErrorMessage message={globalError} className="mt-4" />}
+          {nextButton(isPending ? 'Creating your profile…' : 'Create my profile', isPending || usernameStatus !== 'available')}
         </form>
       )}
     </div>
@@ -288,39 +270,6 @@ export function TradeOnboardingForm({
 }
 
 // ── Sub-components ────────────────────────────────────────────
-
-function StepDot({ n, current }: { n: number; current: Step }) {
-  const done = current > n
-  const active = current === n
-  const base = 'flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition-colors shrink-0'
-  if (done) return <span className={`${base} bg-brand-amber text-brand-navy`}>✓</span>
-  if (active) return <span className={`${base} bg-brand-navy text-white`}>{n}</span>
-  return <span className={`${base} border-2 border-gray-300 text-gray-400`}>{n}</span>
-}
-
-function Field({
-  label, hint, required, error, children, className,
-}: {
-  label: string
-  hint?: string
-  required?: boolean
-  error?: string
-  children: React.ReactNode
-  className?: string
-}) {
-  return (
-    <div className={className}>
-      <div className="flex items-baseline justify-between mb-1.5">
-        <label className="block text-sm font-medium text-gray-700">
-          {label}{required && <span className="ml-0.5 text-red-500">*</span>}
-        </label>
-        {hint && <span className="text-xs text-gray-400">{hint}</span>}
-      </div>
-      {children}
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
-    </div>
-  )
-}
 
 function ErrorMessage({ message, className }: { message: string; className?: string }) {
   return (
@@ -331,16 +280,7 @@ function ErrorMessage({ message, className }: { message: string; className?: str
 }
 
 function inputClass(hasError: boolean) {
-  return `w-full rounded-lg border px-4 py-3 text-base pr-10
-    focus:outline-none focus:ring-2 focus:border-transparent
-    ${hasError
-      ? 'border-red-400 focus:ring-red-400'
-      : 'border-gray-300 focus:ring-brand-amber'
-    }`
-}
-
-function selectClass(hasError: boolean) {
-  return `w-full rounded-lg border px-4 py-3 text-base bg-white
+  return `w-full rounded-xl border px-4 py-3 text-base pr-10
     focus:outline-none focus:ring-2 focus:border-transparent
     ${hasError
       ? 'border-red-400 focus:ring-red-400'
