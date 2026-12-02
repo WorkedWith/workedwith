@@ -38,7 +38,7 @@ export async function loadBuilderContext(admin: AdminClient, userId: string): Pr
     defaults: {
       quoteId: null,
       jobId: null,
-      client: { kind: 'person', name: '', companyName: '', mobile: '', email: '', jobAddress: '' },
+      client: { kind: 'person', name: '', companyName: '', mobile: '', email: '', jobAddress: '', jobPostcode: '' },
       title: '',
       description: '',
       lines: [{ ...EMPTY_LINE }],

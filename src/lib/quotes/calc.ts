@@ -4,7 +4,7 @@ import { percentOf, vatOn } from '@/lib/money'
 import type { DepositFor, NonRefundableFrom, PaymentTiming, PlannedStartType, ClientKind, LineKind, DiscountMode } from '@/types/v42'
 
 /** pricePence is the unit price. quantity defaults to 1 and can be a decimal, for example 2.5 hours. */
-export type LineInput = { description: string; pricePence: number; kind: LineKind; quantity: number }
+export type LineInput = { description: string; pricePence: number; kind: LineKind; quantity: number; /** Save for future quotes */ save?: boolean }
 /** value is pence when mode is 'amount', a percentage (for example 10) when mode is 'percent'. */
 export type DiscountInput = { mode: DiscountMode; value: number } | null
 export type Discounts = { labour: DiscountInput; materials: DiscountInput; job: DiscountInput }
@@ -25,7 +25,7 @@ export type DepositInput = {
 export type QuoteDraftInput = {
   quoteId?: string | null
   jobId?: string | null
-  client: { kind: ClientKind; name: string; companyName: string; mobile: string; email: string; jobAddress: string }
+  client: { kind: ClientKind; name: string; companyName: string; mobile: string; email: string; jobAddress: string; jobPostcode: string }
   title: string
   description: string
   lines: LineInput[]
@@ -111,46 +111,51 @@ export function plannedStages(input: Pick<QuoteDraftInput, 'timing' | 'stages'>,
 }
 
 export type QuoteProblem = string
+export type ProblemSection = 'client' | 'job' | 'items' | 'deposit' | 'payment' | 'start'
+export type DetailedProblem = { section: ProblemSection; message: string }
+
+/** Everything that stops a quote being sent (PRD 6), with the section it belongs to. Empty means it can go. */
+export function quoteProblemsDetailed(q: QuoteDraftInput): DetailedProblem[] {
+  const out: DetailedProblem[] = []
+  const add = (section: ProblemSection, message: string) => out.push({ section, message })
+  if (!q.client.name.trim()) add('client', 'Add the client’s name.')
+  if (q.client.kind === 'company' && !q.client.companyName.trim()) add('client', 'Add the company name.')
+  if (!q.client.mobile.trim()) add('client', 'Add the client’s mobile number.')
+  if (!q.client.email.trim()) add('client', 'Add the client’s email address.')
+  if (!q.client.jobAddress.trim()) add('client', 'Add the job address.')
+  if (!q.title.trim()) add('job', 'Give the job a title.')
+  const lines = q.lines.filter(l => l.description.trim() || l.pricePence > 0)
+  if (lines.length === 0) add('items', 'Add at least one item with a price.')
+  if (lines.some(l => !l.description.trim())) add('items', 'Every item needs a description.')
+  if (lines.some(l => !(l.quantity > 0))) add('items', 'Every item needs a quantity above 0.')
+  for (const [key, label] of [['labour', 'labour'], ['materials', 'materials'], ['job', 'whole job']] as const) {
+    const d = q.discounts[key]
+    if (d && d.mode === 'percent' && d.value > 100) add('items', `The ${label} discount can't be more than 100%.`)
+  }
+  const t = quoteTotals(lines, q.vatApplies, q.discounts)
+  if (lines.length > 0 && t.totalPence <= 0) add('items', 'The quote total must be more than £0.')
+  if (q.workDone && (q.deposit.required || q.timing !== 'on_completion')) add('payment', 'A job that is already done is paid in one go, with no deposit or stages.')
+  if (!q.workDone && q.plannedStart.type === 'date' && !q.plannedStart.date) add('start', 'Pick a planned start date.')
+  const dep = depositPence(q.deposit, t.totalPence)
+  if (q.deposit.required && !q.workDone) {
+    if (dep <= 0) add('deposit', 'Set the deposit amount.')
+    if (dep >= t.totalPence) add('deposit', 'The deposit must be less than the quote total.')
+    if (!q.deposit.refundable && !q.deposit.nonRefundableFrom) add('deposit', 'Pick when the deposit becomes non refundable.')
+    if (q.deposit.nonRefundableFrom === 'payment' && q.client.kind !== 'company') add('deposit', 'Non refundable from payment is only for company clients.')
+  }
+  if (q.timing === 'in_stages' && !q.workDone) {
+    if (q.stages.length === 0) add('payment', 'Add at least one stage.')
+    if (q.stages.some(s => !s.name.trim())) add('payment', 'Every stage needs a name.')
+    if (q.stages.some(s => s.amountPence <= 0)) add('payment', 'Every stage needs an amount.')
+  }
+  const stageSum = plannedStages(q, t.totalPence, dep).reduce((s, x) => s + x.amountPence, 0)
+  if (t.totalPence > 0 && dep + stageSum !== t.totalPence) add('payment', 'The deposit and stages must add up to the quote total.')
+  return out
+}
 
 /** Everything that stops a quote being sent (PRD 6). Empty means it can go. */
 export function quoteProblems(q: QuoteDraftInput): QuoteProblem[] {
-  const out: QuoteProblem[] = []
-  if (!q.client.name.trim()) out.push('Add the client’s name.')
-  if (q.client.kind === 'company' && !q.client.companyName.trim()) out.push('Add the company name.')
-  if (!q.client.mobile.trim()) out.push('Add the client’s mobile number.')
-  if (!q.client.email.trim()) out.push('Add the client’s email address.')
-  if (!q.title.trim()) out.push('Give the job a title.')
-  const lines = q.lines.filter(l => l.description.trim() || l.pricePence > 0)
-  if (lines.length === 0) out.push('Add at least one line with a price.')
-  if (lines.some(l => !l.description.trim())) out.push('Every line needs a description.')
-  const t = quoteTotals(lines, q.vatApplies, q.discounts)
-  if (t.totalPence <= 0) out.push('The quote total must be more than £0.')
-  if (lines.some(l => !(l.quantity > 0))) out.push('Every line needs a quantity above 0.')
-  for (const [key, label] of [['labour', 'labour'], ['materials', 'materials'], ['job', 'whole job']] as const) {
-    const d = q.discounts[key]
-    if (d && d.mode === 'percent' && d.value > 100) out.push(`The ${label} discount can't be more than 100%.`)
-  }
-  if (q.workDone && (q.deposit.required || q.timing !== 'on_completion')) out.push('A job that is already done is paid in one go, with no deposit or stages.')
-  if (!q.workDone && q.plannedStart.type === 'date' && !q.plannedStart.date) out.push('Pick a planned start date.')
-  const dep = depositPence(q.deposit, t.totalPence)
-  if (q.deposit.required) {
-    if (dep <= 0) out.push('Set the deposit amount.')
-    if (dep >= t.totalPence) out.push('The deposit must be less than the quote total.')
-    if (!q.deposit.refundable && !q.deposit.nonRefundableFrom) out.push('Pick when the deposit becomes non refundable.')
-    if (q.deposit.nonRefundableFrom === 'payment' && q.client.kind !== 'company') {
-      out.push('Non refundable from payment is only for company clients.')
-    }
-  }
-  if (q.timing === 'in_stages') {
-    if (q.stages.length === 0) out.push('Add at least one stage.')
-    if (q.stages.some(s => !s.name.trim())) out.push('Every stage needs a name.')
-    if (q.stages.some(s => s.amountPence <= 0)) out.push('Every stage needs an amount.')
-  }
-  const stageSum = plannedStages(q, t.totalPence, dep).reduce((s, x) => s + x.amountPence, 0)
-  if (t.totalPence > 0 && dep + stageSum !== t.totalPence) {
-    out.push('The deposit and stages must add up to the quote total.')
-  }
-  return out
+  return quoteProblemsDetailed(q).map(p => p.message)
 }
 
 /** Split a gross stage amount into net and VAT in proportion to the quote, for invoices. */

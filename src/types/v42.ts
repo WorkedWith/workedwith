@@ -138,6 +138,7 @@ export interface Quote {
   client_mobile: string
   client_email: string
   job_address: string | null
+  job_postcode: string | null
   title: string
   description: string | null
   photo_paths: string[]

@@ -13,6 +13,7 @@ type Recognition = {
   onerror: ((e: { error: string }) => void) | null
   start: () => void
   stop: () => void
+  abort: () => void
 }
 type RecognitionCtor = new () => Recognition
 
@@ -33,7 +34,7 @@ export function DictateButton({ onText, className = '' }: { onText: (text: strin
   const rec = useRef<Recognition | null>(null)
 
   useEffect(() => { setSupported(!!recognitionCtor()) }, [])
-  useEffect(() => () => rec.current?.stop(), [])
+  useEffect(() => () => rec.current?.abort(), [])
 
   if (!supported) return null
 
@@ -41,21 +42,34 @@ export function DictateButton({ onText, className = '' }: { onText: (text: strin
     const Ctor = recognitionCtor()
     if (!Ctor) return
     setError(null)
+    // A fresh recogniser every time: iPhones won't restart one that has already finished
+    rec.current?.abort()
     const r = new Ctor()
     r.lang = 'en-GB'
-    r.continuous = true
+    // One phrase per tap. Continuous listening is unreliable on iPhones and repeats words.
+    r.continuous = false
     r.interimResults = false
+    let said = ''
     r.onresult = e => {
-      let text = ''
-      for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) text += e.results[i][0].transcript
-      const clean = text.trim()
-      if (clean) onText(clean.charAt(0).toUpperCase() + clean.slice(1))
+      for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) said += e.results[i][0].transcript
     }
-    r.onerror = e => { setError(e.error === 'not-allowed' ? 'Allow the microphone to talk instead of typing.' : null); setListening(false) }
-    r.onend = () => setListening(false)
+    r.onerror = e => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') setError('Allow the microphone to talk instead of typing.')
+      setListening(false)
+    }
+    r.onend = () => {
+      setListening(false)
+      const clean = said.trim()
+      if (clean) onText(clean.charAt(0).toUpperCase() + clean.slice(1))
+      if (rec.current === r) rec.current = null
+    }
     rec.current = r
-    r.start()
-    setListening(true)
+    try {
+      r.start()
+      setListening(true)
+    } catch {
+      setListening(false)
+    }
   }
 
   return (

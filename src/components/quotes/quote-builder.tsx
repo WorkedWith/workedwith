@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from 'react'
 import { saveQuoteDraft, sendQuote } from '@/actions/quotes'
-import { depositPence, plannedStages, quoteProblems, quoteTotals, type QuoteDraftInput } from '@/lib/quotes/calc'
+import { depositPence, plannedStages, quoteProblemsDetailed, quoteTotals, type ProblemSection, type QuoteDraftInput } from '@/lib/quotes/calc'
 import { formatPenceExact } from '@/lib/money'
 import { Button, Card, ErrorText, Notice } from '@/components/ui'
 import { ClientSection } from './client-section'
@@ -44,7 +44,9 @@ export function QuoteBuilder({ initial, businessName, vatRegistered, savedItems,
   }
 
   const totals = quoteTotals(q.lines, vatRegistered && q.vatApplies, q.discounts)
-  const problems = useMemo(() => quoteProblems(q), [q])
+  const detailed = useMemo(() => quoteProblemsDetailed(q), [q])
+  const [showProblems, setShowProblems] = useState(false)
+  const problemsIn = (section: ProblemSection) => (showProblems ? detailed.filter(p => p.section === section).map(p => p.message) : [])
   const dep = depositPence(q.deposit, totals.totalPence)
 
   function save() {
@@ -59,7 +61,18 @@ export function QuoteBuilder({ initial, businessName, vatRegistered, savedItems,
   }
   function send() {
     setError(null)
-    if (problems.length) return setError(problems[0])
+    if (blockers.length) {
+      setError(blockers[0])
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+    if (detailed.length) {
+      setPreview(false)
+      setShowProblems(true)
+      setError(`${detailed.length === 1 ? 'One thing' : `${detailed.length} things`} to sort before you can send. They're marked in red.`)
+      requestAnimationFrame(() => document.getElementById(`section-${detailed[0].section}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+      return
+    }
     start(async () => {
       const r = await sendQuote(q)
       if (r.ok && r.data) window.location.href = `/jobs/${r.data.jobId}?sent=1`
@@ -69,7 +82,11 @@ export function QuoteBuilder({ initial, businessName, vatRegistered, savedItems,
 
   return (
     <div className="space-y-4">
-      {blockers.map(b => <Notice key={b} tone="amber">{b}</Notice>)}
+      {blockers.map(b => (
+        <Notice key={b} tone="amber">
+          {b}{b.includes('bank details') && <> <a href="/profile/getting-paid" className="font-semibold underline">Add them now</a></>}
+        </Notice>
+      ))}
       {isNewVersion && <Notice tone="blue">You are editing a quote the client already has. Sending makes a new version and they must accept again.</Notice>}
 
       {pastQuotes.length > 0 && !q.quoteId && !q.jobId && (
@@ -95,14 +112,14 @@ export function QuoteBuilder({ initial, businessName, vatRegistered, savedItems,
         }} />
       ) : (
         <>
-          <ClientSection q={q} set={set} />
-          <JobSection q={q} set={set} />
-          <LinesSection q={q} set={set} savedItems={savedItems} vatRegistered={vatRegistered} />
+          <Section id="client" problems={problemsIn('client')}><ClientSection q={q} set={set} /></Section>
+          <Section id="job" problems={problemsIn('job')}><JobSection q={q} set={set} /></Section>
+          <Section id="items" problems={problemsIn('items')}><LinesSection q={q} set={set} savedItems={savedItems} vatRegistered={vatRegistered} /></Section>
           {!q.workDone && (
             <>
-              <DepositSection q={q} set={set} vatRegistered={vatRegistered} />
-              <PaymentSection q={q} set={set} vatRegistered={vatRegistered} />
-              <StartSection q={q} set={set} />
+              <Section id="deposit" problems={problemsIn('deposit')}><DepositSection q={q} set={set} vatRegistered={vatRegistered} /></Section>
+              <Section id="payment" problems={problemsIn('payment')}><PaymentSection q={q} set={set} vatRegistered={vatRegistered} /></Section>
+              <Section id="start" problems={problemsIn('start')}><StartSection q={q} set={set} /></Section>
             </>
           )}
           <Card>
@@ -123,13 +140,28 @@ export function QuoteBuilder({ initial, businessName, vatRegistered, savedItems,
           <div className="flex gap-2">
             <Button type="button" variant="ghost" onClick={() => setPreview(p => !p)}>{preview ? 'Edit' : 'Preview'}</Button>
             <Button type="button" variant="outline" onClick={save} disabled={pending} className="hidden sm:inline-flex">Save draft</Button>
-            <Button type="button" onClick={send} disabled={pending || blockers.length > 0}>{pending ? 'Working…' : 'Send'}</Button>
+            <Button type="button" onClick={send} disabled={pending}>{pending ? 'Working…' : 'Send'}</Button>
           </div>
         </div>
         <button type="button" onClick={save} disabled={pending} className="mt-1 min-h-[36px] text-sm font-medium text-gray-600 underline sm:hidden">Save draft</button>
         {notice && <p className="text-sm text-green-700">{notice}</p>}
         <ErrorText>{error}</ErrorText>
       </div>
+    </div>
+  )
+}
+
+/** Wraps a builder section; when Send finds something missing there, it's outlined in red with what to fix. */
+function Section({ id, problems, children }: { id: ProblemSection; problems: string[]; children: React.ReactNode }) {
+  const bad = problems.length > 0
+  return (
+    <div id={`section-${id}`} className={`scroll-mt-24 rounded-2xl ${bad ? 'ring-2 ring-red-400 ring-offset-2' : ''}`}>
+      {bad && (
+        <ul className="mb-2 space-y-0.5 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
+          {problems.map(p => <li key={p}>{p}</li>)}
+        </ul>
+      )}
+      {children}
     </div>
   )
 }
