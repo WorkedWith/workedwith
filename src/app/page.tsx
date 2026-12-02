@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import { MarketingNav } from '@/components/marketing/site/marketing-nav'
 import { MarketingFooter } from '@/components/marketing/site/marketing-footer'
 import { LandingVideo } from '@/components/marketing/site/landing-video'
-import { AccountingLogos } from '@/components/marketing/site/accounting-logos'
 
 export const metadata: Metadata = {
   title: 'WorkedWith | Every job agreed. Every job paid.',
@@ -57,15 +56,6 @@ export default function HomePage() {
             </li>
           ))}
         </ul>
-        <div className="mx-auto mt-4 flex max-w-6xl flex-col gap-5 rounded-2xl bg-white p-6 shadow-sm md:flex-row md:items-center md:justify-between">
-          <div className="max-w-md">
-            <h2 className="text-lg font-bold text-brand-navy">Your books stay up to date</h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-gray-600">
-              Invoices and payments sync to your accounting software, so there&apos;s nothing to type in twice. Switch it on whenever you&apos;re ready.
-            </p>
-          </div>
-          <AccountingLogos />
-        </div>
       </section>
 
       <section className="px-4 pb-14 sm:px-6">
