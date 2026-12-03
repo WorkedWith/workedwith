@@ -26,7 +26,7 @@ export default async function NewQuotePage({ searchParams }: { searchParams: { c
   return (
     <PageShell>
       <PageTitle title="New quote" back={{ href: '/jobs', label: 'Jobs' }} />
-      <QuoteBuilder initial={initial} businessName={ctx.businessName} vatRegistered={ctx.vatRegistered} savedItems={ctx.savedItems} pastQuotes={ctx.pastQuotes} isNewVersion={false} blockers={ctx.blockers} photoPreviews={{}} />
+      <QuoteBuilder initial={initial} businessName={ctx.businessName} vatRegistered={ctx.vatRegistered} savedItems={ctx.savedItems} pastQuotes={ctx.pastQuotes} pastClients={ctx.pastClients} isNewVersion={false} blockers={ctx.blockers} photoPreviews={{}} />
     </PageShell>
   )
 }
