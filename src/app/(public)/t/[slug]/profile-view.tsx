@@ -232,7 +232,6 @@ export async function TradeProfileView({ slug, preview = false, searchId = null 
   // Contact details are only sent to signed in viewers
   // The phone is shown to signed in members only; quote requests go through the Request a quote form
   const contactPhone = currentUser ? ((tradeProfile.business_phone as string | null) ?? (tradeUser.phone_verified && typeof tradeUser.phone === 'string' ? tradeUser.phone : null)) : null
-  const businessEmail = (tradeProfile.business_email as string | null) ?? null
   const mainTrades = tradeTypes.filter(t => !ALL_SPECIALISMS.includes(t))
   const specialisms = tradeTypes.filter(t => ALL_SPECIALISMS.includes(t))
   // JSON-LD structured data
