@@ -32,6 +32,7 @@ export interface User {
   stripe_customer_id: string | null
   organisation_id: string | null
   is_admin: boolean
+  signup_nudge_sent_at?: string | null
   profile_photo_url: string | null
   closed_at?: string | null
 }
@@ -72,6 +73,9 @@ export interface TradeProfile {
   trial_reminder_23_sent_at: string | null
   trial_reminder_28_sent_at: string | null
   trial_reminder_30_sent_at: string | null
+  first_quote_nudge_sent_at: string | null
+  trial_halfway_sent_at: string | null
+  trial_ended_sent_at: string | null
   // v4.2 business details (phase 1)
   trading_address: string | null
   business_email: string | null
