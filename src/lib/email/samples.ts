@@ -88,6 +88,9 @@ export const SMS_SAMPLES_V3: SmsSample[] = [
 import { EMAIL_SAMPLES_V42, SMS_SAMPLES_V42 } from './samples-v42'
 import * as lc from './trade-lifecycle'
 import { earlyAccessConfirmation } from './early-access'
+import * as qr from './templates-v42'
+
+const REQ = { clientName: 'Priya Shah', clientMobile: '07700 900123', clientEmail: 'priya@example.com', jobAddress: '14 Ashley Road, Hale', jobPostcode: 'WA15 9NE', description: 'New consumer unit for a 3 bed semi. Would like it done in the next month if possible.' }
 
 /** The trade journey, in the order a trade receives them. */
 export const EMAIL_SAMPLES_JOURNEY: EmailSample[] = [
@@ -102,6 +105,10 @@ export const EMAIL_SAMPLES_JOURNEY: EmailSample[] = [
   { id: 'T9', group: 'Trade journey', label: 'Trial ends today (day 30)', to: 'Trade in trial, no card', content: t.trialReminder({ day: 30, endsOn: '4 February 2027' }) },
   { id: 'T10', group: 'Trade journey', label: 'Trial ended (day 31)', to: 'Trade, trial lapsed', content: lc.trialEndedEmail({ name: 'Sam Hughes', endedOn: '4 February 2027' }) },
   { id: 'T11', group: 'Trade journey', label: 'Card added, plan started', to: 'Trade who added a card', content: t.planStarted({ trialEnds: '4 February 2027' }) },
+  { id: 'R1', group: 'Quote requests', label: 'New request (to the trade)', to: 'WorkedWith trade', content: qr.quoteRequestTradeEmail({ ...REQ, requestId: '00000000-0000-0000-0000-000000000000' }) },
+  { id: 'R2', group: 'Quote requests', label: 'New request (unclaimed listing)', to: 'Seeded business email', content: qr.quoteRequestSeededEmail({ ...REQ, businessName: 'Hale Electrical Ltd', claimUrl: `${APP_URL}/claim/example` }) },
+  { id: 'R3', group: 'Quote requests', label: 'Request sent (to the client)', to: 'Client who asked', content: qr.quoteRequestClientEmail({ clientName: 'Priya Shah', businessName: 'Hale Electrical Ltd', description: REQ.description }) },
+  { id: 'R4', group: 'Quote requests', label: "Trade can't take it on", to: 'Client who asked', content: qr.quoteRequestDeclinedEmail({ businessName: 'Hale Electrical Ltd' }) },
 ]
 
 export const EMAIL_SAMPLES: EmailSample[] = [...EMAIL_SAMPLES_JOURNEY, ...EMAIL_SAMPLES_V42, ...EMAIL_SAMPLES_V3]

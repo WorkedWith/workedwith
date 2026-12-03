@@ -16,7 +16,7 @@ const EVERY_TRADE: [string, string][] = [
   ['Operating districts', 'Up to 20 postcode districts'],
   ['Review responses', 'One 300 character response per review'],
   ['Client records', 'Full record for any client you quote or look up'],
-  ['Profile activity', 'Profile views and Email now clicks, last 30 and 90 days'],
+  ['Profile activity', 'Profile views and quote requests, last 30 and 90 days'],
   ['Profile link and QR code', 'Included, for vans, cards and social media'],
   ['Dispute handling', 'Same priority for everyone'],
   ['Boosted Districts', 'Optional extra at £10 a month per district'],

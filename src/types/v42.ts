@@ -369,7 +369,7 @@ export interface ClientRecordView { id: string; trade_id: string; client_id: str
 
 // ── Phase 10: directory ──────────────────────────────────────
 
-export interface ProfileContactClick { id: string; trade_profile_id: string | null; seeded_profile_id: string | null; kind: 'email_now' | 'call'; viewer_role: string | null; created_at: string }
+export interface ProfileContactClick { id: string; trade_profile_id: string | null; seeded_profile_id: string | null; kind: 'email_now' | 'call' | 'request'; viewer_role: string | null; created_at: string }
 export interface SeededProfileView { id: string; seeded_profile_id: string; created_at: string }
 
 // ── Phase 11: accounting ─────────────────────────────────────
@@ -441,7 +441,14 @@ export interface EarlyAccess {
   is_limited_company: 'yes' | 'no' | 'not_sure'; consent_to_email: boolean; source: string | null; created_at: string; launch_email_sent_at: string | null
 }
 
+export interface QuoteRequest {
+  id: string; trade_profile_id: string | null; seeded_profile_id: string | null
+  client_name: string; client_mobile: string; client_email: string; job_address: string; job_postcode: string | null; description: string
+  status: 'new' | 'quoted' | 'declined'; job_id: string | null; requested_by_user_id: string | null; created_at: string; responded_at: string | null
+}
+
 export type V42Tables = {
+  quote_requests: TableDef<QuoteRequest, 'client_name' | 'client_mobile' | 'client_email' | 'job_address' | 'description'>
   early_access: TableDef<EarlyAccess, 'name' | 'business_name' | 'trade' | 'postcode' | 'email'>
   trade_card_accounts: TableDef<TradeCardAccount, 'trade_id' | 'stripe_account_id'>
   chargebacks: TableDef<Chargeback, 'payment_id' | 'job_id' | 'trade_id' | 'stripe_dispute_id' | 'amount_pence'>

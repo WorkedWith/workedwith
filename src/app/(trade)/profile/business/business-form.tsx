@@ -31,7 +31,7 @@ export function BusinessForm({ initial, prefixLocked }: { initial: BusinessDetai
         <div className="mt-4 space-y-4">
           <div><Label htmlFor="name">Business name</Label><Input id="name" value={v.companyName} onChange={e => set('companyName', e.target.value)} required /></div>
           <div><Label htmlFor="addr" hint="Shown on your quotes and invoices.">Trading address</Label><TextArea id="addr" rows={3} value={v.tradingAddress} onChange={e => set('tradingAddress', e.target.value)} /></div>
-          <div><Label htmlFor="bemail" hint="Shown on your public profile with the Email now button.">Business email</Label><Input id="bemail" type="email" value={v.businessEmail} onChange={e => set('businessEmail', e.target.value)} /></div>
+          <div><Label htmlFor="bemail" hint="Quote requests from your profile are emailed here. It isn't shown publicly.">Business email</Label><Input id="bemail" type="email" value={v.businessEmail} onChange={e => set('businessEmail', e.target.value)} /></div>
           <div><Label htmlFor="bphone" hint="Only shown to signed in members.">Business phone</Label><Input id="bphone" type="tel" value={v.businessPhone} onChange={e => set('businessPhone', e.target.value)} /></div>
           <div><Label htmlFor="remail" hint="Where client replies to emails sent in your name go. Leave blank to use your business email.">Reply email</Label><Input id="remail" type="email" value={v.replyEmail} onChange={e => set('replyEmail', e.target.value)} /></div>
           <div><Label htmlFor="vat" hint="Only if you are VAT registered. Quotes then show totals with and without VAT.">VAT number</Label><Input id="vat" value={v.vatNumber} onChange={e => set('vatNumber', e.target.value)} placeholder="GB123456789" /></div>

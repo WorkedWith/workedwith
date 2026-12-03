@@ -102,6 +102,11 @@ export async function sendQuote(input: QuoteDraftInput): Promise<R<{ quoteId: st
     sms: smsQuoteSent(sender.businessName, link, updated),
   })
 
+  if (input.requestId) {
+    await admin.from('quote_requests').update({ status: 'quoted', job_id: saved.jobId, responded_at: now })
+      .eq('id', input.requestId).eq('trade_profile_id', ctx.trade.tradeProfileId).eq('status', 'new')
+  }
+
   revalidatePath('/jobs')
   return { ok: true, data: { quoteId: saved.quoteId, jobId: saved.jobId } }
 }

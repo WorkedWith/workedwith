@@ -82,7 +82,7 @@ export async function TradeHome({ userId, firstName, tradeProfileId }: { userId:
           <Card>
             <h2 className="text-base font-bold text-brand-navy">Profile activity</h2>
             <dl className="mt-2 grid grid-cols-2 gap-2 text-center">
-              {[['Views, 30 days', activity.views30], ['Views, 90 days', activity.views90], ['Email now, 30 days', activity.emails30], ['Email now, 90 days', activity.emails90]].map(([l, v]) => (
+              {[['Views, 30 days', activity.views30], ['Views, 90 days', activity.views90], ['Requests, 30 days', activity.emails30], ['Requests, 90 days', activity.emails90]].map(([l, v]) => (
                 <div key={l as string} className="rounded-xl bg-gray-50 p-3"><dd className="text-xl font-bold text-brand-navy">{v}</dd><dt className="text-xs text-gray-500">{l}</dt></div>
               ))}
             </dl>
