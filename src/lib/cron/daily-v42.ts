@@ -1,5 +1,6 @@
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { runTrialMaintenance } from '@/lib/plan-maintenance'
+import { runTradeLifecycleEmails } from '@/lib/lifecycle/trade-emails'
 import { runConnectionMaintenance } from '@/lib/getting-paid/connection-maintenance'
 import { runQuoteFollowUps } from '@/lib/quotes/follow-ups'
 import { runStageReminders } from '@/lib/stages/reminders'
@@ -20,6 +21,7 @@ export async function runDailyV42(admin: AdminClient): Promise<Record<string, un
   const results: Record<string, unknown> = {}
   const steps: [string, () => Promise<unknown>][] = [
     ['trials', () => runTrialMaintenance(admin)],
+    ['tradeLifecycleEmails', () => runTradeLifecycleEmails(admin)],
     ['bankConnections', () => runConnectionMaintenance(admin)],
     ['bankSync', () => runBankSync(admin)],
     ['quoteFollowUps', () => runQuoteFollowUps(admin)],

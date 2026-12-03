@@ -2,7 +2,8 @@
 
 import { recordSignal } from '@/lib/integrity/evaluate'
 import { sendEmail } from '@/lib/email/send'
-import { welcomeTrade } from '@/lib/email/templates'
+import { welcomeTradeEmail } from '@/lib/email/trade-lifecycle'
+import { formatDateLong } from '@/lib/email/format'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { TRADE_TYPES, ALL_TRADE_TERMS } from '@/lib/trade-types'
@@ -222,7 +223,12 @@ export async function createTradeProfile(
   }
 
   if (user.email) {
-    const r = await sendEmail(user.email, welcomeTrade())
+    const [{ data: tpRow }, { data: uRow }] = await Promise.all([
+      admin.from('trade_profiles').select('trial_ends_at').eq('user_id', user.id).maybeSingle(),
+      admin.from('users').select('full_name').eq('id', user.id).maybeSingle(),
+    ])
+    const trialEnds = formatDateLong((tpRow?.trial_ends_at as string | null) ?? new Date(Date.now() + 30 * 86_400_000)) ?? 'the end of your trial'
+    const r = await sendEmail(user.email, welcomeTradeEmail({ name: (uRow?.full_name as string | null) ?? '', trialEnds }))
     if (!r.ok) console.error('Welcome email failed (non-fatal):', r.error)
   }
 

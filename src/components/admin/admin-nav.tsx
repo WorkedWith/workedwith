@@ -20,6 +20,7 @@ const links = [
   { href: '/admin/boosts', label: 'Boosted Districts', icon: SeedIcon },
   { href: '/admin/search-audit', label: 'Search Audit', icon: SearchIcon },
   { href: '/admin/email-preview', label: 'Emails and texts', icon: InboxIcon },
+  { href: '/admin/early-access', label: 'Early access', icon: InboxIcon },
 ]
 
 function isActive(href: string, pathname: string) {

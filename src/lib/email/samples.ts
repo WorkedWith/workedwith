@@ -86,6 +86,23 @@ export const SMS_SAMPLES_V3: SmsSample[] = [
 ]
 
 import { EMAIL_SAMPLES_V42, SMS_SAMPLES_V42 } from './samples-v42'
+import * as lc from './trade-lifecycle'
+import { earlyAccessConfirmation } from './early-access'
 
-export const EMAIL_SAMPLES: EmailSample[] = [...EMAIL_SAMPLES_V42, ...EMAIL_SAMPLES_V3]
+/** The trade journey, in the order a trade receives them. */
+export const EMAIL_SAMPLES_JOURNEY: EmailSample[] = [
+  { id: 'T1', group: 'Trade journey', label: 'Joined early access (straight away)', to: 'Early access sign up', content: earlyAccessConfirmation('Sam Hughes') },
+  { id: 'T2', group: 'Trade journey', label: 'WorkedWith is open (launch day, sent from admin)', to: 'Early access list', content: lc.launchDayEmail({ name: 'Sam Hughes' }) },
+  { id: 'T3', group: 'Trade journey', label: 'Unfinished sign up (a day later)', to: 'Trade with no profile', content: lc.signupNudgeEmail({ name: 'Sam Hughes' }) },
+  { id: 'T4', group: 'Trade journey', label: 'Welcome, trial started (on finishing the profile)', to: 'New trade', content: lc.welcomeTradeEmail({ name: 'Sam Hughes', trialEnds: '4 February 2027' }) },
+  { id: 'T5', group: 'Trade journey', label: 'No quote yet (trial day 3)', to: 'Trade in trial', content: lc.firstQuoteNudgeEmail({ name: 'Sam Hughes' }) },
+  { id: 'T6', group: 'Trade journey', label: 'Halfway, feedback from Adam (trial day 15)', to: 'Trade in trial', content: lc.trialHalfwayEmail({ name: 'Sam Hughes', trialEnds: '4 February 2027', quotesSent: 3, paidJobs: 1 }) },
+  { id: 'T7', group: 'Trade journey', label: 'Trial ends soon (day 23)', to: 'Trade in trial, no card', content: t.trialReminder({ day: 23, endsOn: '4 February 2027' }) },
+  { id: 'T8', group: 'Trade journey', label: 'Trial ends in 2 days (day 28)', to: 'Trade in trial, no card', content: t.trialReminder({ day: 28, endsOn: '4 February 2027' }) },
+  { id: 'T9', group: 'Trade journey', label: 'Trial ends today (day 30)', to: 'Trade in trial, no card', content: t.trialReminder({ day: 30, endsOn: '4 February 2027' }) },
+  { id: 'T10', group: 'Trade journey', label: 'Trial ended (day 31)', to: 'Trade, trial lapsed', content: lc.trialEndedEmail({ name: 'Sam Hughes', endedOn: '4 February 2027' }) },
+  { id: 'T11', group: 'Trade journey', label: 'Card added, plan started', to: 'Trade who added a card', content: t.planStarted({ trialEnds: '4 February 2027' }) },
+]
+
+export const EMAIL_SAMPLES: EmailSample[] = [...EMAIL_SAMPLES_JOURNEY, ...EMAIL_SAMPLES_V42, ...EMAIL_SAMPLES_V3]
 export const SMS_SAMPLES: SmsSample[] = [...SMS_SAMPLES_V42, ...SMS_SAMPLES_V3]

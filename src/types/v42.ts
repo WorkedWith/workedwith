@@ -436,7 +436,13 @@ export interface Chargeback {
   closed_at: string | null
 }
 
+export interface EarlyAccess {
+  id: string; name: string; business_name: string; trade: string; postcode: string; email: string; mobile: string | null
+  is_limited_company: 'yes' | 'no' | 'not_sure'; consent_to_email: boolean; source: string | null; created_at: string; launch_email_sent_at: string | null
+}
+
 export type V42Tables = {
+  early_access: TableDef<EarlyAccess, 'name' | 'business_name' | 'trade' | 'postcode' | 'email'>
   trade_card_accounts: TableDef<TradeCardAccount, 'trade_id' | 'stripe_account_id'>
   chargebacks: TableDef<Chargeback, 'payment_id' | 'job_id' | 'trade_id' | 'stripe_dispute_id' | 'amount_pence'>
   accounting_connections: TableDef<AccountingConnection, 'trade_id' | 'platform'>

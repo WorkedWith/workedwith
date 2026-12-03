@@ -685,7 +685,7 @@ export function trialReminder(p: { day: 23 | 28 | 30; endsOn: string }): EmailCo
       ended
         ? 'Add a card today to keep sending quotes, chasing payments and appearing in the directory.'
         : `Your 30 day free trial ends on ${p.endsOn}. Add a card now and nothing changes.`,
-      "It's £19.99 a month with everything included and no transaction fees.",
+      "It's £19.99 a month with everything included, and bank transfers from clients are always free.",
       "If you don't add a card, clients can still pay invoices you've already sent, and you can still mark payments and download your invoices.",
     ],
     button: { label: 'Add a card', url: `${APP_URL}/subscription` },
