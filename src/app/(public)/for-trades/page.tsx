@@ -24,7 +24,7 @@ const FEATURES = [
   { icon: '🔎', title: 'Know who pays before you quote', body: 'See a client’s record from other trades: jobs paid on time, reviews and red flags. Every client is reviewed too.' },
   { icon: '⭐', title: 'A reputation from real jobs', body: 'Every review is tied to a paid job. Clients who liked how you worked come back to find you in the directory.' },
   { icon: '📒', title: 'Ready for your accountant', body: 'Download your invoices and payments as a CSV whenever you need them.' },
-  { icon: '📱', title: 'Your profile link and QR code', body: 'For your van, your cards and social media. Clients tap Email now and the enquiry lands in your own inbox.' },
+  { icon: '📱', title: 'Your profile link and QR code', body: 'For your van, your cards and social media. Clients tap Request a quote and it lands in your Jobs with their details filled in, ready to quote.' },
   { icon: '🔒', title: 'Your money never touches us', body: 'WorkedWith never holds or moves money. Open banking only reads incoming payments so invoices can mark themselves paid.' },
 ]
 

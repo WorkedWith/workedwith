@@ -53,7 +53,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'How do I find a trade?',
-    a: 'Go to Find a trade, pick the trade and enter your postcode. Results are ranked on reviews from paid jobs. Boosted trades pay to appear first and are always labelled. Tap Email now to ask for a quote.',
+    a: 'Go to Find a trade, pick the trade and enter your postcode. Results are ranked on reviews from paid jobs. Boosted trades pay to appear first and are always labelled. Tap Request a quote, tell them what you need and it goes straight to them.',
   },
   {
     q: 'Is there an app?',

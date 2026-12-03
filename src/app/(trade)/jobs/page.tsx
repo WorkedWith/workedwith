@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { formatPence } from '@/lib/money'
 import { jobFilterOf, nextStepForTrade, plannedStartShort, JOB_STATUS_LABEL, type JobFilter } from '@/lib/jobs/status'
 import { LinkButton, Pill } from '@/components/ui'
+import { RequestCard, type RequestCardData } from '@/components/quote-requests/request-card'
 import type { PaymentStage, Quote } from '@/types/v42'
 
 export const metadata = { title: 'Jobs | WorkedWith' }
@@ -33,6 +34,19 @@ export default async function JobsPage({ searchParams }: { searchParams: { f?: s
     .order('created_at', { ascending: false })
     .limit(200)
   const ids = (jobs ?? []).map(j => j.id as string)
+
+  // New quote requests from the profile sit above the list until quoted or turned down
+  const { data: tp } = await admin.from('trade_profiles').select('id').eq('user_id', user.id).maybeSingle()
+  const { data: reqRows } = tp
+    ? await admin.from('quote_requests').select('id, client_name, description, job_postcode, created_at').eq('trade_profile_id', tp.id as string).eq('status', 'new').order('created_at', { ascending: false }).limit(20)
+    : { data: [] }
+  const requests: RequestCardData[] = (reqRows ?? []).map(r => ({
+    id: r.id as string,
+    clientName: r.client_name as string,
+    description: r.description as string,
+    area: ((r.job_postcode as string | null) ?? '').split(' ')[0],
+    receivedLabel: new Date(r.created_at as string).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
+  }))
   const [{ data: quotes }, { data: stages }] = await Promise.all([
     ids.length ? admin.from('quotes').select('id, job_id, status, deposit_required, client_name, client_company_name, planned_start_type, planned_start_date, total_pence').in('job_id', ids) : Promise.resolve({ data: [] }),
     ids.length ? admin.from('payment_stages').select('job_id, status, is_deposit, name, position').in('job_id', ids).order('position') : Promise.resolve({ data: [] }),
@@ -104,7 +118,14 @@ export default async function JobsPage({ searchParams }: { searchParams: { f?: s
           ))}
         </nav>
 
-        {rows.length === 0 ? (
+        {requests.length > 0 && filter === 'all' && (
+          <section aria-labelledby="requests-heading">
+            <h2 id="requests-heading" className="mb-2 text-sm font-bold text-brand-navy">Quote requests ({requests.length})</h2>
+            <ul className="space-y-2">{requests.map(r => <RequestCard key={r.id} r={r} />)}</ul>
+          </section>
+        )}
+
+        {rows.length === 0 && requests.length > 0 && filter === 'all' ? null : rows.length === 0 ? (
           filter === 'all' ? (
             <div className="rounded-2xl border border-gray-200 bg-white p-6">
               <h2 className="text-lg font-bold text-brand-navy">Your first job starts with a quote</h2>

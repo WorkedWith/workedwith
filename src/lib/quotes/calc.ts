@@ -25,6 +25,8 @@ export type DepositInput = {
 export type QuoteDraftInput = {
   quoteId?: string | null
   jobId?: string | null
+  /** Set when quoting a request from the trade's profile; marked quoted once sent */
+  requestId?: string | null
   client: { kind: ClientKind; name: string; companyName: string; mobile: string; email: string; jobAddress: string; jobPostcode: string }
   title: string
   description: string

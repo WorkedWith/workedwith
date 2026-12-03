@@ -331,7 +331,7 @@ export default async function DashboardPage() {
                   <section>
                     <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">Profile activity</p>
                     <div className="grid grid-cols-2 gap-3">
-                      {[['Profile views, 30 days', activity.views30], ['Profile views, 90 days', activity.views90], ['Email now clicks, 30 days', activity.emails30], ['Email now clicks, 90 days', activity.emails90]].map(([l, v]) => (
+                      {[['Profile views, 30 days', activity.views30], ['Profile views, 90 days', activity.views90], ['Quote requests, 30 days', activity.emails30], ['Quote requests, 90 days', activity.emails90]].map(([l, v]) => (
                         <div key={l as string} className="rounded-xl border border-gray-200 bg-white p-4 text-center shadow-sm">
                           <p className="text-2xl font-bold text-brand-navy">{v}</p>
                           <p className="mt-1 text-xs text-gray-500">{l}</p>

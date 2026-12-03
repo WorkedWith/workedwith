@@ -319,7 +319,7 @@ export type SeededStep = 'day0' | 'day30' | 'day60' | 'day80'
 
 export function seededEmailV42(p: { step: SeededStep; name: string; claimUrl: string; removeUrl: string; removesOn: string; views: number; emails: number }): EmailContent {
   const activity = p.views || p.emails
-    ? `${p.views} ${p.views === 1 ? 'person' : 'people'} near you viewed your profile this month${p.emails ? ` and ${p.emails} clicked to email you` : ''}.`
+    ? `${p.views} ${p.views === 1 ? 'person' : 'people'} near you viewed your profile this month${p.emails ? ` and ${p.emails} asked you for a quote` : ''}.`
     : null
   const pitch = 'WorkedWith is where trades quote, get approval and get paid in one place: clients accept in their own account, pay by bank transfer with no transaction fees, late payments are chased for you, and every paid job builds your reputation. It is free for 30 days, then £19.99 a month.'
   const map: Record<SeededStep, { s: string; h: string; b: string[] }> = {
@@ -351,5 +351,70 @@ export function chargebackTradeEmail(p: { amountPence: number; jobId: string; du
       'We have built the evidence from the job record: the accepted quote and terms, approvals, variations, photos, invoices and reminders. Review it, add anything you want, and submit it with one tap.',
     ],
     button: { label: 'Review the evidence', url: url(`/jobs/${p.jobId}`) },
+  }
+}
+
+// ── Request a quote (from a profile) ───────────────────────────
+
+type RequestDetails = { clientName: string; clientMobile: string; clientEmail: string; jobAddress: string; jobPostcode: string | null; description: string }
+
+const requestLines = (r: RequestDetails) => [
+  `**Name:** ${r.clientName}`,
+  `**Mobile:** ${r.clientMobile}`,
+  `**Email:** ${r.clientEmail}`,
+  `**Job address:** ${[r.jobAddress, r.jobPostcode].filter(Boolean).join(', ')}`,
+]
+
+/** To a WorkedWith trade: a client asked for a quote from their profile. */
+export function quoteRequestTradeEmail(p: RequestDetails & { requestId: string }): EmailContent {
+  return {
+    subject: `Quote request from ${p.clientName}`,
+    preheader: p.description.slice(0, 90),
+    heading: 'You have a new quote request',
+    paragraphs: [`${p.clientName} found you on WorkedWith and asked for a quote.`, `**What they need:** ${p.description}`],
+    list: requestLines(p),
+    button: { label: 'Quote this job', url: url(`/quotes/new?request=${p.requestId}`) },
+    small: ['Their details are already filled in when you start the quote. You can also find the request in Jobs.'],
+  }
+}
+
+/** To an unclaimed seeded listing: forwarded at the client's request. Replies go straight to the client. */
+export function quoteRequestSeededEmail(p: RequestDetails & { businessName: string; claimUrl: string | null }): EmailContent {
+  return {
+    subject: `Quote request from ${p.clientName}`,
+    preheader: p.description.slice(0, 90),
+    heading: `A quote request for ${p.businessName}`,
+    paragraphs: [
+      `${p.clientName} found ${p.businessName} on WorkedWith and asked for a quote. Reply to this email and it goes straight to them.`,
+      `**What they need:** ${p.description}`,
+    ],
+    list: requestLines(p),
+    ...(p.claimUrl ? { button: { label: 'Claim your free profile', url: p.claimUrl } } : {}),
+    small: [p.claimUrl
+      ? 'Claim your profile to get requests like this in your WorkedWith account and quote from your phone.'
+      : 'WorkedWith forwarded this because the client asked us to. We will not email you for any other reason.'],
+  }
+}
+
+/** To the client: their request was sent. */
+export function quoteRequestClientEmail(p: { clientName: string; businessName: string; description: string }): EmailContent {
+  return {
+    subject: `Your quote request to ${p.businessName}`,
+    heading: 'Your request has been sent',
+    paragraphs: [
+      `We've sent your request to ${p.businessName}. They'll be in touch, and if they quote through WorkedWith you'll get a text and an email to see it.`,
+      `**What you asked for:** ${p.description}`,
+    ],
+    small: ['You only accept a quote from your own WorkedWith account, so nothing is agreed until you say so.'],
+  }
+}
+
+/** To the client: the trade can't take the job on. */
+export function quoteRequestDeclinedEmail(p: { businessName: string }): EmailContent {
+  return {
+    subject: `${p.businessName} can't take your job on`,
+    heading: `${p.businessName} can't take this one on`,
+    paragraphs: [`Thanks for asking. ${p.businessName} isn't able to quote for this job right now.`, 'You can find other trades near you on WorkedWith.'],
+    button: { label: 'Find another trade', url: url('/find') },
   }
 }

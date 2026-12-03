@@ -505,6 +505,7 @@ export type NotificationType =
   | 'connection'
   | 'account'
   | 'review'
+  | 'quote_request'
 
 export interface Notification {
   id: string

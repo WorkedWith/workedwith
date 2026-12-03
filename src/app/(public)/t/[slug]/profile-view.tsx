@@ -1,7 +1,7 @@
 import { getActiveInsurance, coverLabel, monthYear, INSURANCE_TOOLTIP } from '@/lib/insurance'
 import { ReviewResponse } from '@/components/review-response'
 import { TrackedContactLink } from '@/components/tracked-contact-link'
-import { EmailNowButton } from '@/components/email-now-button'
+import { RequestQuoteButton } from '@/components/request-quote-button'
 import { paidJobCounts } from '@/lib/profile-activity'
 import { logProfileViewFromSearch } from '@/actions/log-search-outcome'
 import { getOutcomeLabels, endedEarlyLabel } from '@/lib/job-outcome'
@@ -82,12 +82,12 @@ function SeededProfilePage({ profile }: { profile: SeededProfile; slug: string; 
           </section>
         )}
 
-        {/* Email now to the publicly listed email (PRD 15, 16). Phone numbers are never seeded. */}
+        {/* Request a quote: forwarded to the publicly listed email (PRD v4.3). Phone numbers are never seeded. */}
         {profile.contact_email && (
           <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
             <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-400">Contact</h2>
-            <EmailNowButton seededProfileId={profile.id} businessName={profile.business_name} profileUrl={`${APP_URL}/t/${profile.slug}`} />
-            <p className="mt-2 text-xs text-gray-500">Opens your email app. Your message goes straight to the business, not through WorkedWith.</p>
+            <RequestQuoteButton seededProfileId={profile.id} businessName={profile.business_name} />
+            <p className="mt-2 text-xs text-gray-500">We email your request to the business and they reply to you directly.</p>
           </section>
         )}
 
@@ -230,7 +230,7 @@ export async function TradeProfileView({ slug, preview = false, searchId = null 
   const reviewsClients = (reviewerActivity?.length ?? 0) > 0
   const profileUrl = `${APP_URL}/t/${slug}`
   // Contact details are only sent to signed in viewers
-  // The phone is shown to signed in members only; the business email is public via Email now (PRD 15)
+  // The phone is shown to signed in members only; quote requests go through the Request a quote form
   const contactPhone = currentUser ? ((tradeProfile.business_phone as string | null) ?? (tradeUser.phone_verified && typeof tradeUser.phone === 'string' ? tradeUser.phone : null)) : null
   const businessEmail = (tradeProfile.business_email as string | null) ?? null
   const mainTrades = tradeTypes.filter(t => !ALL_SPECIALISMS.includes(t))
@@ -611,10 +611,10 @@ export async function TradeProfileView({ slug, preview = false, searchId = null 
         </div>
       </main>
       {/* ── Contact bar ───────────────────────────────────── */}
-      {!isOwner && (businessEmail || contactPhone || !currentUser) && (
+      {!isOwner && (
         <div className={preview ? 'mx-auto max-w-2xl px-4 pb-6 sm:px-6' : `fixed inset-x-0 ${currentUser ? 'bottom-14 sm:bottom-0' : 'bottom-0'} z-30 border-t border-gray-200 bg-white shadow-[0_-4px_16px_rgba(15,31,61,0.08)]`}>
           <div className={preview ? 'flex gap-3' : 'mx-auto flex max-w-2xl items-start gap-3 px-4 pb-5 pt-3 sm:px-6'}>
-            {businessEmail && <EmailNowButton tradeProfileId={tradeProfileId} businessName={displayName} profileUrl={profileUrl} />}
+            <RequestQuoteButton tradeProfileId={tradeProfileId} businessName={displayName} prefill={{ email: currentUser?.email ?? undefined, mobile: currentUser?.phone ? `+${currentUser.phone.replace(/^\+/, '')}` : undefined }} />
             {contactPhone ? (
               <TrackedContactLink
                 href={`tel:${contactPhone.replace(/\s+/g, '')}`}

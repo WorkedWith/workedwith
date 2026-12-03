@@ -4,13 +4,13 @@ type AdminClient = ReturnType<typeof createAdminClient>
 
 export type ProfileActivity = { views30: number; views90: number; emails30: number; emails90: number }
 
-/** Profile views and Email now clicks, last 30 and 90 days, for every trade (PRD 3). */
+/** Profile views and quote requests (and older Email now taps), last 30 and 90 days, for every trade (PRD 3). */
 export async function getProfileActivity(admin: AdminClient, tradeProfileId: string): Promise<ProfileActivity> {
   const d30 = new Date(Date.now() - 30 * 86_400_000).toISOString()
   const d90 = new Date(Date.now() - 90 * 86_400_000).toISOString()
   const count = async (table: 'profile_views' | 'profile_contact_clicks', col: string, since: string) => {
     const q = admin.from(table).select('id', { count: 'exact', head: true }).eq('trade_profile_id', tradeProfileId).gte(col, since)
-    const { count: c } = table === 'profile_contact_clicks' ? await q.eq('kind', 'email_now') : await q
+    const { count: c } = table === 'profile_contact_clicks' ? await q.in('kind', ['email_now', 'request']) : await q
     return c ?? 0
   }
   const [views30, views90, emails30, emails90] = await Promise.all([
