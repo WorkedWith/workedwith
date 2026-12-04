@@ -42,7 +42,7 @@ export async function loadBuilderContext(admin: AdminClient, userId: string): Pr
     })
   }
   const blockers: string[] = []
-  if (!bank) blockers.push('Add your bank details in Profile, Getting paid before your first quote, so clients know where to pay.')
+  if (!bank) blockers.push('Before this quote can go out, add the bank details your clients pay into. They only appear on your own quotes and invoices.')
   if (!plan) blockers.push('Your trial has ended. Add a card in Plan and billing to send new quotes. You can still save drafts.')
   const depFor = (tp?.default_deposit_for as QuoteDraftInput['deposit']['for'] | null) ?? 'materials'
   return {

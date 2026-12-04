@@ -1,3 +1,4 @@
+import { SetupStrip } from '@/components/setup-strip'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -56,6 +57,7 @@ export default async function EditProfilePage() {
     <main className="min-h-screen bg-gray-50">
       <AppHeader />
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+        <SetupStrip userId={user.id} />
         <BackLink href="/profile" label="Back to my profile" />
         <h1 className="mb-2 text-2xl font-bold text-brand-navy">Edit your profile</h1>
         <p className="mb-6 text-sm text-gray-500">

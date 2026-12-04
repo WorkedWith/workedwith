@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { suggestInvoicePrefix } from '@/lib/business-details'
 import { PageShell, PageTitle } from '@/components/ui'
+import { SetupStrip } from '@/components/setup-strip'
 import { BusinessForm } from './business-form'
 
 export const metadata = { title: 'Business details | WorkedWith' }
@@ -19,6 +20,7 @@ export default async function BusinessDetailsPage() {
   const name = (p.company_name as string | null) ?? (u?.full_name as string | undefined) ?? ''
   return (
     <PageShell>
+      <SetupStrip userId={user.id} />
       <PageTitle title="Business details" sub="Shown on your quotes, invoices and public profile." back={{ href: '/profile', label: 'Profile' }} />
       <BusinessForm
         prefixLocked={(p.next_invoice_number ?? 1) > 1 && !!p.invoice_prefix}
