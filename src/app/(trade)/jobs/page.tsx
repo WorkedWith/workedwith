@@ -109,7 +109,7 @@ export default async function JobsPage({ searchParams }: { searchParams: { f?: s
       </section>
 
       <div className="mx-auto max-w-4xl space-y-4 px-4 pt-4 sm:px-6">
-        <nav aria-label="Filter jobs" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+        <nav aria-label="Filter jobs" className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1.5 sm:mx-0 sm:px-0">
           {FILTERS.map(f => (
             <a key={f.key} href={f.key === 'all' ? '/jobs' : `/jobs?f=${f.key}`} aria-current={filter === f.key ? 'page' : undefined}
               className={`flex min-h-[40px] shrink-0 items-center rounded-full px-4 text-sm font-semibold ${filter === f.key ? 'bg-brand-navy text-white' : 'bg-white text-gray-700 ring-1 ring-gray-200'}`}>

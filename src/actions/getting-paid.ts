@@ -25,6 +25,20 @@ export async function saveBankDetails(input: {
   sortCode: string
   accountNumber: string
 }): Promise<ActionResult<{ cop: CopResult; copName: string | null }>> {
+  try {
+    return await saveBankDetailsInner(input)
+  } catch (err) {
+    // Never show the crash page for this: tell the trade and log the cause
+    console.error('saveBankDetails failed:', err)
+    return { ok: false, error: 'We could not save your bank details just now. Please try again in a minute.' }
+  }
+}
+
+async function saveBankDetailsInner(input: {
+  accountName: string
+  sortCode: string
+  accountNumber: string
+}): Promise<ActionResult<{ cop: CopResult; copName: string | null }>> {
   const session = await getTradeSession()
   if (!session) return { ok: false, error: 'Please sign in as a trade.' }
   const { admin, userId } = session
@@ -55,7 +69,8 @@ export async function saveBankDetails(input: {
   // A different account means the bank connection no longer reads the account clients pay into
   let accountChanged = false
   if (existing) {
-    const oldNumber = decryptSecret(existing.account_number_encrypted)
+    let oldNumber: string | null = null
+    try { oldNumber = decryptSecret(existing.account_number_encrypted) } catch { /* unreadable old value: treat as changed */ }
     accountChanged = existing.sort_code !== sortCode || oldNumber !== accountNumber
     if (accountChanged && existing.provider_connection_id) {
       try {

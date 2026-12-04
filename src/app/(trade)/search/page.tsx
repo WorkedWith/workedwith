@@ -26,7 +26,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
       <section className="bg-brand-navy px-4 pb-6 pt-5 text-white sm:px-6">
         <div className="mx-auto max-w-2xl">
           <h1 className="text-2xl font-bold">Know your client before you quote</h1>
-          <p className="mt-1 text-sm text-white/70">Enter their exact email or mobile to see how they&apos;ve treated other trades.</p>
+          <p className="mt-1 text-sm text-white/70">Enter their email or mobile to see how they&apos;ve treated other trades.</p>
           <form method="GET" className="mt-4 flex gap-2">
             <div className="relative flex-1">
               <svg viewBox="0 0 24 24" aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400">

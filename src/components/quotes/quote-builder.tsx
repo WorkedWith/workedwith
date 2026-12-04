@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, useTransition } from 'react'
+import { useEffect, useMemo, useState, useTransition } from 'react'
 import { saveQuoteDraft, sendQuote } from '@/actions/quotes'
 import { depositPence, plannedStages, quoteProblemsDetailed, quoteTotals, type ProblemSection, type QuoteDraftInput } from '@/lib/quotes/calc'
 import { formatPenceExact } from '@/lib/money'
@@ -36,6 +36,16 @@ export function QuoteBuilder({ initial, businessName, vatRegistered, savedItems,
   const [q, setQ] = useState<QuoteDraftInput>(initial)
   const [previews, setPreviews] = useState<Record<string, string>>(photoPreviews)
   const [preview, setPreview] = useState(false)
+  // While a field has focus the keyboard is up on phones: shrink the bar to just the total
+  const [typing, setTyping] = useState(false)
+  useEffect(() => {
+    const isField = (t: EventTarget | null) => t instanceof HTMLElement && t.matches('input:not([type=checkbox]):not([type=radio]), textarea, select')
+    const onIn = (e: FocusEvent) => { if (isField(e.target)) setTyping(true) }
+    const onOut = (e: FocusEvent) => { if (isField(e.target) && !isField(e.relatedTarget)) setTyping(false) }
+    document.addEventListener('focusin', onIn)
+    document.addEventListener('focusout', onOut)
+    return () => { document.removeEventListener('focusin', onIn); document.removeEventListener('focusout', onOut) }
+  }, [])
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [pending, start] = useTransition()
@@ -132,21 +142,40 @@ export function QuoteBuilder({ initial, businessName, vatRegistered, savedItems,
         </>
       )}
 
-      <div className="sticky bottom-0 z-20 -mx-4 border-t border-gray-200 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:bottom-4 sm:mx-0 sm:rounded-2xl sm:border">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-xs text-gray-500">Total</p>
-            <p className="text-lg font-bold tabular-nums text-brand-navy">{formatPenceExact(totals.totalPence)}</p>
-          </div>
-          <div className="flex gap-2">
-            <Button type="button" variant="ghost" onClick={() => setPreview(p => !p)}>{preview ? 'Edit' : 'Preview'}</Button>
-            <Button type="button" variant="outline" onClick={save} disabled={pending} className="hidden sm:inline-flex">Save draft</Button>
-            <Button type="button" onClick={send} disabled={pending}>{pending ? 'Working…' : 'Send'}</Button>
-          </div>
+      {/* Actions live at the foot of the page; the sticky bar below stays slim so the form has room */}
+      <div id="quote-actions" className="scroll-mt-4 rounded-2xl border border-gray-200 bg-white p-4">
+        <div className="flex items-baseline justify-between">
+          <p className="text-sm text-gray-600">Total</p>
+          <p className="text-xl font-bold tabular-nums text-brand-navy">{formatPenceExact(totals.totalPence)}</p>
         </div>
-        <button type="button" onClick={save} disabled={pending} className="mt-1 min-h-[36px] text-sm font-medium text-gray-600 underline sm:hidden">Save draft</button>
-        {notice && <p className="text-sm text-green-700">{notice}</p>}
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Button type="button" variant="outline" onClick={() => { setPreview(p => !p); window.scrollTo({ top: 0 }) }}>{preview ? 'Back to edit' : 'Preview'}</Button>
+          <Button type="button" variant="outline" onClick={save} disabled={pending}>Save draft</Button>
+        </div>
+        <Button type="button" full onClick={send} disabled={pending} className="mt-2">{pending ? 'Working…' : 'Send quote'}</Button>
+        {notice && <p className="mt-2 text-sm text-green-700">{notice}</p>}
         <ErrorText>{error}</ErrorText>
+      </div>
+
+      <div className={`sticky bottom-0 z-20 -mx-4 border-t border-gray-200 bg-white/95 px-4 backdrop-blur sm:bottom-4 sm:mx-0 sm:rounded-2xl sm:border ${typing ? 'py-1.5' : 'py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]'}`}>
+        <div className="flex items-center justify-between gap-3">
+          <p className="tabular-nums text-brand-navy">
+            <span className="text-sm text-gray-500">Total </span>
+            <span className={`font-bold ${typing ? 'text-base' : 'text-lg'}`}>{formatPenceExact(totals.totalPence)}</span>
+          </p>
+          {typing ? (
+            <a href="#quote-actions" onMouseDown={e => e.preventDefault()} onClick={e => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); document.getElementById('quote-actions')?.scrollIntoView({ behavior: 'smooth' }) }}
+              className="flex h-9 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-brand-navy" aria-label="Go to send and save">
+              Send <span aria-hidden="true">↓</span>
+            </a>
+          ) : (
+            <div className="flex gap-2">
+              <Button type="button" variant="ghost" onClick={() => setPreview(p => !p)}>{preview ? 'Edit' : 'Preview'}</Button>
+              <Button type="button" onClick={send} disabled={pending}>{pending ? 'Working…' : 'Send'}</Button>
+            </div>
+          )}
+        </div>
+        {!typing && error && <p className="text-sm text-red-700">{error}</p>}
       </div>
     </div>
   )
