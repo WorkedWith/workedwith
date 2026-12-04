@@ -7,11 +7,15 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'crypt
  * Format: v1.<iv>.<tag>.<ciphertext>, all base64url.
  */
 function key(): Buffer {
-  const raw = process.env.DATA_ENCRYPTION_KEY
+  // Tolerate how the key was pasted into Vercel: stray spaces or quotes, base64, base64url or hex
+  const raw = process.env.DATA_ENCRYPTION_KEY?.trim().replace(/^["']|["']$/g, '')
   if (raw) {
-    const buf = Buffer.from(raw, 'base64')
-    if (buf.length !== 32) throw new Error('DATA_ENCRYPTION_KEY must be 32 bytes, base64 encoded')
-    return buf
+    if (/^[0-9a-f]{64}$/i.test(raw)) return Buffer.from(raw, 'hex')
+    const buf = Buffer.from(raw.replace(/-/g, '+').replace(/_/g, '/'), 'base64')
+    if (buf.length === 32) return buf
+    // Any other secret still gives a strong key; warn so it can be replaced with a proper one
+    console.warn('DATA_ENCRYPTION_KEY is not 32 bytes of base64 or hex; deriving a key from it')
+    return createHash('sha256').update(raw).digest()
   }
   if (process.env.VERCEL_ENV === 'production') throw new Error('DATA_ENCRYPTION_KEY is not set')
   return createHash('sha256').update('workedwith-development-only-key').digest()
