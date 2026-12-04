@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { NavLink } from '@/components/app-nav'
 
@@ -41,6 +42,14 @@ const HIDDEN = (pathname: string) =>
 export function BottomTabBar({ links }: { links: NavLink[] }) {
   const pathname = usePathname() ?? ''
   const hidden = HIDDEN(pathname)
+  // The tab just tapped: lit up straight away, with a loading line, until its page arrives
+  const [pending, setPending] = useState<string | null>(null)
+  useEffect(() => { setPending(null) }, [pathname])
+  useEffect(() => {
+    const clear = () => setPending(null)
+    window.addEventListener('pageshow', clear)
+    return () => window.removeEventListener('pageshow', clear)
+  }, [])
 
   // Leave room at the bottom of every page so the bar never covers a Save or Continue button
   useEffect(() => {
@@ -53,17 +62,20 @@ export function BottomTabBar({ links }: { links: NavLink[] }) {
 
   if (hidden) return null
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
+    <nav aria-label="Main" aria-busy={pending ? true : undefined} className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
+      {pending && <span className="tab-loading absolute inset-x-0 -top-px h-0.5 overflow-hidden" aria-hidden="true"><span className="block h-full w-1/3 bg-brand-amber" /></span>}
       <ul className="grid" style={{ gridTemplateColumns: `repeat(${links.length}, minmax(0, 1fr))` }}>
         {links.map(l => {
-          const on = active(pathname, l.href)
+          const here = active(pathname, l.href)
+          const on = pending ? pending === l.href : here
           return (
             <li key={l.href}>
-              <a href={l.href} aria-label={l.label} aria-current={on ? 'page' : undefined}
-                className={`flex h-14 flex-col items-center justify-center gap-1 ${on ? 'text-brand-navy' : 'text-gray-400'}`}>
-                <TabIcon href={l.href} />
+              <Link href={l.href} aria-label={l.label} aria-current={here ? 'page' : undefined}
+                onClick={() => { if (!here) setPending(l.href) }}
+                className={`flex h-14 flex-col items-center justify-center gap-0.5 transition-transform active:scale-90 ${on ? 'text-brand-navy' : 'text-gray-400'}`}>
+                <span className={`flex h-8 w-12 items-center justify-center rounded-full transition-colors ${pending === l.href ? 'bg-amber-100' : ''}`}><TabIcon href={l.href} /></span>
                 <span className={`h-1 w-1 rounded-full ${on ? 'bg-brand-amber' : 'bg-transparent'}`} aria-hidden="true" />
-              </a>
+              </Link>
             </li>
           )
         })}
