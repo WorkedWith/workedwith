@@ -38,7 +38,6 @@ export const EMAIL_SAMPLES_V3: EmailSample[] = [
   { id: 'E23', group: 'Invites', label: 'Client invites a tradesperson', to: 'Stranger', content: t.tradeInviteFromClient({ callerName: 'Sam Patel', jobType: 'Tiling', jobDate: 'March 2026', claimUrl: `${APP_URL}/invite/claim/sample`, days: 60 }) },
   { id: 'E24', group: 'Invites', label: 'Your invite was claimed', to: 'Client', content: t.inviteClaimed({ tradeName: 'RG Tiling Services', jobType: 'Tiling', jobDate: 'March 2026', jobId: 'sample' }) },
   { id: 'E25', group: 'Invites', label: 'Team invite', to: 'Stranger', content: t.teamInvite({ inviterName: 'Jo Hart', orgName: 'Hart Property Management', role: 'member', token: 'sample' }) },
-  { id: 'N3', group: 'Account', label: 'NEW: Welcome (tradesperson)', to: 'New trade', content: t.welcomeTrade() },
   { id: 'N4', group: 'Account', label: 'NEW: Welcome (client, with username)', to: 'New client', content: t.welcomeClient({ username: 'sam.patel' }) },
   { id: 'N5', group: 'Account', label: 'NEW: Plan started (trial)', to: 'Trade', content: t.planStarted({ trialEnds: '21st October 2026' }) },
   { id: 'N6', group: 'Account', label: 'NEW: Plan cancelled', to: 'Trade', content: t.planCancelled({ endsOn: '7th November 2026' }) },

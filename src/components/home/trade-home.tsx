@@ -6,6 +6,7 @@ import { formatPence } from '@/lib/money'
 import { SuggestedMatches } from '@/components/jobs/suggested-matches'
 import { ClientLookupForm } from '@/components/client-lookup-form'
 import { Card, LinkButton, Notice } from '@/components/ui'
+import { SETUP_STEPS } from '@/lib/home/setup'
 
 /** The trade's home (PRD 18): figures, "needs you", set up checklist and one New quote button. */
 export async function TradeHome({ userId, firstName, tradeProfileId }: { userId: string; firstName: string; tradeProfileId: string }) {
@@ -13,12 +14,7 @@ export async function TradeHome({ userId, firstName, tradeProfileId }: { userId:
   const [{ figures, needs, checklist }, plan, activity] = await Promise.all([
     loadTradeHome(admin, userId), getPlanState(userId, admin), getProfileActivity(admin, tradeProfileId),
   ])
-  const steps = [
-    { done: checklist.profile, label: 'Build your profile', note: 'Business name, business email and districts', href: '/profile/business' },
-    { done: checklist.bank, label: 'Add your bank details', note: 'Needed before your first quote', href: '/profile/getting-paid' },
-    { done: checklist.bio, label: 'Write your business bio', note: 'A few lines clients read on your profile', href: '/profile/edit#bio' },
-    { done: checklist.firstQuote, label: 'Send your first quote', note: 'From your phone, in a minute', href: '/quotes/new' },
-  ]
+  const steps = SETUP_STEPS.map(st => ({ done: checklist[st.key], label: st.label, note: st.note, href: st.href }))
   const setupDone = steps.every(s => s.done)
   const stat = (label: string, pence: number, tone?: string) => (
     <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
@@ -63,7 +59,10 @@ export async function TradeHome({ userId, firstName, tradeProfileId }: { userId:
           </Card>
           {!setupDone && (
             <Card>
-              <h2 className="text-lg font-bold text-brand-navy">Finish setting up</h2>
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="text-lg font-bold text-brand-navy">Finish setting up</h2>
+                <a href="/welcome" className="text-sm font-semibold text-brand-navy underline">Set up guide</a>
+              </div>
               <ol className="mt-2 space-y-2">
                 {steps.map(s => (
                   <li key={s.label}>

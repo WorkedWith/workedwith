@@ -26,14 +26,17 @@ export function welcomeTradeEmail(p: { name: string; trialEnds: string }): Email
     heading: `Welcome, ${first(p.name)}`,
     paragraphs: [
       `Your free trial runs until **${p.trialEnds}**. Everything is included and there is no card to add yet.`,
-      'Three things to do first:',
+      'A good place to start:',
     ],
     list: [
-      '**Add your bank details**, so clients know where to pay.',
+      "**Build your profile.** Your business name, the areas you cover and a few lines about your work. It's what clients see when they look you up.",
       "**Look up a client before you quote.** Enter their email or mobile to see how they've treated other trades.",
       '**Send your first quote** from your phone. Your client accepts in their own account, so the price is on record.',
     ],
-    closing: ['Every paid job builds your reputation on WorkedWith, and your clients get reviewed too.'],
+    closing: [
+      "Before your first quote goes out, we'll ask which account your clients should pay into. It only appears on your own quotes and invoices.",
+      'Every paid job builds your reputation on WorkedWith, and your clients get reviewed too.',
+    ],
     button: { label: 'Send your first quote', url: `${APP_URL}/quotes/new` },
   }
 }

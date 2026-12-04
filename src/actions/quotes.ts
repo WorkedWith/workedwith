@@ -63,7 +63,7 @@ export async function sendQuote(input: QuoteDraftInput): Promise<R<{ quoteId: st
     return { ok: false, error: 'Your trial has ended. Add a card from Plan and billing to send new quotes.' }
   }
   if (!(await hasBankDetails(admin, userId))) {
-    return { ok: false, error: 'Add your bank details in Getting paid first, so the client knows where to pay.' }
+    return { ok: false, error: 'Add the bank details your clients pay into (Profile, Getting paid) before sending. They only appear on your own quotes and invoices.' }
   }
 
   const saved = await persistDraft(admin, userId, { ...input, client: { ...input.client, mobile } }, ctx.trade)

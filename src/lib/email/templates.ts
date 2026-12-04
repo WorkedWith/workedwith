@@ -398,24 +398,6 @@ export function teamInvite(p: {
 
 // ── Account and billing ────────────────────────────────────────
 
-export function welcomeTrade(): EmailContent {
-  return {
-    subject: 'Welcome to WorkedWith: your 30 day free trial has started',
-    heading: 'Welcome to WorkedWith',
-    paragraphs: [
-      'Your 30 day free trial has started. Everything is included and there is no card to add yet.',
-      'To get paid through WorkedWith:',
-      '1. Finish your profile and add your business email.',
-      '2. Add the bank details clients should pay, and connect your bank so invoices mark themselves paid.',
-      '3. Connect Xero, QuickBooks, FreeAgent or Sage if you use them.',
-      '4. Send your first quote, from your phone or your desktop.',
-      'Every job you run through WorkedWith builds your reputation, and you can check a client\u2019s record before you quote.',
-    ],
-    button: { label: 'Set up getting paid', url: `${APP_URL}/profile/getting-paid` },
-  }
-}
-
-
 export function welcomeClient(p: { username: string }): EmailContent {
   return {
     subject: 'Welcome to WorkedWith. Keep your username safe',

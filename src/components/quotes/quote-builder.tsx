@@ -85,7 +85,7 @@ export function QuoteBuilder({ initial, businessName, vatRegistered, savedItems,
     <div className="space-y-4">
       {blockers.map(b => (
         <Notice key={b} tone="amber">
-          {b}{b.includes('bank details') && <> <a href="/profile/getting-paid" className="font-semibold underline">Add them now</a></>}
+          {b}{b.includes('bank details') && <> <a href="/profile/getting-paid" className="font-semibold underline">Add bank details</a></>}
         </Notice>
       ))}
       {isNewVersion && <Notice tone="blue">You are editing a quote the client already has. Sending makes a new version and they must accept again.</Notice>}

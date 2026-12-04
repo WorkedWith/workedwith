@@ -5,6 +5,7 @@ import { getBankAccountSummary } from '@/lib/getting-paid/bank-account'
 import { formatSortCode } from '@/lib/getting-paid/bank-format'
 import { isMockOpenBanking } from '@/lib/open-banking'
 import { Card, Notice, PageShell, PageTitle, Row } from '@/components/ui'
+import { SetupStrip } from '@/components/setup-strip'
 import { BankDetailsForm } from './bank-details-form'
 import { ConnectionCard } from './connection-card'
 import { GettingPaidExtras } from './getting-paid-extras'
@@ -38,14 +39,18 @@ export default async function GettingPaidPage({ searchParams }: { searchParams: 
   const bank = await getBankAccountSummary(admin, user.id)
   const message = searchParams.bank ? RETURN_MESSAGES[searchParams.bank] : searchParams.accounting ? ACCOUNTING_MESSAGES[searchParams.accounting] : undefined
 
+  const showBankConnection = !isMockOpenBanking() || process.env.VERCEL_ENV !== 'production'
+
   return (
     <PageShell>
+      <SetupStrip userId={user.id} />
       <PageTitle title="Getting paid" sub="Where clients pay you, and how invoices mark themselves paid." back={{ href: '/profile', label: 'Profile' }} />
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
 
       <Card>
         <h2 className="text-lg font-bold text-brand-navy">Bank details</h2>
-        <p className="mt-1 text-sm text-gray-600">The account clients pay by bank transfer. Needed before your first quote.</p>
+        <p className="mt-1 text-sm text-gray-600">The account your clients pay into by bank transfer. It appears only on your own quotes and invoices, the same as on any invoice you send today.</p>
+        <p className="mt-2 text-xs text-gray-500">Stored encrypted. WorkedWith can&apos;t move money in or out of your account.</p>
         {bank && (
           <div className="mt-3 divide-y divide-gray-100 rounded-xl bg-gray-50 px-4">
             <Row label="Account name" value={bank.accountName} />
@@ -58,7 +63,8 @@ export default async function GettingPaidPage({ searchParams }: { searchParams: 
         </div>
       </Card>
 
-      <Card>
+      {/* Reading incoming transfers waits for a live open banking provider (payments decision, Dec 2026) */}
+      {showBankConnection && <Card>
         <h2 className="text-lg font-bold text-brand-navy">Connect your bank</h2>
         <p className="mt-1 text-sm text-gray-600">Optional, recommended. Connect the same account so WorkedWith can see incoming bank transfers.</p>
         <div className="mt-4">
@@ -70,10 +76,10 @@ export default async function GettingPaidPage({ searchParams }: { searchParams: 
           />
         </div>
         {isMockOpenBanking() && <p className="mt-4 text-xs text-gray-400">Test mode: banks are simulated.</p>}
-      </Card>
+      </Card>}
 
       <GettingPaidExtras userId={user.id} />
-      {isMockOpenBanking() && bank && <SimulateTransfer />}
+      {showBankConnection && isMockOpenBanking() && bank && <SimulateTransfer />}
     </PageShell>
   )
 }
