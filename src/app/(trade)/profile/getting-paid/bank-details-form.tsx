@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { saveBankDetails } from '@/actions/getting-paid'
+import { capitaliseName } from '@/lib/getting-paid/bank-format'
 import { Button, ErrorText, Input, Label, Notice } from '@/components/ui'
 
 type Props = { initial: { accountName: string; sortCode: string; last4: string } | null; onSaved?: () => void }
@@ -47,7 +48,7 @@ export function BankDetailsForm({ initial }: Props) {
     <form onSubmit={submit} className="space-y-4">
       <div>
         <Label htmlFor="acc-name" hint="Exactly as your bank shows it, so clients don't see a name warning.">Name on the account</Label>
-        <Input id="acc-name" value={accountName} onChange={e => setAccountName(e.target.value)} autoComplete="off" required />
+        <Input id="acc-name" value={accountName} onChange={e => setAccountName(e.target.value)} onBlur={() => setAccountName(n => capitaliseName(n))} autoCapitalize="words" autoComplete="off" required />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>

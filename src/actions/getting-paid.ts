@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { APP_URL } from '@/lib/app-url'
 import { getTradeSession } from '@/lib/auth/require-trade'
 import { encryptSecret, decryptSecret } from '@/lib/crypto/secret-box'
-import { cleanAccountNumber, cleanSortCode } from '@/lib/getting-paid/bank-format'
+import { capitaliseName, cleanAccountNumber, cleanSortCode } from '@/lib/getting-paid/bank-format'
 import { openBanking, isMockOpenBanking } from '@/lib/open-banking'
 import { processIncomingPayment, type MatchOutcome } from '@/lib/payments/matching'
 import { parsePounds } from '@/lib/money'
@@ -43,7 +43,7 @@ async function saveBankDetailsInner(input: {
   if (!session) return { ok: false, error: 'Please sign in as a trade.' }
   const { admin, userId } = session
 
-  const accountName = input.accountName.trim().slice(0, 140)
+  const accountName = capitaliseName(input.accountName).slice(0, 140)
   const sortCode = cleanSortCode(input.sortCode)
   const accountNumber = cleanAccountNumber(input.accountNumber)
   if (accountName.length < 2) return { ok: false, error: 'Enter the name on the account.' }
