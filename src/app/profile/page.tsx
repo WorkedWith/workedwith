@@ -6,7 +6,6 @@ import { ProfileForm } from './profile-form'
 import { VerifyIdPrompt } from '@/components/verify-id-prompt'
 import { ClientProfileView } from './client-profile-view'
 import { TradeProfileView } from '@/app/(public)/t/[slug]/profile-view'
-import { TradeProfileMenu } from '@/components/trade-profile-menu'
 import type { User, TradeProfile, ClientProfile } from '@/types/database'
 
 export const metadata = { title: 'My profile | WorkedWith', robots: { index: false } }
@@ -40,20 +39,18 @@ export default async function ProfilePage() {
       <div className="min-h-screen bg-gray-50">
         <AppHeader />
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 pt-6 sm:px-6">
-          <h1 className="text-xl font-bold text-brand-navy">My profile</h1>
+          <div>
+            <h1 className="text-xl font-bold text-brand-navy">My profile</h1>
+            <p className="text-sm text-gray-500">This is how clients see you.</p>
+          </div>
           <a
-            href="/profile/edit"
-            className="inline-flex min-h-[44px] items-center rounded-lg bg-brand-amber px-5 text-sm font-semibold text-brand-navy hover:bg-amber-400"
+            href="/profile/settings"
+            className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg bg-brand-amber px-5 text-sm font-semibold text-brand-navy hover:bg-amber-400"
           >
             Edit profile
           </a>
         </div>
-        <div className="mx-auto max-w-2xl px-4 pb-6 pt-4 sm:px-6">
-          <TradeProfileMenu />
-        </div>
-        <p className="mx-auto max-w-2xl px-4 pb-4 pt-1 text-sm text-gray-500 sm:px-6">
-          Below is how clients see you.
-        </p>
+        <div className="h-4" />
         {userData.verification_tier !== 'fully_verified' && userData.id_verification_status !== 'pending' && (
           <div className="mx-auto max-w-2xl px-4 pb-4 sm:px-6">
             <VerifyIdPrompt phoneVerified={userData.phone_verified} />

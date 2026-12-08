@@ -63,7 +63,6 @@ export function BottomTabBar({ links }: { links: NavLink[] }) {
   if (hidden) return null
   return (
     <nav aria-label="Main" aria-busy={pending ? true : undefined} className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
-      {pending && <span className="tab-loading absolute inset-x-0 -top-px h-0.5 overflow-hidden" aria-hidden="true"><span className="block h-full w-1/3 bg-brand-amber" /></span>}
       <ul className="grid" style={{ gridTemplateColumns: `repeat(${links.length}, minmax(0, 1fr))` }}>
         {links.map(l => {
           const here = active(pathname, l.href)

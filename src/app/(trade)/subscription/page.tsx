@@ -65,7 +65,7 @@ export default async function SubscriptionPage() {
   return (
     <main className="min-h-screen bg-gray-50">
       <div className="mx-auto max-w-2xl space-y-6 px-4 py-8 sm:px-6">
-        <BackLink href="/profile" label="Back to profile" />
+        <BackLink href="/profile/settings" label="Back to edit profile" />
 
         <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Your plan</p>

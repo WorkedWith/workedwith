@@ -4,20 +4,47 @@ import { useState, useTransition } from 'react'
 import { startCardPayment } from '@/actions/cards'
 import { Button, ErrorText, Input } from '@/components/ui'
 
-export function CardPay({ stageId, balance, limitText, allowPart }: { stageId: string; balance: string; limitText: string | null; allowPart: boolean }) {
+/**
+ * Online payment buttons on a due stage (PRD v4.3): pay by bank first, card underneath when the trade
+ * takes cards and the amount is within their card limit.
+ */
+export function CardPay({ stageId, balance, allowPart, cards, cardLimit, limitText }: {
+  stageId: string
+  balance: string
+  allowPart: boolean
+  cards: boolean
+  cardLimit: number
+  limitText: string | null
+}) {
   const [amount, setAmount] = useState(balance)
   const [error, setError] = useState<string | null>(null)
-  const [pending, start] = useTransition()
+  const [pending, setPending] = useState<'pay_by_bank' | 'card' | null>(null)
+  const [, start] = useTransition()
+  const pay = (method: 'pay_by_bank' | 'card') => start(async () => {
+    setError(null)
+    setPending(method)
+    const r = await startCardPayment(stageId, amount, method)
+    if (r.ok && r.data) { window.location.href = r.data.url; return }
+    setPending(null)
+    if (!r.ok) setError(r.error)
+  })
+  const pence = Math.round(Number(amount) * 100)
+  const cardOk = cards && (!Number.isFinite(pence) || pence <= cardLimit)
+
   return (
-    <div className="mt-3 space-y-2">
-      {allowPart && <Input inputMode="decimal" aria-label="Amount to pay by card" value={amount} onChange={e => setAmount(e.target.value)} />}
-      <Button type="button" full variant="navy" disabled={pending} onClick={() => start(async () => {
-        setError(null)
-        const r = await startCardPayment(stageId, amount)
-        if (r.ok && r.data) window.location.href = r.data.url
-        else if (!r.ok) setError(r.error)
-      })}>{pending ? 'Opening…' : 'Pay by card, Apple Pay or Google Pay'}</Button>
-      {limitText && <p className="text-xs text-gray-500">{limitText}</p>}
+    <div className="space-y-2">
+      {allowPart && <Input inputMode="decimal" aria-label="Amount to pay" value={amount} onChange={e => setAmount(e.target.value)} />}
+      <Button type="button" full disabled={!!pending} onClick={() => pay('pay_by_bank')}>
+        {pending === 'pay_by_bank' ? 'Opening your bank…' : 'Pay by bank'}
+      </Button>
+      <p className="text-center text-xs text-gray-500">Approve it in your banking app. No card needed and no fee to you.</p>
+      {cards && (
+        <Button type="button" full variant="outline" disabled={!!pending || !cardOk} onClick={() => pay('card')}>
+          {pending === 'card' ? 'Opening…' : 'Pay by card'}
+        </Button>
+      )}
+      {cards && <p className="text-center text-xs text-gray-500">Apple Pay and Google Pay work too.</p>}
+      {cards && limitText && <p className="text-xs text-gray-500">{limitText}</p>}
       <ErrorText>{error}</ErrorText>
     </div>
   )

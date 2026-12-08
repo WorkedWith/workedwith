@@ -112,7 +112,7 @@ export default async function FeaturedJobsPage() {
   return (
     <main className="min-h-screen bg-gray-50">
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <BackLink href="/profile" label="Back to profile" />
+        <BackLink href="/profile/settings" label="Back to edit profile" />
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-brand-navy">Photos from your confirmed jobs</h1>
           <p className="mt-1 text-sm text-gray-500">

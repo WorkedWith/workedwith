@@ -8,7 +8,11 @@ export const METHOD_LABEL: Record<PaymentMethod, string> = {
   paid_elsewhere_other_account: 'transfer to another account',
   card: 'card',
   wallet: 'Apple Pay or Google Pay',
+  pay_by_bank: 'pay by bank',
 }
+
+/** Taken through the trade's Stripe account, so refunds go back through Stripe too. */
+export const isStripeMethod = (m: PaymentMethod) => m === 'card' || m === 'pay_by_bank'
 
 export const isPaidElsewhere = (m: PaymentMethod) => m.startsWith('paid_elsewhere')
 

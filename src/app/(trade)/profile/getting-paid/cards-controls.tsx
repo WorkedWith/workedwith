@@ -19,11 +19,13 @@ export function CardsControls({ account, mock }: { account: { charges: boolean; 
     return (
       <div className="space-y-3">
         <ul className="space-y-1 text-sm text-gray-700">
-          <li>✓ Clients pay by card, Apple Pay or Google Pay into your own Stripe account</li>
-          <li>✓ Stripe charges its fee to you directly (currently 1.5% + 20p for standard UK cards). WorkedWith takes nothing</li>
+          <li>✓ Pay by bank: the client approves in their banking app and the money lands in your Stripe account. Stripe’s fee is 0.5% + 20p, never more than £5</li>
+          <li>✓ Cards, Apple Pay and Google Pay if you want them: 1.5% + 20p for standard UK cards</li>
+          <li>✓ Free to set up, no monthly fee. Stripe takes its fee from each payment and WorkedWith takes nothing</li>
           <li>✓ The price is the same whichever way the client pays</li>
         </ul>
-        <Button type="button" variant="outline" disabled={pending} onClick={() => run(startCardSetup)}>{account ? 'Finish setting up Stripe' : 'Set up card payments with Stripe'}</Button>
+        <p className="text-sm text-gray-600">Setting up takes about 10 minutes on Stripe: your business details, some ID and the bank account Stripe pays into.</p>
+        <Button type="button" variant="outline" disabled={pending} onClick={() => run(startCardSetup)}>{account ? 'Finish setting up Stripe' : 'Set up with Stripe'}</Button>
         {mock && <p className="text-xs text-gray-400">Test mode: Stripe is simulated.</p>}
         <ErrorText>{error}</ErrorText>
       </div>
@@ -31,7 +33,8 @@ export function CardsControls({ account, mock }: { account: { charges: boolean; 
   }
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2"><Pill tone={account.enabled ? 'green' : 'grey'}>{account.enabled ? 'Cards on' : 'Cards off'}</Pill><span className="text-sm text-gray-600">Stripe account connected</span></div>
+      <div className="flex flex-wrap items-center gap-2"><Pill tone="green">Pay by bank on</Pill><Pill tone={account.enabled ? 'green' : 'grey'}>{account.enabled ? 'Cards on' : 'Cards off'}</Pill><span className="text-sm text-gray-600">Stripe account connected</span></div>
+      <p className="text-sm text-gray-600">Clients see Pay by bank on every deposit and invoice. Cards are optional and cost more, so you choose.</p>
       <Button type="button" variant={account.enabled ? 'outline' : 'primary'} disabled={pending} onClick={() => run(() => setCardsEnabled(!account.enabled))}>{account.enabled ? 'Switch cards off' : 'Switch cards on'}</Button>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <div className="flex-1"><Label htmlFor="cl" hint="Above this, clients see bank transfer only.">Card limit per payment (£)</Label><Input id="cl" inputMode="decimal" value={limit} onChange={e => setLimit(e.target.value)} /></div>

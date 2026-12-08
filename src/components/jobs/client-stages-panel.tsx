@@ -11,7 +11,7 @@ import { ActionButton } from './action-button'
 import { PhotoStrip } from './photo-strip'
 import { IssueThread } from './issue-thread'
 import { RaiseIssueForm } from './stage-forms'
-import { ClientPayExtras } from './client-pay-extras'
+import { ClientPayExtras, loadOnlinePay } from './client-pay-extras'
 import type { JobBundle } from '@/lib/jobs/load'
 
 type AdminClient = ReturnType<typeof createAdminClient>
@@ -25,6 +25,7 @@ export async function ClientStagesPanel({ admin, bundle, userId }: { admin: Admi
   const payee = await getPayeeDetails(admin, job.trade_user_id)
   const { data: tp } = await admin.from('trade_profiles').select('part_payments_enabled').eq('user_id', job.trade_user_id).maybeSingle()
   const partOk = (tp?.part_payments_enabled as boolean | null) ?? true
+  const online = await loadOnlinePay(admin, job.trade_user_id)
   const toApprove = stages.filter(s => s.status === 'awaiting_approval' || (s.status === 'requested_by_trade' && !s.approved_at))
   const due = stages.filter(s => DUE.includes(s.status) && s.amount_pence > s.amount_paid_pence)
   const toConfirm = Array.from(d.payments.values()).flat().filter(p => (isPaidElsewhere(p.method) && !p.client_confirmed_at && !p.client_disputed_at) || (p.refund_marked_at && !p.refund_client_confirmed_at && !p.client_disputed_at))
@@ -73,6 +74,8 @@ export async function ClientStagesPanel({ admin, bundle, userId }: { admin: Admi
               <div className="mt-3"><Notice tone="blue">Thanks. You told the trade you have paid. It shows as paid once the money arrives.</Notice></div>
             ) : (
               <>
+                {online && <div className="mt-4"><ClientPayExtras online={online} stageId={s.id} balancePence={balance} /></div>}
+                {online && <p className="mt-5 text-sm font-semibold text-gray-700">Or pay by bank transfer yourself</p>}
                 <div className="mt-3 divide-y divide-gray-100 rounded-xl bg-gray-50 px-4">
                   {payee ? (
                     <>
@@ -84,8 +87,7 @@ export async function ClientStagesPanel({ admin, bundle, userId }: { admin: Admi
                   {inv && <CopyRow label="Reference (please use this)" value={inv.invoice_number} />}
                   <CopyRow label="Amount" value={(balance / 100).toFixed(2)} display={formatPenceExact(balance)} />
                 </div>
-                <p className="mt-2 text-xs text-gray-500">Pay by bank transfer straight to the trade. No fees to anyone.{partOk ? ' You can pay in parts of £10 or more.' : ''}</p>
-                <ClientPayExtras admin={admin} stageId={s.id} tradeUserId={job.trade_user_id as string} balancePence={balance} />
+                <p className="mt-2 text-xs text-gray-500">Copy these into your banking app. Use the reference so the trade can match it.{partOk ? ' You can pay in parts of £10 or more.' : ''}</p>
                 <div className="mt-3"><ActionButton variant="outline" full action={clientSaysPaid.bind(null, s.id)} done="Thanks, the trade has been told.">I’ve paid</ActionButton></div>
               </>
             )}

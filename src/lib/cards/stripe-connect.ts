@@ -45,17 +45,22 @@ export async function accountStatus(accountId: string): Promise<{ charges: boole
  * A Checkout Session on the trade's own Stripe account (a direct charge). No application fee, no saved
  * cards, no surcharge: the price is the same whichever way the client pays (PRD 9).
  */
-export async function cardCheckout(p: { accountId: string; amountPence: number; description: string; stageId: string; invoiceId: string; jobId: string; email: string | null }): Promise<string> {
+export type OnlineMethod = 'pay_by_bank' | 'card'
+
+export async function cardCheckout(p: { accountId: string; amountPence: number; description: string; stageId: string; invoiceId: string; jobId: string; email: string | null; method?: OnlineMethod }): Promise<string> {
+  const method: OnlineMethod = p.method ?? 'card'
   if (cardsMode() === 'mock') {
-    return `${APP_URL}/my/pay/mock?stage=${encodeURIComponent(p.stageId)}&amount=${p.amountPence}`
+    return `${APP_URL}/my/pay/mock?stage=${encodeURIComponent(p.stageId)}&amount=${p.amountPence}&method=${method}`
   }
   const stripe = getStripeClient()
   const session = await stripe.checkout.sessions.create({
     mode: 'payment',
+    // Pay by bank: the client approves in their banking app. Card includes Apple Pay and Google Pay.
+    payment_method_types: [method],
     customer_email: p.email ?? undefined,
     line_items: [{ quantity: 1, price_data: { currency: 'gbp', unit_amount: p.amountPence, product_data: { name: p.description } } }],
-    payment_intent_data: { metadata: { stage_id: p.stageId, invoice_id: p.invoiceId, job_id: p.jobId }, setup_future_usage: undefined },
-    metadata: { stage_id: p.stageId, invoice_id: p.invoiceId, job_id: p.jobId },
+    payment_intent_data: { metadata: { stage_id: p.stageId, invoice_id: p.invoiceId, job_id: p.jobId, method }, setup_future_usage: undefined },
+    metadata: { stage_id: p.stageId, invoice_id: p.invoiceId, job_id: p.jobId, method },
     success_url: `${APP_URL}/my/jobs/${p.jobId}?card=paid`,
     cancel_url: `${APP_URL}/my/jobs/${p.jobId}?card=cancelled`,
   }, { stripeAccount: p.accountId })

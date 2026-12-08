@@ -2,13 +2,14 @@
 
 import { revalidatePath } from 'next/cache'
 import { getTradeSession, getUserSession } from '@/lib/auth/require-trade'
-import { accountStatus, cardCheckout, createConnectedAccount, onboardingLink, refundCard, submitDisputeEvidence } from '@/lib/cards/stripe-connect'
+import { accountStatus, cardCheckout, createConnectedAccount, onboardingLink, refundCard, submitDisputeEvidence, type OnlineMethod } from '@/lib/cards/stripe-connect'
 import { cardsMode } from '@/lib/cards/mode'
 import { recordPayment } from '@/lib/payments/apply'
 import { recordRefundCredit } from '@/lib/payments/refunds'
 import { logJobEvent } from '@/lib/jobs/events'
 import { parsePounds, formatPence } from '@/lib/money'
 import { issueInvoiceForStage } from '@/lib/invoices/issue'
+import { isStripeMethod } from '@/lib/payments/labels'
 
 type R<T = undefined> = { ok: true; data?: T } | { ok: false; error: string }
 const PATH = '/profile/getting-paid'
@@ -54,8 +55,8 @@ export async function setCardLimit(pounds: string): Promise<R> {
   return { ok: true }
 }
 
-/** The client pays a due stage by card on the trade's own Stripe account, in full or in part. */
-export async function startCardPayment(stageId: string, amount: string): Promise<R<{ url: string }>> {
+/** The client pays a due stage by pay by bank or card on the trade's own Stripe account, in full or in part. */
+export async function startCardPayment(stageId: string, amount: string, method: OnlineMethod = 'card'): Promise<R<{ url: string }>> {
   const s = await getUserSession()
   if (!s) return { ok: false, error: 'Please sign in.' }
   const { data: st } = await s.admin.from('payment_stages').select('*').eq('id', stageId).maybeSingle()
@@ -63,33 +64,35 @@ export async function startCardPayment(stageId: string, amount: string): Promise
   const { data: job } = await s.admin.from('jobs').select('id, title, client_user_id, trade_user_id').eq('id', st.job_id).maybeSingle()
   if (!job || job.client_user_id !== s.userId || !job.trade_user_id) return { ok: false, error: 'Not found.' }
   const { data: acc } = await s.admin.from('trade_card_accounts').select('*').eq('trade_id', job.trade_user_id).maybeSingle()
-  if (!acc?.cards_enabled || !acc.charges_enabled) return { ok: false, error: 'This trade doesn’t take cards. Please pay by bank transfer.' }
+  if (!acc?.charges_enabled) return { ok: false, error: 'This trade doesn’t take online payments yet. Please pay by bank transfer.' }
+  if (method === 'card' && !acc.cards_enabled) return { ok: false, error: 'This trade doesn’t take cards. Please pay by bank.' }
   const balance = st.amount_pence - st.amount_paid_pence
   const pence = parsePounds(amount) ?? balance
   const { data: tp } = await s.admin.from('trade_profiles').select('part_payments_enabled').eq('user_id', job.trade_user_id).maybeSingle()
   if (pence !== balance && (!tp?.part_payments_enabled || pence < 1000)) return { ok: false, error: 'Part payments must be £10 or more.' }
   if (pence > balance) return { ok: false, error: `That is more than the ${formatPence(balance)} due.` }
-  if (pence > acc.card_limit_pence) return { ok: false, error: `Card payments are limited to ${formatPence(acc.card_limit_pence)} each. Please pay by bank transfer.` }
+  if (method === 'card' && pence > acc.card_limit_pence) return { ok: false, error: `Card payments are limited to ${formatPence(acc.card_limit_pence)} each. Please pay by bank transfer.` }
   const inv = await issueInvoiceForStage(s.admin, stageId)
   const { data: u } = await s.admin.from('users').select('email').eq('id', s.userId).maybeSingle()
   try {
-    const url = await cardCheckout({ accountId: acc.stripe_account_id, amountPence: pence, description: `${job.title ?? 'Job'}: ${inv?.invoice_number ?? st.name}`, stageId, invoiceId: inv?.id ?? '', jobId: job.id, email: (u?.email as string | null) ?? null })
+    const url = await cardCheckout({ accountId: acc.stripe_account_id, amountPence: pence, description: `${job.title ?? 'Job'}: ${inv?.invoice_number ?? st.name}`, stageId, invoiceId: inv?.id ?? '', jobId: job.id, email: (u?.email as string | null) ?? null, method })
     return { ok: true, data: { url } }
   } catch (err) {
     console.error('Card checkout failed:', err)
-    return { ok: false, error: 'Card payments aren’t available right now. Please pay by bank transfer.' }
+    return { ok: false, error: method === 'card' ? 'Card payments aren’t available right now. Please pay by bank transfer.' : 'Pay by bank isn’t available right now. Please use the bank details below.' }
   }
 }
 
 /** Test mode only: complete a pretend card payment. */
-export async function mockCardPay(stageId: string, amountPence: number): Promise<R<{ jobId: string }>> {
+export async function mockCardPay(stageId: string, amountPence: number, method: OnlineMethod = 'card'): Promise<R<{ jobId: string }>> {
   if (cardsMode() !== 'mock') return { ok: false, error: 'Test mode only.' }
   const s = await getUserSession()
   if (!s) return { ok: false, error: 'Please sign in.' }
   const { data: st } = await s.admin.from('payment_stages').select('job_id').eq('id', stageId).maybeSingle()
   const { data: job } = await s.admin.from('jobs').select('client_user_id').eq('id', st?.job_id as string).maybeSingle()
   if (!st || job?.client_user_id !== s.userId) return { ok: false, error: 'Not found.' }
-  const r = await recordPayment(s.admin, { stageId, amountPence, method: 'card', stripePaymentIntentId: `pi_mock_${Date.now()}`, stripeFeePence: Math.round(amountPence * 0.015) + 20 })
+  const fee = method === 'pay_by_bank' ? Math.min(500, Math.round(amountPence * 0.005) + 20) : Math.round(amountPence * 0.015) + 20
+  const r = await recordPayment(s.admin, { stageId, amountPence, method, stripePaymentIntentId: `pi_mock_${Date.now()}`, stripeFeePence: fee })
   return r.ok ? { ok: true, data: { jobId: st.job_id as string } } : r
 }
 
@@ -98,7 +101,7 @@ export async function refundCardPayment(paymentId: string, amount: string): Prom
   const s = await getTradeSession()
   if (!s) return { ok: false, error: 'Please sign in as a trade.' }
   const { data: p } = await s.admin.from('payments').select('*').eq('id', paymentId).maybeSingle()
-  if (!p || p.method !== 'card' || !p.stripe_payment_intent_id) return { ok: false, error: 'Card payment not found.' }
+  if (!p || !isStripeMethod(p.method) || !p.stripe_payment_intent_id) return { ok: false, error: 'Card payment not found.' }
   const { data: job } = await s.admin.from('jobs').select('trade_user_id').eq('id', p.job_id).maybeSingle()
   if (job?.trade_user_id !== s.userId) return { ok: false, error: 'Card payment not found.' }
   const { data: acc } = await s.admin.from('trade_card_accounts').select('stripe_account_id').eq('trade_id', s.userId).maybeSingle()
