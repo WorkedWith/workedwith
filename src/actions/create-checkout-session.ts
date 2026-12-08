@@ -12,7 +12,7 @@ export type CheckoutResult = { url: string } | { error: string }
  * Card for the one plan (PRD 3). If the trade is still inside their 30 day trial, Stripe's trial runs
  * to the same end date so nothing is charged until the WorkedWith trial is over.
  */
-export async function createCheckoutSession(): Promise<CheckoutResult> {
+export async function createCheckoutSession(opts: { startNow?: boolean } = {}): Promise<CheckoutResult> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'You must be signed in.' }
@@ -37,11 +37,23 @@ export async function createCheckoutSession(): Promise<CheckoutResult> {
     .maybeSingle()
 
   if (!tradeProfile) return { error: 'Trade profile not found.' }
+  const stripe = getStripeClient()
+
+  // Start the paid plan today (to boost districts during the trial): end any Stripe trial now
+  if (opts.startNow && tradeProfile.stripe_subscription_id) {
+    try {
+      const sub = await stripe.subscriptions.retrieve(tradeProfile.stripe_subscription_id as string)
+      if (sub.status === 'trialing') await stripe.subscriptions.update(sub.id, { trial_end: 'now', proration_behavior: 'none' })
+      await admin.from('trade_profiles').update({ trial_ends_at: new Date().toISOString() }).eq('user_id', user.id)
+      return { url: `${APP_URL}/profile/areas?plan=started` }
+    } catch (err) {
+      console.error('Start plan now failed:', err)
+      return { error: 'We could not start your plan just now. Please try again.' }
+    }
+  }
   if (tradeProfile.subscription_status === 'active' && tradeProfile.stripe_subscription_id) {
     return { error: 'You already have the plan.' }
   }
-
-  const stripe = getStripeClient()
 
   try {
     let customerId = tradeProfile.stripe_customer_id as string | null
@@ -63,7 +75,7 @@ export async function createCheckoutSession(): Promise<CheckoutResult> {
     // Stripe needs a trial end at least 48 hours away
     const trialEnds = tradeProfile.trial_ends_at ? new Date(tradeProfile.trial_ends_at as string) : null
     const trialEndUnix =
-      trialEnds && trialEnds.getTime() > Date.now() + 48 * 3_600_000 ? Math.floor(trialEnds.getTime() / 1000) : undefined
+      !opts.startNow && trialEnds && trialEnds.getTime() > Date.now() + 48 * 3_600_000 ? Math.floor(trialEnds.getTime() / 1000) : undefined
 
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
@@ -74,8 +86,8 @@ export async function createCheckoutSession(): Promise<CheckoutResult> {
         metadata: { user_id: user.id },
         ...(trialEndUnix ? { trial_end: trialEndUnix } : {}),
       },
-      success_url: `${APP_URL}/subscription/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${APP_URL}/subscription`,
+      success_url: `${APP_URL}/subscription/success?session_id={CHECKOUT_SESSION_ID}${opts.startNow ? '&next=areas' : ''}`,
+      cancel_url: opts.startNow ? `${APP_URL}/profile/areas` : `${APP_URL}/subscription`,
       allow_promotion_codes: true,
     })
 

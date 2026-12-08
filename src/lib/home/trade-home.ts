@@ -21,11 +21,15 @@ export async function loadTradeHome(admin: AdminClient, userId: string): Promise
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
   const { data: pays } = jobIds.length ? await admin.from('payments').select('amount_pence, refunded_pence, status').in('job_id', jobIds).gte('paid_at', monthStart) : { data: [] }
 
+  // Quotes the client hasn't answered yet count as awaiting their approval too
+  const { data: openQuotes } = await admin.from('quotes').select('total_pence').eq('trade_user_id', userId).in('status', ['sent', 'viewed', 'changes_requested'])
+  const quotesAwaiting = (openQuotes ?? []).reduce((t, q) => t + ((q.total_pence as number) ?? 0), 0)
+
   const due = stages.filter(s => DUE.includes(s.status))
   const figures: HomeFigures = {
     owed: due.reduce((t, s) => t + s.amount_pence - s.amount_paid_pence, 0),
     overdue: due.filter(s => s.due_at && new Date(s.due_at) < now).reduce((t, s) => t + s.amount_pence - s.amount_paid_pence, 0),
-    awaitingApproval: stages.filter(s => s.status === 'awaiting_approval').reduce((t, s) => t + s.amount_pence, 0),
+    awaitingApproval: quotesAwaiting + stages.filter(s => s.status === 'awaiting_approval').reduce((t, s) => t + s.amount_pence, 0),
     paidThisMonth: (pays ?? []).filter(p => p.status !== 'failed').reduce((t, p) => t + (p.amount_pence as number) - ((p.refunded_pence as number) ?? 0), 0),
   }
 

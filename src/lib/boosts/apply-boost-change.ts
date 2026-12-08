@@ -84,7 +84,7 @@ export async function applyBoostChange(
 
   if (!profile) return { status: 'error', error: 'Trade profile not found.' }
   if (!isOnPaidPlan({ subscription_status: profile.subscription_status as string, trial_ends_at: profile.trial_ends_at as string | null })) {
-    return { status: 'error', error: 'Boosted Districts are available once you are on the paid plan, after your free trial.' }
+    return { status: 'error', error: 'Start your plan to boost districts. You can do this from Areas you cover.' }
   }
   const previous = (profile.boosted_districts as string[] | null) ?? []
   const added = next.filter(d => !previous.includes(d))

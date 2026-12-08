@@ -23,6 +23,10 @@ export function depositPosition(job: Pick<Job, 'materials_ordered_at' | 'started
     if (from === 'materials_ordered' && job.made_to_measure_confirmed) {
       return { outcome: 'retained', explanation: 'Cancelled within the 14 day cancellation period, but the trade confirmed the materials ordered were made to measure or made to order, so the deposit is kept.' }
     }
+    if (from === 'work_started') {
+      // Work can only start inside the 14 days at the client's request, and they then pay for work done
+      return { outcome: 'retained', explanation: `Work started on ${new Date(reachedAt).toLocaleDateString('en-GB')} at the client's request, inside their 14 day cancellation period. They pay for the work done, so the deposit is kept up to the value of that work.` }
+    }
     return { outcome: 'refund_due', explanation: 'Cancelled within the 14 day cancellation period, so the deposit is refundable.' }
   }
   const when = from === 'payment' ? 'from payment (company client)' : from === 'materials_ordered' ? `when materials were ordered on ${new Date(reachedAt).toLocaleDateString('en-GB')}` : `when work started on ${new Date(reachedAt).toLocaleDateString('en-GB')}`

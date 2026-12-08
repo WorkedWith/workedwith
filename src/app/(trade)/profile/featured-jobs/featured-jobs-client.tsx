@@ -7,6 +7,7 @@ import { deleteFeaturedImage } from '@/actions/featured-jobs/delete-featured-ima
 import { deleteFeaturedJob } from '@/actions/featured-jobs/delete-featured-job'
 import type { FeaturedJobOwner, CompletedJobOption } from './page'
 import { workTitle } from '@/lib/trade-types'
+import { shrinkPhoto } from '@/lib/images/shrink'
 
 type PendingFile = {
   file: File
@@ -137,7 +138,7 @@ export function FeaturedJobsClient({
       for (let i = 0; i < pendingFiles.length; i++) {
         const fd = new FormData()
         fd.append('featuredJobId', featuredJobId)
-        fd.append('file', pendingFiles[i].file)
+        fd.append('file', await shrinkPhoto(pendingFiles[i].file))
         fd.append('caption', pendingFiles[i].caption)
         const uploadResult = await uploadFeaturedImage(fd)
         if (!uploadResult.success) {

@@ -36,8 +36,20 @@ input[type='date'] {
   max-width: 100%;
   width: 100%;
 }
+input[type='date'] {
+  /* Safari draws the value with its own top and bottom gaps; fix the height and centre the text */
+  height: 48px;
+  line-height: 46px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
 input[type='date']::-webkit-date-and-time-value {
   text-align: left;
+  margin: 0;
+  line-height: 46px;
+}
+input[type='date']::-webkit-datetime-edit {
+  padding: 0;
 }
 
 /* When a field is tapped, scroll it to sit below the sticky header with the question above still in view. */

@@ -88,6 +88,11 @@ export async function handleStripeWebhook(body: string, sig: string): Promise<vo
           stripe_subscription_id: subscriptionId,
         })
         .eq('user_id', userId)
+      // Paid straight away (started early to boost): the free trial ends now
+      if (subscription.status === 'active') {
+        const now = new Date().toISOString()
+        await admin.from('trade_profiles').update({ trial_ends_at: now }).eq('user_id', userId).gt('trial_ends_at', now)
+      }
       await refreshPlanState(admin, userId)
 
       if (status === 'active') await supersedeGrantIfCovered(admin, userId)

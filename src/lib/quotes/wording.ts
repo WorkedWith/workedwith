@@ -50,15 +50,20 @@ export function depositWording(d: {
   const label = d.for ? FOR_LABEL[d.for] : 'Deposit'
   const base = `${label}: ${formatPence(d.amountPence)}.`
   if (d.refundable || !d.nonRefundableFrom) return `${base} Refundable.`
-  const person = d.clientKind === 'person'
-    ? ' If you cancel within your 14 day cancellation period it is refunded, unless made to measure materials have been ordered.'
-    : ''
+  const person = d.clientKind !== 'person' ? ''
+    : d.nonRefundableFrom === 'work_started'
+      ? ' If you cancel before work starts and within your 14 day cancellation period, it is refunded in full.'
+      : ' If you cancel within your 14 day cancellation period it is refunded, unless made to measure materials have been ordered.'
   return `${base} Non refundable ${FROM_LABEL[d.nonRefundableFrom]}.${person}`
 }
 
 /** Note shown to the trade when picking non refundable for a person client (PRD 6). */
-export const PERSON_NON_REFUNDABLE_NOTE =
-  'For a person client, the deposit is still refundable if they cancel within their 14 day cancellation period, unless the materials are made to measure or made to order and already ordered. A non refundable deposit only holds up where it reflects real costs you have taken on.'
+export function personNonRefundableNote(from: NonRefundableFrom | null): string {
+  if (from === 'work_started') {
+    return 'A person client can cancel and get the deposit back until work starts, if they are still within their 14 day cancellation period. Work can only start inside those 14 days if they ask for it, and once it has, they pay for the work done. Keep the deposit in line with the work it covers.'
+  }
+  return 'For a person client, the deposit is still refundable if they cancel within their 14 day cancellation period, unless the materials are made to measure or made to order and already ordered. A non refundable deposit only holds up where it reflects real costs you have taken on.'
+}
 
 export function plannedStartWording(type: PlannedStartType, date: string | null): string {
   if (type === 'asap') return 'Planned start: as soon as possible'

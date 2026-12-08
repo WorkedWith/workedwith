@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from 'react'
 import { uploadSitePhoto } from '@/actions/quotes'
+import { shrinkPhoto } from '@/lib/images/shrink'
 
 /** Add photos from the camera or the phone's gallery. Shared by quotes, stages and variations. */
 export function PhotoPicker({ paths, previews, onChange, folder, max = 10, label = 'Add photos' }: {
@@ -25,7 +26,7 @@ export function PhotoPicker({ paths, previews, onChange, folder, max = 10, label
       const nextPreviews = { ...local }
       for (const f of Array.from(files).slice(0, max - paths.length)) {
         const fd = new FormData()
-        fd.set('file', f)
+        fd.set('file', await shrinkPhoto(f))
         fd.set('folder', folder)
         const r = await uploadSitePhoto(fd)
         if (r.ok && r.data) {

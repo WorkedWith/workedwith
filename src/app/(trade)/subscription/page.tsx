@@ -96,7 +96,7 @@ export default async function SubscriptionPage() {
             of Find for that district, always labelled Boosted. Reviews and scores are never affected.
           </p>
           <p className="mt-3 text-sm font-medium text-brand-navy">
-            {plan.onPaidPlan ? `You boost ${boosts} ${boosts === 1 ? 'district' : 'districts'}.` : 'Available once your trial has ended and your plan is active.'}
+            {plan.onPaidPlan ? `You boost ${boosts} ${boosts === 1 ? 'district' : 'districts'}.` : 'Start your plan from Areas you cover to boost districts now, £10 a month each.'}
           </p>
           <a href="/profile/areas" className="mt-3 inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-navy underline">
             Manage districts
