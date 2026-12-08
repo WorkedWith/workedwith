@@ -16,11 +16,11 @@ export async function TradeHome({ userId, firstName, tradeProfileId }: { userId:
   ])
   const steps = SETUP_STEPS.map(st => ({ done: checklist[st.key], label: st.label, note: st.note, href: st.href }))
   const setupDone = steps.every(s => s.done)
-  const stat = (label: string, pence: number, tone?: string) => (
-    <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-      <p className="text-xs text-gray-500">{label}</p>
+  const stat = (label: string, pence: number, view: string, tone?: string) => (
+    <a href={`/money?view=${view}`} className="block rounded-2xl border border-gray-200 bg-white p-4 shadow-sm active:bg-gray-50">
+      <p className="flex items-center justify-between text-xs text-gray-500">{label}<span aria-hidden="true" className="text-gray-300">›</span></p>
       <p className={`mt-1 text-xl font-bold tabular-nums sm:text-2xl ${tone ?? 'text-brand-navy'}`}>{formatPence(pence)}</p>
-    </div>
+    </a>
   )
   return (
     <main className="mx-auto max-w-5xl space-y-5 px-4 pb-28 pt-6 sm:px-6">
@@ -33,10 +33,10 @@ export async function TradeHome({ userId, firstName, tradeProfileId }: { userId:
       {!plan.hasPlan && <Notice tone="red">Your {plan.status === 'cancelled' ? 'plan' : 'trial'} has ended. You can’t send new quotes, your listing is hidden and chasing has stopped. <a href="/subscription" className="font-semibold underline">Restart your plan</a>.</Notice>}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {stat('Owed to you', figures.owed)}
-        {stat('Overdue', figures.overdue, figures.overdue ? 'text-red-700' : undefined)}
-        {stat('Awaiting client approval', figures.awaitingApproval)}
-        {stat('Paid this month', figures.paidThisMonth, 'text-green-700')}
+        {stat('Owed to you', figures.owed, 'owed')}
+        {stat('Overdue', figures.overdue, 'overdue', figures.overdue ? 'text-red-700' : undefined)}
+        {stat('Awaiting client approval', figures.awaitingApproval, 'awaiting')}
+        {stat('Paid this month', figures.paidThisMonth, 'paid', 'text-green-700')}
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">

@@ -58,7 +58,7 @@ export default async function EditProfilePage() {
       <AppHeader />
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
         <SetupStrip userId={user.id} />
-        <BackLink href="/profile" label="Back to my profile" />
+        <BackLink href="/profile/settings" label="Back to edit profile" />
         <h1 className="mb-2 text-2xl font-bold text-brand-navy">Edit your profile</h1>
         <p className="mb-6 text-sm text-gray-500">
           Also edit <a href="/profile/areas" className="font-semibold text-brand-navy underline">where you work</a> or add{' '}

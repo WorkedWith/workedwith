@@ -61,7 +61,7 @@ export async function TradeStagesPanel({ admin, bundle, userId }: { admin: Admin
                         {isPaidElsewhere(p.method) && (p.client_confirmed_at ? ', confirmed by the client' : p.client_disputed_at ? ', the client says they did not pay this way' : ', waiting for the client to confirm')}
                         {p.refunded_pence > 0 && `, ${formatPence(p.refunded_pence)} refunded${p.refund_client_confirmed_at ? ' (client confirmed)' : ''}`}
                       </span>
-                      {p.status !== 'failed' && p.refunded_pence < p.amount_pence && (p.method === 'card'
+                      {p.status !== 'failed' && p.refunded_pence < p.amount_pence && (p.method === 'card' || p.method === 'pay_by_bank'
                         ? <CardRefundButton paymentId={p.id} max={penceToInput(p.amount_pence - p.refunded_pence)} />
                         : <RefundButton paymentId={p.id} max={penceToInput(p.amount_pence - p.refunded_pence)} />)}
                     </li>

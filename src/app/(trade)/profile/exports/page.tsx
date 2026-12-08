@@ -22,7 +22,7 @@ export default async function ExportsPage({ searchParams }: { searchParams: { fr
   const to = searchParams.to ?? now.toISOString().slice(0, 10)
   return (
     <PageShell>
-      <PageTitle title="Exports" sub="For your accountant, or any accounting software we don’t sync with." back={{ href: '/profile', label: 'Profile' }} />
+      <PageTitle title="Exports" sub="For your accountant, or any accounting software we don’t sync with." back={{ href: '/profile/settings', label: 'Edit profile' }} />
       <Card>
         <form method="GET" className="grid gap-3 sm:grid-cols-3 sm:items-end">
           <label className="text-sm font-medium text-gray-800">From<input type="date" name="from" defaultValue={from} className="mt-1 block min-h-[48px] w-full rounded-xl border border-gray-300 px-3" /></label>

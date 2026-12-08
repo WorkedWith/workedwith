@@ -20,14 +20,15 @@ export async function handleConnectEvent(admin: AdminClient, event: Stripe.Event
       await admin.from('trade_card_accounts').update({ charges_enabled: !!a.charges_enabled, payouts_enabled: !!a.payouts_enabled, updated_at: new Date().toISOString() }).eq('stripe_account_id', a.id)
       break
     }
-    case 'checkout.session.completed': {
+    case 'checkout.session.completed':
+    case 'checkout.session.async_payment_succeeded': {
       const s = event.data.object as Stripe.Checkout.Session
       const stageId = s.metadata?.stage_id
       const pi = typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent?.id
       if (!stageId || !pi || s.payment_status !== 'paid' || !s.amount_total) break
       const { data: dup } = await admin.from('payments').select('id').eq('stripe_payment_intent_id', pi).maybeSingle()
       if (dup) break
-      await recordPayment(admin, { stageId, amountPence: s.amount_total, method: 'card', stripePaymentIntentId: pi, stripeFeePence: await stripeFeeFor(account, pi) })
+      await recordPayment(admin, { stageId, amountPence: s.amount_total, method: s.metadata?.method === 'pay_by_bank' ? 'pay_by_bank' : 'card', stripePaymentIntentId: pi, stripeFeePence: await stripeFeeFor(account, pi) })
       break
     }
     case 'charge.dispute.created': {

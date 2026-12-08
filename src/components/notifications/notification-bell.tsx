@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, useTransition } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { getNotifications } from '@/actions/get-notifications'
 import { markAllRead } from '@/actions/mark-notifications-read'
 import { NotificationItem } from './notification-item'
@@ -10,7 +10,6 @@ export function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false)
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
-  const [isPending, startTransition] = useTransition()
   const containerRef = useRef<HTMLDivElement>(null)
 
   async function fetchNotifications() {
@@ -30,18 +29,26 @@ export function NotificationBell() {
   useEffect(() => {
     function handleOutsideClick(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsOpen(false)
+        setIsOpen(open => {
+          if (open) setNotifications(list => list.map(n => ({ ...n, is_read: true })))
+          return false
+        })
       }
     }
     document.addEventListener('mousedown', handleOutsideClick)
     return () => document.removeEventListener('mousedown', handleOutsideClick)
   }, [])
 
-  function handleMarkAllRead() {
-    startTransition(async () => {
-      await markAllRead()
-      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })))
-      setUnreadCount(0)
+  // Opening the bell counts as seeing them: clear the count now, keep the new ones highlighted until it closes
+  function toggle() {
+    setIsOpen(prev => {
+      const opening = !prev
+      if (opening && unreadCount > 0) {
+        setUnreadCount(0)
+        void markAllRead()
+      }
+      if (!opening) setNotifications(list => list.map(n => ({ ...n, is_read: true })))
+      return opening
     })
   }
 
@@ -51,7 +58,7 @@ export function NotificationBell() {
     <div ref={containerRef} className="relative">
       {/* Bell button */}
       <button
-        onClick={() => setIsOpen(prev => !prev)}
+        onClick={toggle}
         aria-label={unreadCount > 0 ? `${unreadCount} unread notifications` : 'Notifications'}
         className="relative p-2 text-white/80 hover:text-white transition-colors rounded-lg"
       >
@@ -74,15 +81,6 @@ export function NotificationBell() {
           <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
             <span className="text-sm font-semibold text-brand-navy">Notifications</span>
             <div className="flex items-center gap-4">
-              {unreadCount > 0 && (
-                <button
-                  onClick={handleMarkAllRead}
-                  disabled={isPending}
-                  className="text-xs text-gray-500 hover:text-brand-navy transition-colors disabled:opacity-40"
-                >
-                  Mark all read
-                </button>
-              )}
               <a
                 href="/notifications"
                 onClick={() => setIsOpen(false)}

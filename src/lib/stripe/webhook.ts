@@ -49,14 +49,17 @@ function periodDates(subscription: Stripe.Subscription): { start: string | null;
 
 export async function handleStripeWebhook(body: string, sig: string): Promise<void> {
   const stripe = getStripeClient()
-  const secret = process.env.STRIPE_WEBHOOK_SECRET!
+  // Two endpoints point here: WorkedWith's own account, and connected (trade) accounts, each with its own secret
+  const secrets = [process.env.STRIPE_WEBHOOK_SECRET, process.env.STRIPE_CONNECT_WEBHOOK_SECRET].filter((x): x is string => !!x)
 
-  let event: Stripe.Event
-  try {
-    event = stripe.webhooks.constructEvent(body, sig, secret)
-  } catch {
-    throw new Error('Invalid Stripe webhook signature')
+  let event: Stripe.Event | null = null
+  for (const secret of secrets) {
+    try {
+      event = stripe.webhooks.constructEvent(body, sig, secret)
+      break
+    } catch { /* try the next secret */ }
   }
+  if (!event) throw new Error('Invalid Stripe webhook signature')
 
   const admin = createAdminClient()
 

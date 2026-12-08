@@ -44,7 +44,7 @@ export default async function GettingPaidPage({ searchParams }: { searchParams: 
   return (
     <PageShell>
       <SetupStrip userId={user.id} />
-      <PageTitle title="Getting paid" sub="Where clients pay you, and how invoices mark themselves paid." back={{ href: '/profile', label: 'Profile' }} />
+      <PageTitle title="Getting paid" sub="Where clients pay you, and how invoices mark themselves paid." back={{ href: '/profile/settings', label: 'Edit profile' }} />
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
 
       <Card>

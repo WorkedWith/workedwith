@@ -16,7 +16,7 @@ export default async function SavedItemsPage() {
     .order('starred', { ascending: false }).order('use_count', { ascending: false }).order('description')
   return (
     <PageShell>
-      <PageTitle title="Saved items" sub="Suggested as you type on a quote." back={{ href: '/profile', label: 'Profile' }} />
+      <PageTitle title="Saved items" sub="Suggested as you type on a quote." back={{ href: '/profile/settings', label: 'Edit profile' }} />
       <SavedItemsClient items={(data ?? []).map(i => ({ id: i.id as string, description: i.description as string, pricePence: i.price_pence as number, kind: (i.kind as LineKind | null) ?? 'other', starred: !!i.starred, useCount: (i.use_count as number | null) ?? 0 }))} />
     </PageShell>
   )

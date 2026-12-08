@@ -21,7 +21,7 @@ export default async function BusinessDetailsPage() {
   return (
     <PageShell>
       <SetupStrip userId={user.id} />
-      <PageTitle title="Business details" sub="Shown on your quotes, invoices and public profile." back={{ href: '/profile', label: 'Profile' }} />
+      <PageTitle title="Business details" sub="Shown on your quotes, invoices and public profile." back={{ href: '/profile/settings', label: 'Edit profile' }} />
       <BusinessForm
         prefixLocked={(p.next_invoice_number ?? 1) > 1 && !!p.invoice_prefix}
         initial={{

@@ -50,7 +50,7 @@ export default async function OperatingAreasPage({ searchParams }: { searchParam
   return (
     <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
       <div className="mb-6">
-        <BackLink href="/profile" label="Back to profile" />
+        <BackLink href="/profile/settings" label="Back to edit profile" />
         <h1 className="mt-1 text-2xl font-bold text-brand-navy">Operating Areas</h1>
         <p className="mt-2 text-sm text-gray-600">
           Add the postcode districts where you work, up to 20. Clients searching in these areas

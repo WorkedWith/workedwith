@@ -280,7 +280,7 @@ export interface Invoice {
   created_at: string
 }
 
-export type PaymentMethod = 'bank_transfer_matched' | 'bank_transfer_marked_by_trade' | 'paid_elsewhere_cash' | 'paid_elsewhere_cheque' | 'paid_elsewhere_other_account' | 'card' | 'wallet'
+export type PaymentMethod = 'bank_transfer_matched' | 'bank_transfer_marked_by_trade' | 'paid_elsewhere_cash' | 'paid_elsewhere_cheque' | 'paid_elsewhere_other_account' | 'card' | 'wallet' | 'pay_by_bank'
 
 export interface Payment {
   id: string

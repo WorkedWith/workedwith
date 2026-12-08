@@ -3,11 +3,12 @@ import { formatSortCode } from '@/lib/getting-paid/bank-format'
 import { paidLine, type InvoiceDoc } from '@/lib/invoices/document'
 import { CopyRow } from '@/components/copy-button'
 import { Pill } from '@/components/ui'
+import type { ReactNode } from 'react'
 
 const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 
 /** The invoice on screen, phone first. Same content as the PDF. */
-export function InvoiceView({ d, showPay }: { d: InvoiceDoc; showPay: boolean }) {
+export function InvoiceView({ d, showPay, payOnline }: { d: InvoiceDoc; showPay: boolean; payOnline?: ReactNode }) {
   const inv = d.invoice
   const credited = d.credits.reduce((s, c) => s + c.amount_pence, 0)
   const balance = Math.max(0, inv.total_pence - inv.amount_paid_pence - credited)
@@ -22,9 +23,13 @@ export function InvoiceView({ d, showPay }: { d: InvoiceDoc; showPay: boolean })
 
       {d.requestedByTrade && <p className="rounded-xl bg-amber-50 p-3 text-sm font-medium text-amber-900">Payment requested by the trade. Not approved by the client.</p>}
 
+      {showPay && balance > 0 && payOnline && (
+        <section className="rounded-2xl border-2 border-brand-amber bg-white p-5">{payOnline}</section>
+      )}
+
       {showPay && balance > 0 && d.payee && (
-        <section className="rounded-2xl border-2 border-brand-amber bg-white px-5 py-3">
-          <p className="pt-2 text-sm font-semibold text-brand-navy">Pay by bank transfer</p>
+        <section className={`rounded-2xl bg-white px-5 py-3 ${payOnline ? 'border border-gray-200' : 'border-2 border-brand-amber'}`}>
+          <p className="pt-2 text-sm font-semibold text-brand-navy">{payOnline ? 'Or pay by bank transfer yourself' : 'Pay by bank transfer'}</p>
           <div className="divide-y divide-gray-100">
             <CopyRow label="Account name" value={d.payee.accountName} />
             <CopyRow label="Sort code" value={d.payee.sortCode} display={formatSortCode(d.payee.sortCode)} />

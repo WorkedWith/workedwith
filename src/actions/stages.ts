@@ -181,7 +181,7 @@ export async function markRefunded(paymentId: string, amount: string): Promise<R
   if (!p) return { ok: false, error: 'Payment not found.' }
   const { data: job } = await s.admin.from('jobs').select('id, trade_user_id, client_user_id').eq('id', p.job_id).maybeSingle()
   if (!job || job.trade_user_id !== s.userId) return { ok: false, error: 'Payment not found.' }
-  if (p.method === 'card') return { ok: false, error: 'Card payments are refunded through Stripe from the job page.' }
+  if (p.method === 'card' || p.method === 'pay_by_bank') return { ok: false, error: 'Card and pay by bank payments are refunded through Stripe from the job page.' }
   const pence = parsePounds(amount)
   if (!pence || pence > p.amount_pence - p.refunded_pence) return { ok: false, error: 'Enter an amount up to what was paid.' }
   await s.admin.from('payments').update({ refunded_pence: p.refunded_pence + pence, refund_marked_at: new Date().toISOString(), status: p.refunded_pence + pence >= p.amount_pence ? 'refunded' : 'paid' }).eq('id', paymentId)
