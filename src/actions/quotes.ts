@@ -108,6 +108,7 @@ export async function sendQuote(input: QuoteDraftInput): Promise<R<{ quoteId: st
   }
 
   revalidatePath('/jobs')
+  revalidatePath('/dashboard')
   return { ok: true, data: { quoteId: saved.quoteId, jobId: saved.jobId } }
 }
 

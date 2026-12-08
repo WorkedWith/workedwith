@@ -2,7 +2,7 @@
 
 import { depositPence, quoteTotals } from '@/lib/quotes/calc'
 import { formatPence } from '@/lib/money'
-import { depositWording, PERSON_NON_REFUNDABLE_NOTE } from '@/lib/quotes/wording'
+import { depositWording, personNonRefundableNote } from '@/lib/quotes/wording'
 import { Card, Label, Notice, Select } from '@/components/ui'
 import { MoneyInput } from './money-input'
 import { PercentInput } from './percent-input'
@@ -70,7 +70,7 @@ export function DepositSection({ q, set, vatRegistered }: SectionProps & { vatRe
               </Select>
             </div>
           )}
-          {!d.refundable && q.client.kind === 'person' && <Notice tone="blue">{PERSON_NON_REFUNDABLE_NOTE}</Notice>}
+          {!d.refundable && q.client.kind === 'person' && <Notice tone="blue">{personNonRefundableNote(d.nonRefundableFrom ?? 'materials_ordered')}</Notice>}
           <p className="rounded-xl bg-gray-50 p-3 text-sm text-gray-700">
             The client sees: {depositWording({ amountPence: amount, for: d.for, refundable: d.refundable, nonRefundableFrom: d.nonRefundableFrom, clientKind: q.client.kind })}
           </p>

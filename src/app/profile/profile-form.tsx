@@ -6,6 +6,7 @@ import { updateProfile } from '@/actions/update-profile'
 import { uploadProfilePhoto } from '@/actions/upload-profile-photo'
 import { TRADE_TYPES, SPECIALISMS, parentTrade } from '@/lib/trade-types'
 import type { User, TradeProfile, ClientProfile } from '@/types/database'
+import { shrinkPhoto } from '@/lib/images/shrink'
 
 type Props = {
   user: Pick<User, 'full_name' | 'email' | 'phone' | 'phone_verified' | 'user_type' | 'profile_photo_url'>
@@ -31,9 +32,9 @@ export function ProfileForm({ user, tradeProfile, clientProfile }: Props) {
     const file = e.target.files?.[0]
     if (!file) return
     setPhotoError(null)
-    const fd = new FormData()
-    fd.append('photo', file)
     startPhotoTransition(async () => {
+      const fd = new FormData()
+      fd.append('photo', await shrinkPhoto(file, 800))
       const result = await uploadProfilePhoto(fd)
       if (result.success) {
         setPhotoUrl(result.url)

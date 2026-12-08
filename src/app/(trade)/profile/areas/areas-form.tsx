@@ -6,15 +6,17 @@ import { updateOperatingAreas } from '@/actions/update-operating-areas'
 import type { DistrictEntry } from '@/actions/resolve-district'
 import type { BoostSummary } from '@/lib/boost-types'
 import { BoostPanel } from './boost-panel'
+import { StartPlanToBoostButton } from '../../subscription/subscription-buttons'
 
 type Props = {
   initialAreas: DistrictEntry[]
   canBoost: boolean
+  onTrial: boolean
   initialBoost: BoostSummary
   enabledDistricts: string[]
 }
 
-export function AreasForm({ initialAreas, canBoost, initialBoost, enabledDistricts }: Props) {
+export function AreasForm({ initialAreas, canBoost, onTrial, initialBoost, enabledDistricts }: Props) {
   const [areas, setAreas] = useState<DistrictEntry[]>(initialAreas)
   const [savedAreaCodes, setSavedAreaCodes] = useState<string[]>(initialAreas.map(a => a.code))
   const [boost, setBoost] = useState<BoostSummary>(initialBoost)
@@ -74,8 +76,14 @@ export function AreasForm({ initialAreas, canBoost, initialBoost, enabledDistric
         <div className="rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-600 shadow-sm">
           <h2 className="text-base font-semibold text-brand-navy">Boosted Districts</h2>
           <p className="mt-1">
-            An optional extra at £10 a month per district, available once you are on the paid plan after your free trial.
+            Show at the top of search results in any of your districts, for £10 a month per district.
           </p>
+          <p className="mt-2">
+            {onTrial
+              ? 'You can boost now. It starts your plan today at £19.99 a month, which ends your free trial, and you then choose the districts to boost.'
+              : 'Boosting needs the plan at £19.99 a month. Start it and you can then choose the districts to boost.'}
+          </p>
+          <div className="mt-4"><StartPlanToBoostButton /></div>
         </div>
       )}
     </div>

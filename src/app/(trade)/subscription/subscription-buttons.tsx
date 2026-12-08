@@ -49,3 +49,20 @@ export function ManageButton() {
     </div>
   )
 }
+
+/** On a free trial: start the paid plan today so districts can be boosted straight away. */
+export function StartPlanToBoostButton() {
+  const { isPending, error, run } = useRedirectAction(() => createCheckoutSession({ startNow: true }))
+  return (
+    <div>
+      <button
+        onClick={run}
+        disabled={isPending}
+        className="min-h-[48px] w-full rounded-xl bg-brand-amber px-4 text-base font-semibold text-brand-navy hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        {isPending ? 'Opening Stripe…' : 'Start my plan and boost'}
+      </button>
+      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+    </div>
+  )
+}

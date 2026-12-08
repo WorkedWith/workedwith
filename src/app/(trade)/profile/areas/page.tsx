@@ -10,7 +10,7 @@ import { BackLink } from '@/components/back-link'
 
 export const metadata: Metadata = { title: 'Operating Areas | WorkedWith' }
 
-export default async function OperatingAreasPage() {
+export default async function OperatingAreasPage({ searchParams }: { searchParams: { plan?: string } }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/sign-in')
@@ -24,8 +24,10 @@ export default async function OperatingAreasPage() {
 
   if (!profile) redirect('/onboarding/trade')
 
-  // Boosts are for the paid plan only, never during the trial (decision 17)
-  const canBoost = (await getPlanState(user.id, admin)).onPaidPlan
+  // Boosts are for the paid plan; a trade on trial can start the plan early to boost (Dec 2026)
+  const plan = await getPlanState(user.id, admin)
+  const canBoost = plan.onPaidPlan
+  const onTrial = (plan.trialDaysLeft ?? 0) > 0
   const { data: enabledRows } = await admin.from('boost_district_settings').select('district').eq('boosts_enabled', true)
   const enabledDistricts = (enabledRows ?? []).map(r => r.district as string)
 
@@ -57,9 +59,13 @@ export default async function OperatingAreasPage() {
       </div>
 
       <div className="space-y-6">
+        {searchParams.plan === 'started' && !canBoost && (
+          <p className="rounded-xl bg-blue-50 p-4 text-sm text-blue-900">Your plan is starting. Refresh this page in a few seconds to choose districts to boost.</p>
+        )}
         <AreasForm
           initialAreas={initialAreas}
           canBoost={canBoost}
+          onTrial={onTrial}
           initialBoost={initialBoost}
           enabledDistricts={enabledDistricts}
         />

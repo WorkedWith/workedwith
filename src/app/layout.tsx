@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
 import { PwaSetup } from '@/components/pwa-setup'
+import { ActivityBar } from '@/components/activity-bar'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -35,6 +36,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={inter.variable}>
       <body className="antialiased font-sans">
+        <ActivityBar />
         {children}
         <PwaSetup />
       </body>

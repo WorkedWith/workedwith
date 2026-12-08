@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { uploadGalleryImage } from '@/actions/gallery/upload-gallery-image'
 import { deleteGalleryImage } from '@/actions/gallery/delete-gallery-image'
 import type { GalleryImageOwner } from './page'
+import { shrinkPhoto } from '@/lib/images/shrink'
 
 type Props = {
   images: GalleryImageOwner[]
@@ -60,13 +61,14 @@ export function GalleryClient({ images, limit, isPro, supabaseUrl }: Props) {
     setError(null)
     startTransition(async () => {
       const failures: string[] = []
-      for (const p of pending) {
+      // Shrunk on the phone first, then sent together rather than one after another
+      await Promise.all(pending.map(async p => {
         const fd = new FormData()
-        fd.append('file', p.file)
+        fd.append('file', await shrinkPhoto(p.file))
         fd.append('caption', p.caption)
         const res = await uploadGalleryImage(fd)
         if (!res.success) failures.push(res.error)
-      }
+      }))
       pending.forEach(p => URL.revokeObjectURL(p.preview))
       setPending([])
       if (failures.length > 0) setError(failures[0])
