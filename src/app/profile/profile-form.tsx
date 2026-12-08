@@ -177,7 +177,7 @@ export function ProfileForm({ user, tradeProfile, clientProfile }: Props) {
           value={postcode}
           onChange={e => setPostcode(e.target.value.toUpperCase())}
           placeholder="SW1A 1AA"
-          autoComplete="postal-code"
+          autoComplete="postal-code" autoCapitalize="characters"
           className="w-full min-h-[44px] rounded-xl border border-gray-300 px-4 py-2.5 text-sm text-gray-900 uppercase focus:border-brand-amber focus:outline-none focus:ring-1 focus:ring-brand-amber"
         />
       </div>

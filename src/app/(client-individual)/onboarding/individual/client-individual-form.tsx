@@ -92,7 +92,7 @@ export function ClientIndividualForm({ initialFullName }: { initialFullName: str
           <input
             id="postcode"
             type="text"
-            autoComplete="postal-code"
+            autoComplete="postal-code" autoCapitalize="characters"
             value={postcode}
             onChange={(e) => {
               setPostcode(e.target.value)
