@@ -1,6 +1,7 @@
 'use client'
 
 export default function GlobalError({
+  error,
   reset,
 }: {
   error: Error & { digest?: string }
@@ -19,6 +20,9 @@ export default function GlobalError({
         </a>{' '}
         if the problem continues.
       </p>
+      {(error.digest || error.message) && (
+        <p className="mt-4 max-w-sm break-words text-xs text-white/40">Reference: {(error.digest ?? error.message).slice(0, 120)}</p>
+      )}
       <div className="mt-8 flex gap-4">
         <button
           onClick={reset}

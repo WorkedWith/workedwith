@@ -57,7 +57,8 @@ export function OperatingAreasPicker({ value, onChange, maxAreas = 20 }: Props) 
         <input
           type="text"
           value={query}
-          onChange={e => { setQuery(e.target.value); setError(null) }}
+          onChange={e => { const v = e.target.value; setQuery(/^[a-z]{1,2}\d/i.test(v) ? v.toUpperCase() : v); setError(null) }}
+          autoCapitalize="characters"
           onKeyDown={handleKeyDown}
           placeholder="Postcode, district (e.g. M20), or place name"
           className="flex-1 rounded-lg border border-gray-300 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-amber focus:border-transparent disabled:bg-gray-50"

@@ -27,7 +27,13 @@ export function BankDetailsForm({ initial }: Props) {
     e.preventDefault()
     setError(null)
     start(async () => {
-      const r = await saveBankDetails({ accountName, sortCode, accountNumber })
+      let r: Awaited<ReturnType<typeof saveBankDetails>>
+      try {
+        r = await saveBankDetails({ accountName, sortCode, accountNumber })
+      } catch (err) {
+        const ref = err instanceof Error ? (err as Error & { digest?: string }).digest ?? err.message : String(err)
+        return setError(`We could not save your bank details. Please try again. (Reference: ${ref.slice(0, 80)})`)
+      }
       if (!r.ok) return setError(r.error)
       setCop({ result: r.data?.cop ?? 'unavailable', name: r.data?.copName ?? null })
       setEditing(false)
@@ -38,7 +44,7 @@ export function BankDetailsForm({ initial }: Props) {
   if (!editing && initial) {
     return (
       <div className="space-y-3">
-        {cop && <Notice tone={COP_COPY[cop.result].tone}>{COP_COPY[cop.result].text(cop.name)}</Notice>}
+        {cop && COP_COPY[cop.result] && <Notice tone={COP_COPY[cop.result].tone}>{COP_COPY[cop.result].text(cop.name)}</Notice>}
         <Button type="button" variant="outline" onClick={() => setEditing(true)}>Change bank details</Button>
       </div>
     )

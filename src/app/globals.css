@@ -64,3 +64,7 @@ input, select, textarea {
 .tab-loading > span { animation: tab-loading 0.9s ease-in-out infinite; }
 @keyframes tab-loading { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 @media (prefers-reduced-motion: reduce) { .tab-loading > span { animation: none; width: 100%; } }
+
+/* Postcodes always show in capitals as they are typed */
+input[autocomplete="postal-code"] { text-transform: uppercase; }
+input[autocomplete="postal-code"]::placeholder { text-transform: none; }

@@ -59,10 +59,7 @@ export async function TradeHome({ userId, firstName, tradeProfileId }: { userId:
           </Card>
           {!setupDone && (
             <Card>
-              <div className="flex items-baseline justify-between gap-3">
-                <h2 className="text-lg font-bold text-brand-navy">Finish setting up</h2>
-                <a href="/welcome" className="text-sm font-semibold text-brand-navy underline">Set up guide</a>
-              </div>
+              <h2 className="text-lg font-bold text-brand-navy">Finish setting up</h2>
               <ol className="mt-2 space-y-2">
                 {steps.map(s => (
                   <li key={s.label}>

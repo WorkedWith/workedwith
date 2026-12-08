@@ -156,6 +156,7 @@ export function LogJobForm() {
             type="text"
             value={postcode}
             onChange={e => { setPostcode(e.target.value.toUpperCase()); clearFieldError('postcode') }}
+            autoCapitalize="characters"
             disabled={isPending}
             placeholder="SW1A 1AA"
             className={inputCls(!!fieldErrors.postcode)}

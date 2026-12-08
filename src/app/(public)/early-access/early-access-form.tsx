@@ -84,7 +84,7 @@ export function EarlyAccessForm({ source }: { source?: string }) {
             </svg>
           </div>
         </div>
-        <div><label htmlFor="postcode" className={label}>Postcode</label><input id="postcode" name="postcode" required autoComplete="postal-code" className={input} /></div>
+        <div><label htmlFor="postcode" className={label}>Postcode</label><input id="postcode" name="postcode" required autoComplete="postal-code" autoCapitalize="characters" className={input} /></div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div><label htmlFor="email" className={label}>Email</label><input id="email" name="email" type="email" required autoComplete="email" className={input} /></div>
