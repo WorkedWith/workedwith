@@ -1,5 +1,7 @@
 'use client'
 
+import { useEffect } from 'react'
+
 export default function GlobalError({
   error,
   reset,
@@ -7,6 +9,14 @@ export default function GlobalError({
   error: Error & { digest?: string }
   reset: () => void
 }) {
+  // Send what broke to the server logs, so phone only errors can be found and fixed
+  useEffect(() => {
+    try {
+      const body = JSON.stringify({ message: error.message, digest: error.digest, stack: error.stack?.slice(0, 2000), url: window.location.href })
+      navigator.sendBeacon?.('/api/client-error', body) || fetch('/api/client-error', { method: 'POST', body, keepalive: true })
+    } catch { /* never let reporting break the error page */ }
+  }, [error])
+
   return (
     <main className="min-h-screen bg-brand-navy flex flex-col items-center px-4 pb-10 pt-8 sm:justify-center sm:py-12 text-center">
       <a href="/" className="text-2xl font-bold tracking-tight text-white">
