@@ -28,7 +28,7 @@ function TabIcon({ href }: { href: string }): ReactNode {
     case '/my/record':
       return <svg viewBox="0 0 24 24" className={box} aria-hidden="true"><circle {...stroke} cx="12" cy="8.5" r="4" /><path {...stroke} d="M4.5 20.5c1.3-3.6 4.2-5.5 7.5-5.5s6.2 1.9 7.5 5.5" /></svg>
     case '/settings': // cog
-      return <svg viewBox="0 0 24 24" className={box} aria-hidden="true"><circle {...stroke} cx="12" cy="12" r="3" /><path {...stroke} d="M12 2.5v2.5M12 19v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12H5M19 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8" /></svg>
+      return <svg viewBox="0 0 24 24" className={box} aria-hidden="true"><path {...stroke} d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle {...stroke} cx="12" cy="12" r="3" /></svg>
     default:
       return <span className="h-2 w-2 rounded-full bg-current" aria-hidden="true" />
   }
