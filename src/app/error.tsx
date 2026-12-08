@@ -13,7 +13,8 @@ export default function GlobalError({
   useEffect(() => {
     try {
       const body = JSON.stringify({ message: error.message, digest: error.digest, stack: error.stack?.slice(0, 2000), url: window.location.href })
-      navigator.sendBeacon?.('/api/client-error', body) || fetch('/api/client-error', { method: 'POST', body, keepalive: true })
+      const sent = navigator.sendBeacon ? navigator.sendBeacon('/api/client-error', body) : false
+      if (!sent) void fetch('/api/client-error', { method: 'POST', body, keepalive: true })
     } catch { /* never let reporting break the error page */ }
   }, [error])
 
