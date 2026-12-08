@@ -12,7 +12,7 @@ import type { Tokens } from '@/lib/accounting/types'
 
 type R<T = undefined> = { ok: true; data?: T } | { ok: false; error: string }
 const PATH = '/profile/getting-paid'
-export const ACCOUNTING_CALLBACK = `${APP_URL}/api/accounting/callback`
+const ACCOUNTING_CALLBACK = `${APP_URL}/api/accounting/callback`
 
 /** One accounting connection per trade (PRD 12). The trade signs in through their software to approve. */
 export async function startAccountingConnection(platform: AccountingPlatform): Promise<R<{ url: string }>> {

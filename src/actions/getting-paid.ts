@@ -14,7 +14,7 @@ import type { CopResult } from '@/types/v42'
 export type ActionResult<T = undefined> = { ok: true; data?: T } | { ok: false; error: string }
 
 const PATH = '/profile/getting-paid'
-export const OPEN_BANKING_CALLBACK = `${APP_URL}/api/open-banking/callback`
+const OPEN_BANKING_CALLBACK = `${APP_URL}/api/open-banking/callback`
 
 /**
  * Bank details clients should pay (PRD 4 step 3). Required before the first quote. Checked with
