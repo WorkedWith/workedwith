@@ -49,7 +49,7 @@ export function outreachEmail(step: OutreachStep, f: OutreachFields): OutreachEm
           heading: `${f.business} is now on WorkedWith`,
           paragraphs: [
             `I've added ${f.business} to WorkedWith's list of ${f.trade} trades in ${f.area}, using the details on ${f.source}. It shows you haven't claimed it yet.`,
-            'WorkedWith is where trades send quotes, get paid by bank transfer and review their clients, so your clients have a reputation to protect too.',
+            'WorkedWith is where trades send quotes, get paid without disputes and leave reviews for clients, so clients have a reputation to protect too.',
             price,
             claim,
             'There\'s a short video on the page showing how it works.',
