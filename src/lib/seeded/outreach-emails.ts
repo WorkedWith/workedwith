@@ -71,6 +71,7 @@ export function outreachEmail(step: OutreachStep, f: OutreachFields): OutreachEm
               '5. When the job\'s done, you review each other.',
             ].join('\n'),
             claim,
+            `Prefer to watch? [Here's the 58 second video](${f.claimLink}#video).`,
             'Any questions, just reply. I read every one.',
           ],
         }

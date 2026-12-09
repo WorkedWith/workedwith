@@ -118,9 +118,17 @@ export default async function ClaimTokenPage({ params }: Props) {
           </a>
         </div>
 
+        {/* Claim first: the button the email links to sits in view straight away */}
+        <a
+          href="#claim"
+          className="mt-6 flex min-h-[56px] w-full items-center justify-center rounded-2xl bg-brand-amber px-6 text-lg font-bold text-brand-navy shadow-lg transition-colors hover:bg-amber-400"
+        >
+          Claim your page
+        </a>
+
         {/* The intro film, the same one as the landing page */}
-        <section className="mt-8">
-          <h2 className="mb-4 text-center text-lg font-bold text-white">See how WorkedWith works</h2>
+        <section id="video" className="mt-10 scroll-mt-6">
+          <h2 className="mb-4 text-center text-xl font-bold text-white">What is WorkedWith?</h2>
           <LandingVideo />
         </section>
 
@@ -142,7 +150,7 @@ export default async function ClaimTokenPage({ params }: Props) {
         </section>
 
         {/* Claim / remove form */}
-        <div className="mt-6">
+        <div id="claim" className="mt-6 scroll-mt-6">
           <ClaimForm
             claimToken={token}
             businessName={profile.business_name}
