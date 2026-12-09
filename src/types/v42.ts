@@ -438,7 +438,7 @@ export interface Chargeback {
 
 export interface EarlyAccess {
   id: string; name: string; business_name: string; trade: string; postcode: string; email: string; mobile: string | null
-  is_limited_company: 'yes' | 'no' | 'not_sure'; consent_to_email: boolean; source: string | null; created_at: string; launch_email_sent_at: string | null
+  is_limited_company: 'yes' | 'no' | 'not_sure'; consent_to_email: boolean; source: string | null; created_at: string; launch_email_sent_at: string | null; launch_founding?: boolean
 }
 
 export interface QuoteRequest {

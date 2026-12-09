@@ -411,44 +411,6 @@ export function welcomeClient(p: { username: string }): EmailContent {
   }
 }
 
-export function planStarted(p: { trialEnds?: string | null }): EmailContent {
-  return {
-    subject: 'Your WorkedWith plan is set up',
-    heading: 'Thanks, your plan is set up',
-    paragraphs: [
-      p.trialEnds
-        ? `Your card is saved. Your free trial runs until ${p.trialEnds} and the first £19.99 is taken after that.`
-        : 'Your plan is active and your first payment of £19.99 has been taken.',
-      'You can cancel at any time from your plan page.',
-    ],
-    button: { label: 'Manage your plan', url: `${APP_URL}/subscription` },
-  }
-}
-
-export function planCancelled(p: { endsOn: string }): EmailContent {
-  return {
-    subject: 'Your WorkedWith plan has been cancelled',
-    heading: 'Your plan is cancelled',
-    paragraphs: [
-      `Your plan stays active until ${p.endsOn}. After that you can't send new quotes, your listing is hidden and chasing stops.`,
-      'Clients can still pay invoices you have already sent, and you keep every job, invoice and review. You can restart any time.',
-    ],
-    button: { label: 'Manage your plan', url: `${APP_URL}/subscription` },
-  }
-}
-
-export function paymentFailed(): EmailContent {
-  return {
-    subject: 'We could not take your WorkedWith payment',
-    heading: 'Your payment did not go through',
-    paragraphs: [
-      'We will try again automatically, so you may not need to do anything. Updating your card now is the quickest fix.',
-      'Your plan stays active while we retry. If it keeps failing, your plan ends. You keep every job, invoice and review.',
-    ],
-    button: { label: 'Update your card', url: `${APP_URL}/subscription` },
-  }
-}
-
 export function accountDeleted(): EmailContent {
   return {
     subject: 'Your WorkedWith account has been deleted',
@@ -503,46 +465,6 @@ export function adminIdSubmitted(p: { name: string; email: string }): EmailConte
 
 // ── Admin plan grants ──────────────────────────────────────────
 
-export function grantStarted(p: { plan: string; endsOn: string }): EmailContent {
-  return {
-    subject: `You've got WorkedWith free until ${p.endsOn}`,
-    preheader: 'Nothing to pay and no card needed.',
-    heading: `WorkedWith is free for you until ${p.endsOn}`,
-    paragraphs: [
-      `Good news. We've given your account ${p.plan} free until ${p.endsOn}. There's nothing to pay and no card needed.`,
-      'Every feature is included: quotes, invoices, automatic chasing, your directory listing and client records.',
-      `If you'd like to keep it after ${p.endsOn}, add a card any time from your plan page. It's £19.99 a month.`,
-    ],
-    button: { label: 'See your plan', url: `${APP_URL}/subscription` },
-  }
-}
-
-export function grantEnding(p: { plan: string; endsOn: string; daysLeft: 14 | 3; benefits: string[] }): EmailContent {
-  return {
-    subject: p.daysLeft === 3
-      ? '3 days left of your free WorkedWith access'
-      : `Your free WorkedWith access ends on ${p.endsOn}`,
-    heading: p.daysLeft === 3 ? '3 days left of your free access' : `Your free access ends on ${p.endsOn}`,
-    paragraphs: [
-      `Your free access to ${p.plan} ends on ${p.endsOn}. Your reviews, jobs and invoices stay exactly as they are.`,
-      `To keep ${p.benefits.join(', ')}, add a card before then. It's £19.99 a month.`,
-    ],
-    button: { label: 'Add a card', url: `${APP_URL}/subscription` },
-  }
-}
-
-export function grantEnded(p: { plan: string }): EmailContent {
-  return {
-    subject: 'Your free WorkedWith access has ended',
-    heading: 'Your free access has ended',
-    paragraphs: [
-      `Your free access to ${p.plan} has ended. Your reviews, jobs and invoices are all still there, and clients can still pay invoices you've already sent.`,
-      "To send new quotes and stay listed in the directory, add a card. It's £19.99 a month.",
-    ],
-    button: { label: 'Add a card', url: `${APP_URL}/subscription` },
-  }
-}
-
 // ── Boosted Districts ──────────────────────────────────────────
 
 export function boostSlotFree(p: { district: string; tradeType: string }): EmailContent {
@@ -584,22 +506,6 @@ export function bankConnectionLapsed(): EmailContent {
 }
 
 // ── Trial reminders (PRD 3: day 23, 28 and 30) ─────────────────
-
-export function trialReminder(p: { day: 23 | 28 | 30; endsOn: string }): EmailContent {
-  const ended = p.day === 30
-  return {
-    subject: ended ? 'Your WorkedWith trial ends today' : `Your WorkedWith trial ends on ${p.endsOn}`,
-    heading: ended ? 'Your free trial ends today' : `Your free trial ends on ${p.endsOn}`,
-    paragraphs: [
-      ended
-        ? 'Add a card today to keep sending quotes, chasing payments and appearing in the directory.'
-        : `Your 30 day free trial ends on ${p.endsOn}. Add a card now and nothing changes.`,
-      "It's £19.99 a month with everything included, and bank transfers from clients are always free.",
-      "If you don't add a card, clients can still pay invoices you've already sent, and you can still mark payments and download your invoices.",
-    ],
-    button: { label: 'Add a card', url: `${APP_URL}/subscription` },
-  }
-}
 
 // ── Declines and the evidence route ────────────────────────────
 

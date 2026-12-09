@@ -4,6 +4,8 @@ import { sendOutreach } from '@/lib/email/outreach'
 import { outreachEmail, type OutreachFields, type OutreachStep } from './outreach-emails'
 import { isLimitedCompany } from './companies-house'
 import { workName } from '@/lib/trade-types'
+import { companyDetails } from '@/lib/company'
+import { FOUNDING_LIMIT, foundingTradeCount, inFoundingArea } from '@/lib/founding'
 import { normaliseBusinessName, normaliseEmail, normalisePhone, sha256 } from '@/lib/seeded-hash'
 import type { SeededProfile } from '@/types/database'
 
@@ -13,9 +15,6 @@ type AdminClient = ReturnType<typeof createAdminClient>
 export const SEEDED_LIFETIME_DAYS_V42 = 90
 /** No more than this many outreach emails in one nightly run, so inboxes trust the sender. */
 const DAILY_CAP = Number(process.env.OUTREACH_DAILY_CAP ?? 40)
-/** The founding offer: 3 months free for the first 50 trades claimed in these districts. */
-const FOUNDING_DISTRICTS = ['WA14', 'WA15']
-const FOUNDING_LIMIT = 50
 
 /** Later steps, latest first. Each counts from the day the day 0 email went out. */
 const LATER: { step: Exclude<OutreachStep, 'day0' | 'day2'>; day: number; column: 'day14_sent_at' | 'reminder_1_sent_at' | 'reminder_2_sent_at' | 'reminder_3_sent_at' }[] = [
@@ -37,12 +36,7 @@ export function outreachAllowed(p: SeededProfile): boolean {
 }
 
 /** The company details every outreach email must carry. Nothing sends until all three are set. */
-export function companyDetails(): OutreachFields['company'] | null {
-  const name = process.env.COMPANY_LEGAL_NAME?.trim()
-  const number = process.env.COMPANY_NUMBER?.trim()
-  const office = process.env.COMPANY_REGISTERED_OFFICE?.trim()
-  return name && number && office ? { name, number, office } : null
-}
+export { companyDetails }
 
 export type OutreachBlock = 'switched_off' | 'not_allowed' | 'company_details_missing' | 'no_source' | 'stopped' | 'claimed'
 
@@ -57,14 +51,12 @@ export function outreachBlocker(p: SeededProfile): OutreachBlock | null {
   return null
 }
 
-export async function foundingClaimedCount(admin: AdminClient): Promise<number> {
-  const { count } = await admin.from('seeded_profiles').select('id', { count: 'exact', head: true }).eq('founding_offer_claimed', true)
-  return count ?? 0
-}
+/** Founding trades so far, by every route (claims, direct sign ups, early access). */
+export const foundingClaimedCount = foundingTradeCount
 
 /** Worked out at send (or claim) time, so once 50 have claimed, new emails say 30 days. */
 export function isFoundingListing(p: Pick<SeededProfile, 'operating_areas'>, claimedSoFar: number): boolean {
-  return claimedSoFar < FOUNDING_LIMIT && (p.operating_areas ?? []).some(a => FOUNDING_DISTRICTS.includes(a.toUpperCase()))
+  return claimedSoFar < FOUNDING_LIMIT && inFoundingArea(p.operating_areas ?? [])
 }
 
 async function realVisits(admin: AdminClient, id: string, opts: { since: string; page?: 'profile' }): Promise<number> {
@@ -83,6 +75,15 @@ const tzOffsetMinutes = (d: Date): number => {
   const part = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', timeZoneName: 'shortOffset' }).formatToParts(d).find(p => p.type === 'timeZoneName')?.value ?? 'GMT'
   const m = part.match(/GMT([+-]\d+)?(?::(\d+))?/)
   return m && m[1] ? Number(m[1]) * 60 + Math.sign(Number(m[1])) * Number(m[2] ?? 0) : 0
+}
+
+/** London date of d, as YYYY-MM-DD. */
+export const londonDate = (d: Date): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
+
+/** 07:00 London time on the London date of d (weekends not moved). */
+export function sevenAmOn(d: Date): Date {
+  const guess = new Date(`${londonDate(d)}T07:00:00Z`)
+  return new Date(guess.getTime() - tzOffsetMinutes(guess) * 60_000)
 }
 
 /** The next weekday 07:00 in London, at or after now. Saturdays and Sundays move to Monday. */

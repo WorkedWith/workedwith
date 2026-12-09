@@ -1,7 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email/send'
-import { formatDateLong } from '@/lib/email/format'
-import { grantStarted, grantEnding, grantEnded } from '@/lib/email/templates'
+import { dayMonth, freeAccessEndedEmail, freeAccessEndingEmail, freeAccessStartedEmail } from '@/lib/email/trade-emails-v2'
 import { refreshPlanState } from '@/lib/plan'
 import type {
   TierGrant,
@@ -19,13 +18,6 @@ export const GRANT_REASON_LABEL: Record<string, string> = {
   partnership: 'Partnership',
   other: 'Other',
 }
-
-/** Benefits quoted in the "ending soon" emails. */
-const BENEFITS: string[] = [
-  'quotes, invoices and automatic chasing',
-  'bank transfers that mark themselves paid',
-  'your directory listing and client records',
-]
 
 export function addMonths(from: Date, months: number): Date {
   const d = new Date(from)
@@ -110,10 +102,7 @@ export async function supersedeGrantIfCovered(admin: AdminClient, userId: string
 }
 
 export async function sendGrantStartedEmail(admin: AdminClient, grant: TierGrant): Promise<void> {
-  const ok = await emailUser(admin, grant.user_id, grantStarted({
-    plan: GRANT_PLAN_NAME,
-    endsOn: formatDateLong(grant.ends_at) ?? '',
-  }))
+  const ok = await emailUser(admin, grant.user_id, freeAccessStartedEmail({ endsOn: dayMonth(grant.ends_at) }))
   await afterGrantChange(admin, grant.user_id)
   if (ok) {
     await admin.from('tier_grants').update({ started_email_sent_at: new Date().toISOString() }).eq('id', grant.id)
@@ -139,7 +128,7 @@ export async function runGrantMaintenance(admin: AdminClient): Promise<{ started
     // Expired: end it (the effective tier helper already ignores it at read time)
     if (ends <= now) {
       await endGrant(admin, g, 'expired', null)
-      const ok = await emailUser(admin, g.user_id, grantEnded({ plan: GRANT_PLAN_NAME }))
+      const ok = await emailUser(admin, g.user_id, freeAccessEndedEmail({ endsOn: dayMonth(g.ends_at) }))
       if (ok) await admin.from('tier_grants').update({ ended_email_sent_at: nowIso }).eq('id', g.id)
       out.expired++
       continue
@@ -153,12 +142,9 @@ export async function runGrantMaintenance(admin: AdminClient): Promise<{ started
     }
 
     const daysLeft = Math.ceil((ends.getTime() - now.getTime()) / 86_400_000)
-    const benefits = BENEFITS
 
     if (daysLeft <= 3 && !g.reminder_3_sent_at) {
-      const ok = await emailUser(admin, g.user_id, grantEnding({
-        plan: GRANT_PLAN_NAME, endsOn: formatDateLong(g.ends_at) ?? '', daysLeft: 3, benefits,
-      }))
+      const ok = await emailUser(admin, g.user_id, freeAccessEndingEmail({ endsOn: dayMonth(g.ends_at), daysLeft: 3 }))
       if (ok) {
         // A grant created with under 14 days left should not also get the 14 day email
         await admin.from('tier_grants').update({
@@ -168,9 +154,7 @@ export async function runGrantMaintenance(admin: AdminClient): Promise<{ started
         out.reminders++
       }
     } else if (daysLeft <= 14 && daysLeft > 3 && !g.reminder_14_sent_at) {
-      const ok = await emailUser(admin, g.user_id, grantEnding({
-        plan: GRANT_PLAN_NAME, endsOn: formatDateLong(g.ends_at) ?? '', daysLeft: 14, benefits,
-      }))
+      const ok = await emailUser(admin, g.user_id, freeAccessEndingEmail({ endsOn: dayMonth(g.ends_at), daysLeft: 14 }))
       if (ok) {
         await admin.from('tier_grants').update({ reminder_14_sent_at: nowIso }).eq('id', g.id)
         out.reminders++

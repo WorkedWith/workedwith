@@ -31,15 +31,7 @@ export const EMAIL_SAMPLES_V3: EmailSample[] = [
   { id: 'E24', group: 'Invites', label: 'Your invite was claimed', to: 'Client', content: t.inviteClaimed({ tradeName: 'RG Tiling Services', jobType: 'Tiling', jobDate: 'March 2026', jobId: 'sample' }) },
   { id: 'E25', group: 'Invites', label: 'Team invite', to: 'Stranger', content: t.teamInvite({ inviterName: 'Jo Hart', orgName: 'Hart Property Management', role: 'member', token: 'sample' }) },
   { id: 'N4', group: 'Account', label: 'NEW: Welcome (client, with username)', to: 'New client', content: t.welcomeClient({ username: 'sam.patel' }) },
-  { id: 'N5', group: 'Account', label: 'NEW: Plan started (trial)', to: 'Trade', content: t.planStarted({ trialEnds: '21st October 2026' }) },
-  { id: 'N6', group: 'Account', label: 'NEW: Plan cancelled', to: 'Trade', content: t.planCancelled({ endsOn: '7th November 2026' }) },
-  { id: 'E28', group: 'Account', label: 'Payment failed', to: 'Trade', content: t.paymentFailed() },
   { id: 'N8', group: 'Account', label: 'NEW: Account deleted', to: 'Former user', content: t.accountDeleted() },
-  { id: 'E34', group: 'Plans', label: 'Free plan granted', to: 'Trade', content: t.grantStarted({ plan: 'the WorkedWith plan', endsOn: '27th April 2027' }) },
-  { id: 'E35', group: 'Plans', label: 'Trial ends in 7 days', to: 'Trade', content: t.trialReminder({ day: 23, endsOn: '27th April 2027' }) },
-  { id: 'E36', group: 'Plans', label: 'Free plan ends in 14 days', to: 'Trade', content: t.grantEnding({ plan: 'the WorkedWith plan', endsOn: '27th April 2027', daysLeft: 14, benefits: ['quotes, invoices and automatic chasing', 'your directory listing'] }) },
-  { id: 'E37', group: 'Plans', label: 'Free plan ends in 3 days', to: 'Trade', content: t.grantEnding({ plan: 'the WorkedWith plan', endsOn: '27th April 2027', daysLeft: 3, benefits: ['quotes, invoices and automatic chasing', 'your directory listing'] }) },
-  { id: 'E38', group: 'Plans', label: 'Free plan has ended', to: 'Trade', content: t.grantEnded({ plan: 'the WorkedWith plan' }) },
   { id: 'E39', group: 'Declines and proof', label: 'Job request declined', to: 'Person who logged it', content: t.jobRequestDeclined({ name: 'Sam Patel', jobType: 'Tiling', notMe: false, requestId: 'sample' }) },
   { id: 'E40', group: 'Declines and proof', label: 'Job request declined (says not them)', to: 'Person who logged it', content: t.jobRequestDeclined({ name: 'Sam Patel', jobType: 'Tiling', notMe: true, requestId: 'sample' }) },
   { id: 'E41', group: 'Declines and proof', label: 'Proof of a job received', to: 'Person who declined', content: t.evidenceReceived({ requesterName: 'Raul Garcia', jobType: 'Tiling', deadline: '4th November 2026', requestId: 'sample' }) },
@@ -69,7 +61,7 @@ export const SMS_SAMPLES_V3: SmsSample[] = [
 ]
 
 import { EMAIL_SAMPLES_V42, SMS_SAMPLES_V42 } from './samples-v42'
-import * as lc from './trade-lifecycle'
+import { TRADE_ACCOUNT_SAMPLES } from './trade-samples'
 import { earlyAccessConfirmation } from './early-access'
 import * as qr from './templates-v42'
 
@@ -78,21 +70,11 @@ const REQ = { clientName: 'Priya Shah', clientMobile: '07700 900123', clientEmai
 /** The trade journey, in the order a trade receives them. */
 export const EMAIL_SAMPLES_JOURNEY: EmailSample[] = [
   { id: 'T1', group: 'Trade journey', label: 'Joined early access (straight away)', to: 'Early access sign up', content: earlyAccessConfirmation('Sam Hughes') },
-  { id: 'T2', group: 'Trade journey', label: 'WorkedWith is open (launch day, sent from admin)', to: 'Early access list', content: lc.launchDayEmail({ name: 'Sam Hughes' }) },
-  { id: 'T3', group: 'Trade journey', label: 'Unfinished sign up (a day later)', to: 'Trade with no profile', content: lc.signupNudgeEmail({ name: 'Sam Hughes' }) },
-  { id: 'T4', group: 'Trade journey', label: 'Welcome, trial started (on finishing the profile)', to: 'New trade', content: lc.welcomeTradeEmail({ name: 'Sam Hughes', trialEnds: '4 February 2027' }) },
-  { id: 'T5', group: 'Trade journey', label: 'No quote yet (trial day 3)', to: 'Trade in trial', content: lc.firstQuoteNudgeEmail({ name: 'Sam Hughes' }) },
-  { id: 'T6', group: 'Trade journey', label: 'Halfway, feedback from Adam (trial day 15)', to: 'Trade in trial', content: lc.trialHalfwayEmail({ name: 'Sam Hughes', trialEnds: '4 February 2027', quotesSent: 3, paidJobs: 1 }) },
-  { id: 'T7', group: 'Trade journey', label: 'Trial ends soon (day 23)', to: 'Trade in trial, no card', content: t.trialReminder({ day: 23, endsOn: '4 February 2027' }) },
-  { id: 'T8', group: 'Trade journey', label: 'Trial ends in 2 days (day 28)', to: 'Trade in trial, no card', content: t.trialReminder({ day: 28, endsOn: '4 February 2027' }) },
-  { id: 'T9', group: 'Trade journey', label: 'Trial ends today (day 30)', to: 'Trade in trial, no card', content: t.trialReminder({ day: 30, endsOn: '4 February 2027' }) },
-  { id: 'T10', group: 'Trade journey', label: 'Trial ended (day 31)', to: 'Trade, trial lapsed', content: lc.trialEndedEmail({ name: 'Sam Hughes', endedOn: '4 February 2027' }) },
-  { id: 'T11', group: 'Trade journey', label: 'Card added, plan started', to: 'Trade who added a card', content: t.planStarted({ trialEnds: '4 February 2027' }) },
   { id: 'R1', group: 'Quote requests', label: 'New request (to the trade)', to: 'WorkedWith trade', content: qr.quoteRequestTradeEmail({ ...REQ, requestId: '00000000-0000-0000-0000-000000000000' }) },
   { id: 'R2', group: 'Quote requests', label: 'New request (unclaimed listing)', to: 'Seeded business email', content: qr.quoteRequestSeededEmail({ ...REQ, businessName: 'Hale Electrical Ltd', claimUrl: `${APP_URL}/claim/example` }) },
   { id: 'R3', group: 'Quote requests', label: 'Request sent (to the client)', to: 'Client who asked', content: qr.quoteRequestClientEmail({ clientName: 'Priya Shah', businessName: 'Hale Electrical Ltd', description: REQ.description }) },
   { id: 'R4', group: 'Quote requests', label: "Trade can't take it on", to: 'Client who asked', content: qr.quoteRequestDeclinedEmail({ businessName: 'Hale Electrical Ltd' }) },
 ]
 
-export const EMAIL_SAMPLES: EmailSample[] = [...EMAIL_SAMPLES_JOURNEY, ...EMAIL_SAMPLES_V42, ...EMAIL_SAMPLES_V3]
+export const EMAIL_SAMPLES: EmailSample[] = [...EMAIL_SAMPLES_JOURNEY, ...TRADE_ACCOUNT_SAMPLES, ...EMAIL_SAMPLES_V42, ...EMAIL_SAMPLES_V3]
 export const SMS_SAMPLES: SmsSample[] = [...SMS_SAMPLES_V42, ...SMS_SAMPLES_V3]

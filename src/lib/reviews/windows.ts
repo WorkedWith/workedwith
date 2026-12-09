@@ -2,6 +2,7 @@ import type { createAdminClient } from '@/lib/supabase/admin'
 import { messageClient, messageTrade, getTradeSender } from '@/lib/messages/send'
 import { createAccessLink } from '@/lib/clients/accounts'
 import { reviewWindowEmail } from '@/lib/email/templates-v42'
+import { paidEmailFor } from '@/lib/lifecycle/milestones'
 import { notify } from '@/lib/notify'
 import { refreshScores } from './scores'
 import { logJobEvent } from '@/lib/jobs/events'
@@ -51,7 +52,10 @@ export async function openReviewWindow(admin: AdminClient, jobId: string, reason
   const link = await createAccessLink(admin, { clientUserId: job.client_user_id, purpose: 'review', targetPath: `/my/jobs/${jobId}#review`, createdBy: job.trade_user_id })
   await messageClient(admin, { tradeUserId: job.trade_user_id, clientUserId: job.client_user_id, email: reviewWindowEmail({ other: sender.businessName, title: job.title ?? 'your job', link, kind: 'open', closesOn: fmt(closes) }) })
   await notify(admin, job.client_user_id, { type: 'review', title: `You can now review ${sender.businessName}`, link: `/my/jobs/${jobId}#review` })
-  await messageTrade(admin, { tradeUserId: job.trade_user_id, type: 'review', title: `You can now review ${(cu?.full_name as string | undefined) ?? 'your client'}`, body: job.title ?? '', link: `/jobs/${jobId}#review`, email: reviewWindowEmail({ other: (cu?.full_name as string | undefined) ?? 'your client', title: job.title ?? 'the job', link: `/jobs/${jobId}#review`, kind: 'open', closesOn: fmt(closes) }) })
+  await messageTrade(admin, { tradeUserId: job.trade_user_id, type: 'review', title: `You can now review ${(cu?.full_name as string | undefined) ?? 'your client'}`, body: job.title ?? '', link: `/jobs/${jobId}#review`, email: await (async () => {
+    const usual = reviewWindowEmail({ other: (cu?.full_name as string | undefined) ?? 'your client', title: job.title ?? 'the job', link: `/jobs/${jobId}#review`, kind: 'open', closesOn: fmt(closes) })
+    return reason === 'paid' ? paidEmailFor(admin, { tradeUserId: job.trade_user_id as string, jobId, client: (cu?.full_name as string | undefined) ?? 'Your client', job: job.title ?? 'the job', usual }) : usual
+  })() })
 }
 
 /** "Unpaid" becomes "Paid job" if the job is later paid (PRD 13). */

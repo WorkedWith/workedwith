@@ -13,6 +13,7 @@ import { buildTermsSnapshot, depositWording, needsEarlyStartConsentAtAcceptance 
 import { createAccessLink, ensureClientAccount } from '@/lib/clients/accounts'
 import { getTradeSender, messageClient, messageTrade } from '@/lib/messages/send'
 import { depositDueEmail, quoteSentEmail, tradeQuoteEventEmail } from '@/lib/email/templates-v42'
+import { acceptedEmailFor } from '@/lib/lifecycle/milestones'
 import { smsDepositDue, smsQuoteSent } from '@/lib/sms/copy-v42'
 import { onStageDue } from '@/lib/jobs/hooks'
 import { storeJobPhoto } from '@/lib/photos'
@@ -263,7 +264,7 @@ export async function acceptQuote(input: { quoteId: string; termsAgreed: boolean
     tradeUserId: q.trade_user_id, type: 'quote', title: `Quote accepted: ${q.title}`,
     body: `${clientName} accepted your quote${q.work_done ? ' and confirmed the work is done. Payment is now due.' : q.deposit_required ? '. The deposit is now due.' : '. The job is booked.'}`,
     link: `/jobs/${job.id}`,
-    email: tradeQuoteEventEmail({ title: q.title, client: clientName, event: 'accepted', jobId: job.id }),
+    email: await acceptedEmailFor(admin, { tradeUserId: q.trade_user_id, quoteId: q.id, client: clientName, job: q.title, usual: tradeQuoteEventEmail({ title: q.title, client: clientName, event: 'accepted', jobId: job.id }) }),
   })
   if (q.deposit_required) {
     const link = await createAccessLink(admin, { clientUserId: userId, purpose: 'invoice', targetPath: `/my/jobs/${job.id}`, createdBy: q.trade_user_id })

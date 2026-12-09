@@ -1,8 +1,7 @@
 import type Stripe from 'stripe'
 import { supersedeGrantIfCovered } from '@/lib/grants'
 import { sendEmail } from '@/lib/email/send'
-import { paymentFailed, planCancelled, planStarted } from '@/lib/email/templates'
-import { formatDateLong } from '@/lib/email/format'
+import { cardAddedEmail, dayMonth, paymentFailedEmail, planCancelledEmail } from '@/lib/email/trade-emails-v2'
 import type { EmailContent } from '@/lib/email/layout'
 import { getStripeClient } from './client'
 import { boostPriceId, planPriceId } from './prices'
@@ -100,9 +99,9 @@ export async function handleStripeWebhook(body: string, sig: string): Promise<vo
 
       if (status === 'active') await supersedeGrantIfCovered(admin, userId)
 
-      await emailUser(admin, userId, planStarted({
-        trialEnds: subscription.trial_end ? formatDateLong(new Date(subscription.trial_end * 1000)) : null,
-      }))
+      // Card added: still in the free trial, or paid straight away
+      const trialEnd = subscription.trial_end ? new Date(subscription.trial_end * 1000) : null
+      await emailUser(admin, userId, cardAddedEmail({ freeUntil: trialEnd && trialEnd.getTime() > Date.now() ? dayMonth(trialEnd) : null }))
       break
     }
 
@@ -146,7 +145,7 @@ export async function handleStripeWebhook(body: string, sig: string): Promise<vo
 
       const previous = (event.data as { previous_attributes?: Partial<Stripe.Subscription> }).previous_attributes
       if (subscription.cancel_at_period_end && previous && previous.cancel_at_period_end === false) {
-        await emailUser(admin, userId, planCancelled({ endsOn: formatDateLong(end) ?? 'the end of this billing period' }))
+        await emailUser(admin, userId, planCancelledEmail({ endsOn: end ? dayMonth(end) : 'the end of this billing period' }))
       }
       break
     }
@@ -200,7 +199,7 @@ export async function handleStripeWebhook(body: string, sig: string): Promise<vo
         body: 'Your WorkedWith payment failed. Please update your card to keep your plan active.',
         link: '/subscription',
       })
-      await emailUser(admin, userId, paymentFailed())
+      await emailUser(admin, userId, paymentFailedEmail())
       break
     }
   }

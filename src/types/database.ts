@@ -33,6 +33,8 @@ export interface User {
   organisation_id: string | null
   is_admin: boolean
   signup_nudge_sent_at?: string | null
+  /** Tips and check ins from Adam. Account emails always send. */
+  tips_emails?: boolean
   profile_photo_url: string | null
   closed_at?: string | null
 }
@@ -76,6 +78,11 @@ export interface TradeProfile {
   first_quote_nudge_sent_at: string | null
   trial_halfway_sent_at: string | null
   trial_ended_sent_at: string | null
+  founding_offer?: boolean
+  trial_7_days_sent_at?: string | null
+  trial_last_day_sent_at?: string | null
+  first_accepted_email_sent_at?: string | null
+  first_paid_email_sent_at?: string | null
   // v4.2 business details (phase 1)
   trading_address: string | null
   business_email: string | null

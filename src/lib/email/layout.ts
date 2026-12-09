@@ -1,4 +1,5 @@
 import { APP_URL } from '@/lib/app-url'
+import { companyLine } from '@/lib/company'
 
 /**
  * Shared email layout. Every email in the app is described as an EmailContent
@@ -125,13 +126,15 @@ export function renderEmail(c: EmailContent): RenderedEmail {
     )
   }
 
+  const company = companyLine()
   const footer = c.internal
     ? ''
     : `<tr><td style="padding:14px 28px 22px;border-top:1px solid #F3F4F6;">
         <p style="margin:0 0 6px;font-size:12px;color:#9CA3AF;text-align:center;">WorkedWith. Know who you are working with.</p>
         <p style="margin:0;font-size:12px;color:#9CA3AF;text-align:center;">
           <a href="${privacy}" style="color:#9CA3AF;">Privacy</a> &nbsp;&middot;&nbsp; <a href="${terms}" style="color:#9CA3AF;">Terms</a> &nbsp;&middot;&nbsp; Reply to this email to reach us
-        </p>
+        </p>${company ? `
+        <p style="margin:6px 0 0;font-size:11px;color:#9CA3AF;text-align:center;">${esc(company)}</p>` : ''}
       </td></tr>`
 
   const html = `<!DOCTYPE html><html lang="en-GB"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${esc(c.subject)}</title></head>
@@ -158,7 +161,7 @@ ${footer}
   if (c.button) textParts.push('', `${c.button.label}: ${c.button.url}`)
   if (smallLines.length) textParts.push('', ...smallLines.map(plain))
   if (strangerText.length) textParts.push('', ...strangerText)
-  if (!c.internal) textParts.push('', 'WorkedWith. Know who you are working with.', `Privacy: ${privacy}`)
+  if (!c.internal) textParts.push('', 'WorkedWith. Know who you are working with.', `Privacy: ${privacy}`, ...(company ? [company] : []))
 
   return { subject: c.subject, html, text: textParts.join('\n') }
 }
