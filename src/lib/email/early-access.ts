@@ -9,7 +9,7 @@ export function earlyAccessConfirmation(name: string): EmailContent {
     preheader: "We'll email you the day we open, with 30 days free.",
     heading: `Thanks ${first}, you're on the list`,
     paragraphs: [
-      "WorkedWith opens soon. We'll email you the day it does, and early access trades get in before everyone else.",
+      "WorkedWith opens soon. We'll email you the day it does, so you get in before everyone else.",
       "Here's what you'll be able to do:",
     ],
     list: [
@@ -17,7 +17,7 @@ export function earlyAccessConfirmation(name: string): EmailContent {
       "**Build a reputation from real jobs.** Every review comes from a paid job, and your clients get reviewed too.",
       "**Quote from your phone.** Your client accepts in their own account, so the price is on record.",
       "**Get extras approved before you start them.** No arguments about the bill at the end.",
-      "**Get paid by bank transfer.** Straight to your bank, with no transaction fees.",
+      "**Get paid by bank transfer.** Straight into your account, at no extra cost to you or your client.",
       "**Stop chasing.** Reminders and late payment notices go out for you.",
     ],
     closing: [

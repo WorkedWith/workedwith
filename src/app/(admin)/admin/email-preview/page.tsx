@@ -10,7 +10,8 @@ import { companyDetails } from '@/lib/company'
 export const metadata = { title: 'Email preview — WorkedWith Admin' }
 
 export default function EmailPreviewPage() {
-  const groups = Array.from(new Set(EMAIL_SAMPLES.map(s => s.group)))
+  // Old flow emails last: they can't be reached and are kept only until they're deleted
+  const groups = Array.from(new Set(EMAIL_SAMPLES.map(s => s.group))).sort((a, b) => Number(a.startsWith('Old flow')) - Number(b.startsWith('Old flow')))
   return (
     <div className="max-w-3xl">
       <h1 className="text-2xl font-bold text-gray-900">Emails and texts</h1>

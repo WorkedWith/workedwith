@@ -237,13 +237,13 @@ export function theirReviewLive(p: {
 export function disputeRaised(p: { raiserName: string; deadline: string; reviewId: string }): EmailContent {
   return {
     subject: `${p.raiserName} has disputed your review`,
-    heading: 'A dispute has been raised',
+    heading: 'Your review has been disputed',
     paragraphs: [
-      `**${p.raiserName}** has raised a dispute about the review you left for them.`,
-      `You have until ${p.deadline} to send your side. We will then look at both and decide within 21 days. The review stays visible with an "Under dispute" label in the meantime.`,
-      'If you do not respond, we will decide using what we have.',
+      `${p.raiserName} has disputed the review you left for them.`,
+      `Send us your side by ${p.deadline}. We'll look at both and decide within 21 days. Until then, the review stays up with an "Under dispute" label.`,
+      'If we don\'t hear from you, we\'ll decide on what we have.',
     ],
-    button: { label: 'Send your evidence', url: `${APP_URL}/reviews/${p.reviewId}/dispute/evidence` },
+    button: { label: 'Send your side', url: `${APP_URL}/reviews/${p.reviewId}/dispute/evidence` },
   }
 }
 
@@ -251,14 +251,13 @@ export type DisputeOutcome = 'kept as published' | 'removed' | 'amended'
 
 export function disputeDecidedRaiser(p: { name: string; outcome: DisputeOutcome; jobId?: string }): EmailContent {
   return {
-    subject: 'Your dispute has been decided',
-    heading: 'Your dispute has been decided',
+    subject: `Your dispute is decided: review ${p.outcome}`,
+    heading: 'We\'ve decided your dispute',
     paragraphs: [
-      `Hi ${p.name},`,
-      `We have looked at both sides of your dispute. The review has been ${p.outcome}.`,
-      'If you have questions about the decision, reply to this email.',
+      `Hi ${p.name}, we've looked at both sides, and the review has been ${p.outcome}.`,
+      'Any questions about the decision, just reply to this email.',
     ],
-    button: p.jobId ? { label: 'View the job', url: job(p.jobId) } : undefined,
+    button: p.jobId ? { label: 'See the job', url: job(p.jobId) } : undefined,
   }
 }
 
@@ -269,14 +268,13 @@ export function disputeDecidedAuthor(p: {
   jobId?: string
 }): EmailContent {
   return {
-    subject: 'A dispute about your review has been decided',
-    heading: 'A dispute has been decided',
+    subject: `The dispute on your review is decided: ${p.outcome}`,
+    heading: 'We\'ve decided the dispute',
     paragraphs: [
-      `Hi ${p.name},`,
-      `${p.raiserName} disputed the review you left for them. We have looked at both sides. The review has been ${p.outcome}.`,
-      'If you have questions about the decision, reply to this email.',
+      `Hi ${p.name}, ${p.raiserName} disputed the review you left for them. We've looked at both sides, and the review has been ${p.outcome}.`,
+      'Any questions about the decision, just reply to this email.',
     ],
-    button: p.jobId ? { label: 'View the job', url: job(p.jobId) } : undefined,
+    button: p.jobId ? { label: 'See the job', url: job(p.jobId) } : undefined,
   }
 }
 
@@ -284,55 +282,50 @@ export function disputeDecidedAuthor(p: {
 
 export function idSelfieLink(p: { name: string }): EmailContent {
   return {
-    subject: 'Finish your ID check on your phone',
-    heading: 'One more step',
+    subject: 'One selfie and your ID check is done',
+    heading: 'Just the selfie to go',
     paragraphs: [
-      `Hi ${p.name}, we have your ID document. The last step is a quick selfie, and it has to be taken on a phone.`,
-      'Open this link on your phone, sign in, and take a quick selfie. It takes about a minute.',
+      `Hi ${p.name}, we've got your ID. The last step is a quick selfie, and it has to be taken on a phone.`,
+      'Open this on your phone, sign in and take it. It takes about a minute.',
     ],
-    button: { label: 'Take my selfie', url: `${APP_URL}/verify/identity` },
+    button: { label: 'Take your selfie', url: `${APP_URL}/verify/identity` },
   }
 }
 
 export function idReminder(p: { name: string }): EmailContent {
   return {
-    subject: 'Clients choose trades they can check',
-    heading: 'Get your ID verified',
+    subject: 'Get the Verified badge on your profile',
+    heading: 'Your ID isn\'t verified yet',
     paragraphs: [
-      `Hi ${p.name}, you have not verified your ID yet.`,
-      'Clients are more likely to choose a trade with a verified ID. You get a green tag on your profile and in search results.',
-      'It takes a few minutes. Send a photo of a driving licence or passport, then take a quick selfie on your phone, so we know the ID is yours. We check both, usually within 1 to 2 working days, and delete them straight after. Clients never see them.',
+      `Hi ${p.name}, clients are more likely to pick a trade they can check. Verify your ID and you get a green Verified badge on your profile and in search results.`,
+      'It takes a few minutes: a photo of your driving licence or passport, then a quick selfie on your phone. We usually check them within 1 to 2 working days and delete them straight after. Clients never see them.',
     ],
-    button: { label: 'Verify my ID', url: `${APP_URL}/verify/identity` },
+    button: { label: 'Verify your ID', url: `${APP_URL}/verify/identity` },
   }
 }
 
 export function idVerified(p: { name: string; isTrade: boolean }): EmailContent {
   return {
-    subject: 'Your identity is verified',
-    heading: 'You are verified',
+    subject: 'You\'re verified',
+    heading: 'You\'re verified',
     paragraphs: [
-      `Hi ${p.name}, your ID has been checked and approved.`,
       p.isTrade
-        ? 'Your profile now shows the Verified badge, which helps clients trust you before they get in touch.'
-        : 'Your profile now shows the Verified badge, so tradespeople can see you are who you say you are.',
-      'We have deleted the photo of your ID. We only keep a record that it was checked.',
+        ? `Hi ${p.name}, your ID is checked and your profile now shows the Verified badge. Clients can see you are who you say you are before they get in touch.`
+        : `Hi ${p.name}, your ID is checked and your account now shows the Verified badge, so trades can see you are who you say you are.`,
+      'We\'ve deleted the photos of your ID. All we keep is a record that it was checked.',
     ],
-    button: { label: 'Go to your dashboard', url: `${APP_URL}/dashboard` },
+    button: { label: p.isTrade ? 'See your profile' : 'Go to your account', url: `${APP_URL}/${p.isTrade ? 'profile' : 'dashboard'}` },
   }
 }
 
 export function idNotVerified(p: { name: string; reason: string }): EmailContent {
   return {
-    subject: 'We could not verify your ID',
-    heading: 'We could not verify your ID',
-    paragraphs: [
-      `Hi ${p.name}, we could not verify your identity this time.`,
-      'You can upload a new photo and try again.',
-    ],
+    subject: 'We couldn\'t verify your ID this time',
+    heading: 'We couldn\'t verify your ID',
+    paragraphs: [`Hi ${p.name}, we couldn't verify your ID this time. Here's why, and you can try again whenever you're ready.`],
     quote: { label: 'Reason', text: p.reason },
     button: { label: 'Try again', url: `${APP_URL}/verify/identity` },
-    small: ['Need help? Reply to this email.'],
+    small: ['Stuck? Just reply to this email.'],
   }
 }
 
@@ -398,26 +391,28 @@ export function teamInvite(p: {
 
 // ── Account and billing ────────────────────────────────────────
 
-export function welcomeClient(p: { username: string }): EmailContent {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function welcomeClient(_p: { username: string }): EmailContent {
   return {
-    subject: 'Welcome to WorkedWith. Keep your username safe',
-    heading: 'Welcome to WorkedWith',
+    subject: 'Welcome to WorkedWith',
+    heading: 'Your account is ready',
     paragraphs: [
-      'Your account is ready, and it is free for clients, always.',
-      `Your username is **${p.username}**. Keep hold of it. Give it to a tradesperson before a job and they can look you up and see your record. You can find it any time on your dashboard.`,
-      'Tradespeople on WorkedWith are the ones keen to impress and protect their reputation, so ask whoever you hire to log the job here. After each job you and the tradesperson review each other, and neither review shows until both are in.',
+      'Your WorkedWith account is set up, and it\'s free for clients, always.',
+      'When a trade quotes you through WorkedWith, the quote comes here. You can accept it, ask for changes or say no. You approve any extras before the work is done, and you pay by bank transfer straight to the trade, at no extra cost.',
+      'Once the job\'s paid, you review each other. Neither review shows until you\'ve both written yours, so it\'s fair both ways.',
     ],
-    button: { label: 'Go to your dashboard', url: `${APP_URL}/dashboard` },
+    button: { label: 'Go to your account', url: `${APP_URL}/dashboard` },
   }
 }
 
 export function accountDeleted(): EmailContent {
   return {
-    subject: 'Your WorkedWith account has been deleted',
-    heading: 'Your account has been deleted',
+    subject: 'Your WorkedWith account is closed',
+    heading: 'Your account is closed',
     paragraphs: [
-      'Your WorkedWith account is closed and your personal details are removed.',
-      'Reviews you left stay on the other person\'s profile, with your name taken off. If you did not ask for this, reply to this email straight away.',
+      'Your WorkedWith account is closed and your personal details have been removed.',
+      'Reviews you left stay up, with your name taken off.',
+      'Didn\'t ask for this? Reply to this email straight away.',
     ],
   }
 }
@@ -429,11 +424,8 @@ export function adminPhotoReported(p: { where: string; reason: string }): EmailC
     subject: 'Photo reported',
     heading: 'Photo reported',
     internal: true,
-    paragraphs: [
-      `A visitor reported a photo on a ${p.where}.`,
-      p.reason ? `Reason given: ${p.reason}` : 'No reason given.',
-    ],
-    button: { label: 'Review in admin', url: `${APP_URL}/admin/flags` },
+    paragraphs: [`Someone reported a photo on a ${p.where}.`, p.reason ? `Reason: ${p.reason}` : 'No reason given.'],
+    button: { label: 'Open flags', url: `${APP_URL}/admin/flags` },
   }
 }
 
@@ -442,20 +434,17 @@ export function adminIncorrectClaim(p: { reportedBy: string; inviteId: string; j
     subject: 'Incorrect claim reported',
     heading: 'Incorrect claim reported',
     internal: true,
-    paragraphs: [
-      `Reported by: ${p.reportedBy}.`,
-      `Pending invite: ${p.inviteId}. Job: ${p.jobId}.`,
-    ],
-    button: { label: 'Review in admin', url: `${APP_URL}/admin/pending-invites` },
+    paragraphs: [`Reported by ${p.reportedBy}.`, `Invite ${p.inviteId}, job ${p.jobId}.`],
+    button: { label: 'Open pending invites', url: `${APP_URL}/admin/pending-invites` },
   }
 }
 
 export function adminIdSubmitted(p: { name: string; email: string }): EmailContent {
   return {
-    subject: 'ID check waiting in the queue',
-    heading: 'New ID check',
+    subject: 'ID check waiting',
+    heading: 'ID check waiting',
     internal: true,
-    paragraphs: [`${p.name} (${p.email}) has submitted an ID document and a selfie for review.`],
+    paragraphs: [`${p.name} (${p.email}) has sent an ID and a selfie.`],
     button: { label: 'Open the queue', url: `${APP_URL}/admin/verification` },
   }
 }
@@ -469,11 +458,11 @@ export function adminIdSubmitted(p: { name: string; email: string }): EmailConte
 
 export function boostSlotFree(p: { district: string; tradeType: string }): EmailContent {
   return {
-    subject: `A Boosted slot is free in ${p.district}`,
-    heading: `A Boosted slot is free in ${p.district}`,
+    subject: `A boost slot is free in ${p.district}`,
+    heading: `A boost slot is free in ${p.district}`,
     paragraphs: [
-      `You asked us to tell you when a Boosted slot for ${p.tradeType} came up in ${p.district}. One just has.`,
-      'Slots go to whoever boosts first. It is £10 a month and you can stop at any time.',
+      `You asked us to tell you when a boost slot for ${p.tradeType} came up in ${p.district}. One just has.`,
+      'It goes to whoever boosts first. It\'s £10 a month and you can stop any time.',
     ],
     button: { label: 'Boost now', url: `${APP_URL}/profile/areas` },
   }
@@ -483,11 +472,11 @@ export function boostSlotFree(p: { district: string; tradeType: string }): Email
 
 export function bankConnectionReconfirm(): EmailContent {
   return {
-    subject: 'Reconfirm your bank connection',
-    heading: 'Reconfirm your bank connection',
+    subject: 'Your bank link needs reconfirming this week',
+    heading: 'Reconfirm your bank link',
     paragraphs: [
-      'Banks ask you to reconfirm read access every 90 days. Yours is due in the next week.',
-      'It takes one tap. Until then, invoices keep marking themselves paid as normal.',
+      'Banks ask you to reconfirm every 90 days, and yours is due in the next week. It takes one tap.',
+      'Until then, payments into your account keep matching to your invoices as normal.',
     ],
     button: { label: 'Reconfirm', url: `${APP_URL}/profile/getting-paid` },
   }
@@ -495,11 +484,11 @@ export function bankConnectionReconfirm(): EmailContent {
 
 export function bankConnectionLapsed(): EmailContent {
   return {
-    subject: 'Your bank connection has lapsed',
-    heading: 'Automatic matching is paused',
+    subject: 'Your bank link has lapsed',
+    heading: 'Payment matching is paused',
     paragraphs: [
-      'Your bank connection was not reconfirmed, so WorkedWith can no longer see incoming payments.',
-      'Everything else still works and you can mark payments as received yourself. Reconnect any time to switch matching back on.',
+      'Your bank link wasn\'t reconfirmed, so we can\'t see payments coming in any more.',
+      'Everything else works as normal, and you can mark payments as received yourself. Reconnect any time to switch matching back on.',
     ],
     button: { label: 'Reconnect', url: `${APP_URL}/profile/getting-paid` },
   }
@@ -606,17 +595,17 @@ export function clientSaysFinished(p: { name: string; jobType: string; jobId: st
 export function insuranceApproved(): EmailContent {
   return {
     subject: 'Your Insured tag is live',
-    heading: 'You are showing as insured',
-    paragraphs: ['Your Insured tag is now live on your profile.'],
-    button: { label: 'View your profile', url: `${APP_URL}/profile` },
+    heading: 'You\'re showing as insured',
+    paragraphs: ['We\'ve checked your certificate, and the Insured tag is now on your profile.'],
+    button: { label: 'See your profile', url: `${APP_URL}/profile` },
   }
 }
 
 export function insuranceRejected(p: { reason: string }): EmailContent {
   return {
-    subject: "We couldn't add your Insured tag",
-    heading: "We couldn't add your Insured tag",
-    paragraphs: ["We couldn't add your Insured tag. You can upload a new certificate any time."],
+    subject: 'We couldn\'t add your Insured tag',
+    heading: 'We couldn\'t add your Insured tag',
+    paragraphs: ['We couldn\'t accept that certificate. Here\'s why. Upload a new one whenever you\'re ready.'],
     quote: { label: 'Reason', text: p.reason },
     button: { label: 'Upload a new certificate', url: `${APP_URL}/profile/insurance` },
   }
@@ -624,20 +613,19 @@ export function insuranceRejected(p: { reason: string }): EmailContent {
 
 export function insuranceExpiring(p: { date: string; daysLeft: number }): EmailContent {
   return {
-    subject: `Your insurance on WorkedWith runs out in ${p.daysLeft} days`,
+    subject: `Your insurance runs out in ${p.daysLeft} days`,
     heading: 'Keep your Insured tag',
-    paragraphs: [
-      `Your public liability insurance on WorkedWith runs out on ${p.date}. Upload your new certificate to keep your Insured tag.`,
-    ],
-    button: { label: 'Upload my new certificate', url: `${APP_URL}/profile/insurance` },
+    paragraphs: [`The public liability certificate on your profile runs out on ${p.date}. Upload your new one and the Insured tag stays on.`],
+    button: { label: 'Upload your new certificate', url: `${APP_URL}/profile/insurance` },
   }
 }
 
 export function adminInsuranceToCheck(p: { tradeName: string }): EmailContent {
   return {
-    subject: `Insurance certificate to check: ${p.tradeName}`,
+    subject: 'Insurance certificate to check',
     heading: 'Insurance certificate to check',
-    paragraphs: [`**${p.tradeName}** has uploaded a public liability certificate.`],
+    internal: true,
+    paragraphs: [`${p.tradeName} has uploaded a public liability certificate.`],
     button: { label: 'Open the insurance queue', url: `${APP_URL}/admin/insurance` },
   }
 }
@@ -669,9 +657,10 @@ export function jobLinkRequest(p: {
 
 export function adminJobLinkBusy(p: { tradeName: string }): EmailContent {
   return {
-    subject: `Job link busy: ${p.tradeName}`,
+    subject: 'A job link hit its daily limit',
     heading: 'A job link hit its daily limit',
-    paragraphs: [`**${p.tradeName}** has had 30 job link requests in 24 hours, so the link is showing "try again tomorrow". It could be a lot of real customers or someone abusing it.`],
+    internal: true,
+    paragraphs: [`${p.tradeName} has had 30 job link requests in 24 hours, so the link now says "try again tomorrow". Could be lots of real customers, could be abuse.`],
     button: { label: 'Open admin', url: `${APP_URL}/admin` },
   }
 }
@@ -684,16 +673,18 @@ export function adminWeeklyDigest(p: {
   clicks: number
   gaps: { district: string; category: string; searches: number; trades: number }[]
 }): EmailContent {
-  const change = p.prevSearches === 0 ? (p.searches > 0 ? 'new this week' : 'no change') : `${p.searches >= p.prevSearches ? '+' : ''}${Math.round(((p.searches - p.prevSearches) / p.prevSearches) * 100)}% on the week before`
+  const pct = p.prevSearches === 0 ? 0 : Math.round(((p.searches - p.prevSearches) / p.prevSearches) * 100)
+  const change = p.prevSearches === 0 ? (p.searches > 0 ? 'new this week' : 'no change') : pct === 0 ? 'same as the week before' : `${Math.abs(pct)}% ${pct > 0 ? 'up' : 'down'} on the week before`
   const gapLines = p.gaps.length === 0
     ? ['No gaps this week.']
     : p.gaps.map(g => `${g.district} ${g.category}: ${g.searches} search${g.searches === 1 ? '' : 'es'}, ${g.trades} claimed trade${g.trades === 1 ? '' : 's'}`)
   return {
-    subject: `Last week: ${p.searches} client searches in ${p.districts.join(' and ')}`,
-    heading: 'Your weekly search report',
+    subject: `Weekly search report: ${p.searches} searches`,
+    heading: 'Weekly search report',
+    internal: true,
     paragraphs: [
       `**${p.districts.join(', ')}**, last 7 days: **${p.searches} searches** (${change}), **${p.unique} unique searchers**, **${p.clicks} contact clicks**.`,
-      `Top gaps (searched for, fewer than 3 claimed trades):\n${gapLines.join('\n')}`,
+      `Top gaps, where people searched but there are fewer than 3 claimed trades:\n${gapLines.join('\n')}`,
     ],
     button: { label: 'Open search analytics', url: `${APP_URL}/admin/analytics` },
   }
@@ -702,11 +693,11 @@ export function adminWeeklyDigest(p: {
 export function reviewResponded(p: { responderName: string; response: string; jobId: string }): EmailContent {
   return {
     subject: `${p.responderName} has replied to your review`,
-    heading: 'They have replied',
+    heading: `${p.responderName} has replied`,
     paragraphs: [
-      `**${p.responderName}** has replied to the review you left. Their reply is public, sits under your review, and cannot be changed.`,
+      `${p.responderName} has replied to the review you left. The reply shows under your review, and it can't be changed.`,
       `"${p.response}"`,
     ],
-    button: { label: 'View the job', url: job(p.jobId) },
+    button: { label: 'See the job', url: job(p.jobId) },
   }
 }
