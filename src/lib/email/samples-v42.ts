@@ -9,19 +9,19 @@ const client = 'Sam Miller'
 const title = 'Bathroom refit'
 const link = `${APP_URL}/open/sample`
 const payee = { accountName: 'Brown Leigh Construction Ltd', sortCode: '401276', accountNumber: '41234567' }
-const inv = { business: biz, invoiceNumber: 'BLC0012', balancePence: 185000, dueOn: '12 January', link, payee, requestedByTrade: false }
+const inv = { business: biz, invoiceNumber: 'BLC0012', balancePence: 185000, dueOn: '12th January', link, payee, requestedByTrade: false }
 
 const G = { quotes: 'Quotes', job: 'Job progress', money: 'Money', chase: 'Chasing', reviews: 'Reviews (paid jobs)', req: 'Quote requests' }
 
 export const EMAIL_SAMPLES_V42: EmailSample[] = [
-  { id: 'Q1', group: G.quotes, label: 'Quote sent', to: 'Client', content: v.quoteSentEmail({ business: biz, title, totalPence: 640000, link, updated: false, validUntil: '24 December' }) },
-  { id: 'Q2', group: G.quotes, label: 'Quote updated (new version)', to: 'Client', content: v.quoteSentEmail({ business: biz, title, totalPence: 610000, link, updated: true, validUntil: '24 December' }) },
-  { id: 'Q2b', group: G.quotes, label: 'Work already done: confirm and pay', to: 'Client', content: v.quoteSentEmail({ business: biz, title: 'Replace kitchen tap', totalPence: 18000, link, updated: false, validUntil: '24 December', workDone: true }) },
-  { id: 'Q3', group: G.quotes, label: 'Follow up: opened, no answer', to: 'Client', content: v.quoteNudgeEmail({ business: biz, title, link, kind: 'viewed', expiresOn: '24 December' }) },
-  { id: 'Q4', group: G.quotes, label: 'Follow up: never opened', to: 'Client', content: v.quoteNudgeEmail({ business: biz, title, link, kind: 'unopened', expiresOn: '24 December' }) },
-  { id: 'Q5', group: G.quotes, label: 'Follow up: about to end', to: 'Client', content: v.quoteNudgeEmail({ business: biz, title, link, kind: 'expiring', expiresOn: '24 December' }) },
-  { id: 'Q6', group: G.quotes, label: 'Deposit due (on accepting)', to: 'Client', content: v.depositDueEmail({ business: biz, title, depositPence: 80000, link, day: 0, expiresOn: '1 December' }) },
-  { id: 'Q7', group: G.quotes, label: 'Deposit reminder (days 1, 3 and 6)', to: 'Client', content: v.depositDueEmail({ business: biz, title, depositPence: 80000, link, day: 3, expiresOn: '1 December' }) },
+  { id: 'Q1', group: G.quotes, label: 'Quote sent', to: 'Client', content: v.quoteSentEmail({ business: biz, title, totalPence: 640000, link, updated: false, validUntil: '24th December' }) },
+  { id: 'Q2', group: G.quotes, label: 'Quote updated (new version)', to: 'Client', content: v.quoteSentEmail({ business: biz, title, totalPence: 610000, link, updated: true, validUntil: '24th December' }) },
+  { id: 'Q2b', group: G.quotes, label: 'Work already done: confirm and pay', to: 'Client', content: v.quoteSentEmail({ business: biz, title: 'Replace kitchen tap', totalPence: 18000, link, updated: false, validUntil: '24th December', workDone: true }) },
+  { id: 'Q3', group: G.quotes, label: 'Follow up: opened, no answer', to: 'Client', content: v.quoteNudgeEmail({ business: biz, title, link, kind: 'viewed', expiresOn: '24th December' }) },
+  { id: 'Q4', group: G.quotes, label: 'Follow up: never opened', to: 'Client', content: v.quoteNudgeEmail({ business: biz, title, link, kind: 'unopened', expiresOn: '24th December' }) },
+  { id: 'Q5', group: G.quotes, label: 'Follow up: about to end', to: 'Client', content: v.quoteNudgeEmail({ business: biz, title, link, kind: 'expiring', expiresOn: '24th December' }) },
+  { id: 'Q6', group: G.quotes, label: 'Deposit due (on accepting)', to: 'Client', content: v.depositDueEmail({ business: biz, title, depositPence: 80000, link, day: 0, expiresOn: '1st December' }) },
+  { id: 'Q7', group: G.quotes, label: 'Deposit reminder (days 1, 3 and 6)', to: 'Client', content: v.depositDueEmail({ business: biz, title, depositPence: 80000, link, day: 3, expiresOn: '1st December' }) },
   { id: 'Q8', group: G.quotes, label: 'Quote ended: deposit not paid', to: 'Client', content: v.quoteExpiredClientEmail({ business: biz, title, reason: 'deposit' }) },
   { id: 'Q8b', group: G.quotes, label: 'Quote ended: past its date', to: 'Client', content: v.quoteExpiredClientEmail({ business: biz, title, reason: 'validity' }) },
   { id: 'Q9', group: G.quotes, label: 'Quote opened', to: 'Trade', content: v.tradeQuoteEventEmail({ title, client, event: 'viewed', jobId: 'sample' }) },
@@ -31,13 +31,13 @@ export const EMAIL_SAMPLES_V42: EmailSample[] = [
   { id: 'Q13', group: G.quotes, label: 'Quote ended without an answer', to: 'Trade', content: v.tradeQuoteEventEmail({ title, client, event: 'expired', jobId: 'sample' }) },
   { id: 'Q14', group: G.quotes, label: 'Deposit not paid in 7 days', to: 'Trade', content: v.tradeQuoteEventEmail({ title, client, event: 'deposit_expired', jobId: 'sample' }) },
 
-  { id: 'J1', group: G.job, label: 'Start date suggested', to: 'Client', content: v.jobEventClientEmail({ business: biz, title, link, event: 'start_proposed', date: 'Monday 11 January' }) },
-  { id: 'J2', group: G.job, label: 'Start date agreed', to: 'Client', content: v.jobEventClientEmail({ business: biz, title, link, event: 'start_confirmed', date: 'Monday 11 January' }) },
+  { id: 'J1', group: G.job, label: 'Start date suggested', to: 'Client', content: v.jobEventClientEmail({ business: biz, title, link, event: 'start_proposed', date: 'Monday 11th January' }) },
+  { id: 'J2', group: G.job, label: 'Start date agreed', to: 'Client', content: v.jobEventClientEmail({ business: biz, title, link, event: 'start_confirmed', date: 'Monday 11th January' }) },
   { id: 'J3', group: G.job, label: 'Materials ordered', to: 'Client', content: v.jobEventClientEmail({ business: biz, title, link, event: 'materials_ordered' }) },
   { id: 'J4', group: G.job, label: 'Start within 14 days?', to: 'Client', content: v.jobEventClientEmail({ business: biz, title, link, event: 'consent_requested' }) },
   { id: 'J5', group: G.job, label: 'Work started', to: 'Client', content: v.jobEventClientEmail({ business: biz, title, link, event: 'started' }) },
-  { id: 'J6', group: G.job, label: 'Client confirmed the date', to: 'Trade', content: v.jobEventTradeEmail({ client, title, jobId: 'sample', event: 'start_confirmed', date: 'Monday 11 January' }) },
-  { id: 'J7', group: G.job, label: 'Client suggested another date', to: 'Trade', content: v.jobEventTradeEmail({ client, title, jobId: 'sample', event: 'start_countered', date: 'Wednesday 13 January' }) },
+  { id: 'J6', group: G.job, label: 'Client confirmed the date', to: 'Trade', content: v.jobEventTradeEmail({ client, title, jobId: 'sample', event: 'start_confirmed', date: 'Monday 11th January' }) },
+  { id: 'J7', group: G.job, label: 'Client suggested another date', to: 'Trade', content: v.jobEventTradeEmail({ client, title, jobId: 'sample', event: 'start_countered', date: 'Wednesday 13th January' }) },
   { id: 'J8', group: G.job, label: 'Client agreed to an early start', to: 'Trade', content: v.jobEventTradeEmail({ client, title, jobId: 'sample', event: 'consent_given' }) },
   { id: 'J9', group: G.job, label: 'Change to approve', to: 'Client', content: v.variationClientEmail({ business: biz, title, description: 'Move the radiator to the other wall', amountPence: 28000, link }) },
   { id: 'J10', group: G.job, label: 'Change that lowers the price', to: 'Client', content: v.variationClientEmail({ business: biz, title, description: 'Reuse the existing towel rail', amountPence: -9000, link }) },
@@ -65,7 +65,7 @@ export const EMAIL_SAMPLES_V42: EmailSample[] = [
   { id: 'M9', group: G.money, label: 'Trade recorded a payment, please confirm', to: 'Client', content: v.confirmPaymentClientEmail({ business: biz, amountPence: 50000, method: 'cash', link, kind: 'paid_elsewhere' }) },
   { id: 'M10', group: G.money, label: 'Refund sent, please confirm', to: 'Client', content: v.confirmPaymentClientEmail({ business: biz, amountPence: 50000, method: 'bank transfer', link, kind: 'refund' }) },
   { id: 'M11', group: G.money, label: 'Card payment disputed', to: 'Trade', content: v.chargebackTradeEmail({ amountPence: 185000, jobId: 'sample', dueOn: null, reminder: false }) },
-  { id: 'M12', group: G.money, label: 'Dispute evidence due in 3 days', to: 'Trade', content: v.chargebackTradeEmail({ amountPence: 185000, jobId: 'sample', dueOn: '15/01/2027', reminder: true }) },
+  { id: 'M12', group: G.money, label: 'Dispute evidence due in 3 days', to: 'Trade', content: v.chargebackTradeEmail({ amountPence: 185000, jobId: 'sample', dueOn: '15th January', reminder: true }) },
 
   { id: 'C1', group: G.chase, label: '2 days before due', to: 'Client', content: v.chaseEmail({ ...inv, step: 'heads_up' }) },
   { id: 'C2', group: G.chase, label: 'Due today', to: 'Client', content: v.chaseEmail({ ...inv, step: 'due_today' }) },
@@ -74,11 +74,11 @@ export const EMAIL_SAMPLES_V42: EmailSample[] = [
   { id: 'C5', group: G.chase, label: '14 days late, final reminder', to: 'Client', content: v.chaseEmail({ ...inv, step: 'final' }) },
   { id: 'C6', group: G.chase, label: 'Final reminder, stage not approved', to: 'Client', content: v.chaseEmail({ ...inv, step: 'final', requestedByTrade: true }) },
   { id: 'C7', group: G.chase, label: '21 days late: letter before action available', to: 'Trade', content: v.lbaPromptTradeEmail({ client, invoiceNumber: 'BLC0012', balancePence: 185000, jobId: 'sample' }) },
-  { id: 'C8', group: G.chase, label: 'Letter before action (formal)', to: 'Client', content: v.lbaClientEmail({ business: biz, balancePence: 185000, respondBy: '10 February 2027', link }) },
+  { id: 'C8', group: G.chase, label: 'Letter before action (formal)', to: 'Client', content: v.lbaClientEmail({ business: biz, balancePence: 185000, respondBy: '10th February 2027', link }) },
 
-  { id: 'R5', group: G.reviews, label: 'Reviews open', to: 'Either side', content: v.reviewWindowEmail({ other: biz, title, link, kind: 'open', closesOn: '26 January' }) },
-  { id: 'R6', group: G.reviews, label: 'Review reminder', to: 'Either side', content: v.reviewWindowEmail({ other: biz, title, link, kind: 'reminder', closesOn: '26 January' }) },
-  { id: 'R7', group: G.reviews, label: 'Reviews published', to: 'Either side', content: v.reviewWindowEmail({ other: biz, title, link, kind: 'published', closesOn: '26 January' }) },
+  { id: 'R5', group: G.reviews, label: 'Reviews open', to: 'Either side', content: v.reviewWindowEmail({ other: biz, title, link, kind: 'open', closesOn: '26th January' }) },
+  { id: 'R6', group: G.reviews, label: 'Review reminder', to: 'Either side', content: v.reviewWindowEmail({ other: biz, title, link, kind: 'reminder', closesOn: '26th January' }) },
+  { id: 'R7', group: G.reviews, label: 'Reviews published', to: 'Either side', content: v.reviewWindowEmail({ other: biz, title, link, kind: 'published', closesOn: '26th January' }) },
 ]
 
 export const SMS_SAMPLES_V42: SmsSample[] = [
@@ -86,7 +86,7 @@ export const SMS_SAMPLES_V42: SmsSample[] = [
   { id: 'S11', label: 'Quote updated', to: 'Client', text: s.smsQuoteSent(biz, link, true) },
   { id: 'S12', label: 'Quote reminder', to: 'Client', text: s.smsQuoteNudge(biz, link) },
   { id: 'S13', label: 'Deposit due', to: 'Client', text: s.smsDepositDue(biz, link) },
-  { id: 'S14', label: 'Start date suggested', to: 'Client', text: s.smsStartProposed(biz, 'Monday 11 January', link) },
+  { id: 'S14', label: 'Start date suggested', to: 'Client', text: s.smsStartProposed(biz, 'Monday 11th January', link) },
   { id: 'S15', label: 'Start within 14 days?', to: 'Client', text: s.smsConsentRequested(biz, link) },
   { id: 'S16', label: 'Invoice sent', to: 'Client', text: s.smsInvoiceIssued(biz, 'BLC0012', link) },
   { id: 'S17', label: 'Stage finished', to: 'Client', text: s.smsStageDone(biz, 'First fix plumbing', link) },

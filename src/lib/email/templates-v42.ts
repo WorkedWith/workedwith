@@ -2,6 +2,7 @@
 // never naming the card processor. Messages to clients are sent in the trade's name by messageClient().
 
 import { APP_URL } from '@/lib/app-url'
+import { ukDate } from '@/lib/email/format'
 import { formatPence } from '@/lib/money'
 import type { EmailContent } from '@/lib/email/layout'
 
@@ -158,7 +159,7 @@ function payLines(payee: Payee, reference: string): string[] {
 const NOT_APPROVED = 'This is marked "Payment requested by the trade. Not approved by the client". You can still approve the stage, or keep your issue open, in your account.'
 
 export function invoiceIssuedEmail(p: { business: string; invoiceNumber: string; description: string; totalPence: number; dueAt: string; link: string; payee: Payee; requestedByTrade: boolean }): EmailContent {
-  const due = new Date(p.dueAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
+  const due = ukDate(p.dueAt)
   return {
     subject: `Invoice ${p.invoiceNumber} from ${p.business}`,
     preheader: `${formatPence(p.totalPence)}, due by ${due}`,

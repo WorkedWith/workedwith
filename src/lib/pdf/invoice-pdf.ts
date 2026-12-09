@@ -1,10 +1,11 @@
 import { PdfWriter } from './writer'
+import { ukDate } from '@/lib/email/format'
 import { formatPenceExact } from '@/lib/money'
 import { formatSortCode } from '@/lib/getting-paid/bank-format'
 import { paidLine, type InvoiceDoc } from '@/lib/invoices/document'
 import type { CreditNote } from '@/types/v42'
 
-const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+const date = (iso: string) => ukDate(iso, { year: true })
 
 /** Invoice PDF. Meets the HMRC VAT invoice fields when the trade is VAT registered (PRD 11). */
 export async function renderInvoicePdf(d: InvoiceDoc, w?: PdfWriter): Promise<PdfWriter> {

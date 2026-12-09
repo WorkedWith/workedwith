@@ -1,4 +1,5 @@
 import type { EmailContent } from '@/lib/email/layout'
+import { ukDate } from '@/lib/email/format'
 import type { OutreachEmail } from '@/lib/email/outreach'
 import { APP_URL } from '@/lib/app-url'
 import { companyLine } from '@/lib/company'
@@ -24,9 +25,9 @@ export function firstName(fullName: string | null | undefined): string {
   return fullName?.trim().split(/\s+/)[0] || 'there'
 }
 
-/** "8 January", in UK time. */
+/** "8th January", in UK time. */
 export function dayMonth(d: Date | string): string {
-  return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Europe/London' })
+  return ukDate(d)
 }
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
@@ -46,7 +47,7 @@ function note(e: Pick<OutreachEmail, 'subject' | 'preheader' | 'paragraphs'>, un
   return {
     ...e,
     signature: ['Adam', 'WorkedWith'],
-    smallPrint: `You're getting this because you have a WorkedWith account. Don't want tips and check ins? Switch them off: ${unsubscribeUrl}${company ? ` ${company}` : ''}`,
+    smallPrint: `You're getting this because you have a WorkedWith account. Don't want tips and check ins? [Switch them off here](${unsubscribeUrl}).${company ? ` ${company}` : ''} [Privacy policy](https://workedwith.co.uk/privacy)`,
   }
 }
 
@@ -160,7 +161,7 @@ export function launchDayNote(p: { name: string | null; founding: boolean }): Ou
       `Sign up: ${TRADE_LINKS.joinTrade}`,
     ],
     signature: ['Adam', 'WorkedWith'],
-    smallPrint: `You're getting this because you joined the early access list at workedwith.co.uk. Reply "remove" and we'll take you off the list.${company ? ` ${company}` : ''}`,
+    smallPrint: `You're getting this because you joined the early access list at workedwith.co.uk. Reply "remove" and we'll take you off the list.${company ? ` ${company}` : ''} [Privacy policy](https://workedwith.co.uk/privacy)`,
   }
 }
 
@@ -196,6 +197,7 @@ export function firstOnePaidEmail(p: { client: string; job: string; jobId: strin
 export function lastDayEmail(): EmailContent {
   return {
     subject: 'Your free trial ends today',
+    preheader: 'Add a card today and nothing changes.',
     heading: 'Last day of your free trial',
     paragraphs: [
       'Your free trial ends tonight. Add a card today and nothing changes.',
@@ -210,6 +212,7 @@ export function lastDayEmail(): EmailContent {
 export function cardAddedEmail(p: { freeUntil: string | null }): EmailContent {
   return {
     subject: 'You\'re all set',
+    preheader: p.freeUntil ? `Nothing to pay until ${p.freeUntil}.` : 'Your plan is active.',
     heading: 'Thanks, you\'re all set',
     paragraphs: [
       p.freeUntil
@@ -224,6 +227,7 @@ export function cardAddedEmail(p: { freeUntil: string | null }): EmailContent {
 export function paymentFailedEmail(): EmailContent {
   return {
     subject: 'Your WorkedWith payment didn\'t go through',
+    preheader: 'We\'ll try again automatically. Here\'s the quickest fix.',
     heading: 'Your payment didn\'t go through',
     paragraphs: [
       'We couldn\'t take this month\'s £19.99. We\'ll try again automatically over the next few days, so there may be nothing to do.',
@@ -236,6 +240,7 @@ export function paymentFailedEmail(): EmailContent {
 export function planCancelledEmail(p: { endsOn: string }): EmailContent {
   return {
     subject: 'Your plan is cancelled',
+    preheader: `Everything keeps working until ${p.endsOn}.`,
     heading: 'Your plan is cancelled',
     paragraphs: [
       `You won't be charged again, and everything keeps working until ${p.endsOn}.`,
@@ -251,6 +256,7 @@ export function planCancelledEmail(p: { endsOn: string }): EmailContent {
 export function freeAccessStartedEmail(p: { endsOn: string }): EmailContent {
   return {
     subject: `WorkedWith is free for you until ${p.endsOn}`,
+    preheader: 'Everything included, no card needed.',
     heading: `Free until ${p.endsOn}`,
     paragraphs: [
       `Good news. Your account is free until ${p.endsOn}, with everything included and no card needed. To keep going after that, add a card any time. It's £19.99 a month.`,
@@ -262,6 +268,7 @@ export function freeAccessStartedEmail(p: { endsOn: string }): EmailContent {
 export function freeAccessEndingEmail(p: { endsOn: string; daysLeft: 14 | 3 }): EmailContent {
   return {
     subject: p.daysLeft === 14 ? `Your free access ends on ${p.endsOn}` : '3 days left of your free access',
+    preheader: 'Add a card before then and nothing changes.',
     heading: p.daysLeft === 14 ? `Your free access ends on ${p.endsOn}` : '3 days left of your free access',
     paragraphs: [
       `Your free access ends on ${p.endsOn}. Add a card before then and nothing changes. If you don't, your profile comes out of the directory and you can't send new quotes. Your jobs, invoices and reviews stay put.`,
@@ -273,6 +280,7 @@ export function freeAccessEndingEmail(p: { endsOn: string; daysLeft: 14 | 3 }): 
 export function freeAccessEndedEmail(p: { endsOn: string }): EmailContent {
   return {
     subject: 'Your free access has ended',
+    preheader: 'Nothing\'s been deleted. Add a card to pick up where you left off.',
     heading: 'Your free access has ended',
     paragraphs: [
       `Your free access ended on ${p.endsOn}, so your account is paused. Nothing's been deleted, and clients can still pay what you've already sent. Add a card and you're straight back where you left off.`,

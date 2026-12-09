@@ -34,6 +34,10 @@ export type EmailContent = {
   stranger?: { why: string; removeUrl?: string }
   /** Internal alerts: no marketing footer. */
   internal?: boolean
+  /** Paragraphs shown after the button, for example a sign off. */
+  afterButton?: string[]
+  /** The small print already carries the privacy link and company details: footer shows just the tagline. */
+  ownSmallPrint?: boolean
 }
 
 export type RenderedEmail = { subject: string; html: string; text: string }
@@ -50,12 +54,19 @@ export function esc(value: string): string {
     .replace(/'/g, '&#39;')
 }
 
+const LINK = 'color:#1D4ED8;text-decoration:underline;'
+
+/** Escapes, then **bold**, [words](url) links and bare web addresses. New lines become line breaks. */
 function rich(value: string): string {
-  return esc(value).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+  return esc(value)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, words: string, url: string) => `<a href="${url}" style="${LINK}">${words}</a>`)
+    .replace(/(^|[\s(])(https?:\/\/[^\s<>()]+[^\s<>().,!?;:'"])/g, (_, pre: string, url: string) => `${pre}<a href="${url}" style="${LINK}">${url}</a>`)
+    .replace(/\n/g, '<br>')
 }
 
 function plain(value: string): string {
-  return value.replace(/\*\*(.+?)\*\*/g, '$1')
+  return value.replace(/\*\*(.+?)\*\*/g, '$1').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '$1 ($2)')
 }
 
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
@@ -100,6 +111,10 @@ export function renderEmail(c: EmailContent): RenderedEmail {
       </td></tr></table>`
     : ''
 
+  const afterButton = (c.afterButton ?? [])
+    .map(p => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#374151;">${rich(p)}</p>`)
+    .join('')
+
   const smallLines: string[] = [...(c.small ?? [])]
   const small = smallLines
     .map(
@@ -129,8 +144,12 @@ export function renderEmail(c: EmailContent): RenderedEmail {
   const company = companyLine()
   const footer = c.internal
     ? ''
+    : c.ownSmallPrint
+    ? `<tr><td style="padding:14px 28px 22px;border-top:1px solid #F3F4F6;">
+        <p style="margin:0;font-size:12px;color:#9CA3AF;text-align:center;">WorkedWith. Know who you're working with.</p>
+      </td></tr>`
     : `<tr><td style="padding:14px 28px 22px;border-top:1px solid #F3F4F6;">
-        <p style="margin:0 0 6px;font-size:12px;color:#9CA3AF;text-align:center;">WorkedWith. Know who you are working with.</p>
+        <p style="margin:0 0 6px;font-size:12px;color:#9CA3AF;text-align:center;">WorkedWith. Know who you're working with.</p>
         <p style="margin:0;font-size:12px;color:#9CA3AF;text-align:center;">
           <a href="${privacy}" style="color:#9CA3AF;">Privacy</a> &nbsp;&middot;&nbsp; <a href="${terms}" style="color:#9CA3AF;">Terms</a> &nbsp;&middot;&nbsp; Reply to this email to reach us
         </p>${company ? `
@@ -146,22 +165,23 @@ ${c.preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0
   <span style="font-size:22px;font-weight:700;color:#ffffff;">Worked<span style="color:${AMBER};">With</span></span>
 </td></tr>
 <tr><td style="padding:30px 28px 22px;">
-  <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;color:${NAVY};text-align:center;">${esc(c.heading)}</h1>
-  ${paragraphs}${list}${closing}${quote}${button}${small}${strangerHtml}
+  ${c.heading ? `<h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;color:${NAVY};text-align:center;">${esc(c.heading)}</h1>` : ''}
+  ${paragraphs}${list}${closing}${quote}${button}${afterButton}${small}${strangerHtml}
 </td></tr>
 ${footer}
 </table>
 </td></tr></table>
 </body></html>`
 
-  const textParts: string[] = [c.heading, '', ...c.paragraphs.map(plain)]
+  const textParts: string[] = [...(c.heading ? [c.heading, ''] : []), ...c.paragraphs.map(plain)]
   if (c.list?.length) textParts.push('', ...c.list.map(i => `* ${plain(i)}`))
   if (c.closing?.length) textParts.push('', ...c.closing.map(plain))
   if (c.quote) textParts.push('', `${c.quote.label}: ${c.quote.text}`)
   if (c.button) textParts.push('', `${c.button.label}: ${c.button.url}`)
+  if (c.afterButton?.length) textParts.push('', ...c.afterButton.map(plain))
   if (smallLines.length) textParts.push('', ...smallLines.map(plain))
   if (strangerText.length) textParts.push('', ...strangerText)
-  if (!c.internal) textParts.push('', 'WorkedWith. Know who you are working with.', `Privacy: ${privacy}`, ...(company ? [company] : []))
+  if (!c.internal) textParts.push('', "WorkedWith. Know who you're working with.", ...(c.ownSmallPrint ? [] : [`Privacy: ${privacy}`, ...(company ? [company] : [])]))
 
   return { subject: c.subject, html, text: textParts.join('\n') }
 }

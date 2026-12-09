@@ -2,6 +2,7 @@
 // review (PRD 19 item 3); every string lives here so it can be changed in one place.
 
 import { formatPence } from '@/lib/money'
+import { ukDate } from '@/lib/email/format'
 import type { ClientKind, DepositFor, NonRefundableFrom, PlannedStartType, TermsSnapshot } from '@/types/v42'
 
 export const STANDARD_TERMS_VERSION = '2026-11-v1'
@@ -67,7 +68,7 @@ export function personNonRefundableNote(from: NonRefundableFrom | null): string 
 
 export function plannedStartWording(type: PlannedStartType, date: string | null): string {
   if (type === 'asap') return 'Planned start: as soon as possible'
-  if (type === 'date' && date) return `Planned start: ${new Date(date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`
+  if (type === 'date' && date) return `Planned start: ${ukDate(date, { weekday: true, year: true })}`
   return 'Start date to be agreed'
 }
 

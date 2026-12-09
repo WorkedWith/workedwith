@@ -1,4 +1,5 @@
 import type { createAdminClient } from '@/lib/supabase/admin'
+import { ukDate } from '@/lib/email/format'
 import { messageClient, messageTrade, getTradeSender } from '@/lib/messages/send'
 import { createAccessLink } from '@/lib/clients/accounts'
 import { reviewWindowEmail } from '@/lib/email/templates-v42'
@@ -13,7 +14,7 @@ export type WindowReason = 'paid' | 'overdue_30_days' | 'cancelled_after_start'
 export type ReviewLabel = 'paid_job' | 'unpaid' | 'ended_early'
 
 const WINDOW_DAYS = 14
-const fmt = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
+const fmt = (d: Date) => ukDate(d)
 
 export function labelFor(reason: WindowReason, jobStatus: string): ReviewLabel {
   if (jobStatus === 'paid') return 'paid_job'

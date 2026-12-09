@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { ukDate } from '@/lib/email/format'
 import { getUserSession } from '@/lib/auth/require-trade'
 import { buildLbaData } from '@/lib/legal/lba'
 import { createAccessLink } from '@/lib/clients/accounts'
@@ -45,11 +46,11 @@ export async function sendLetterBeforeAction(jobId: string, includeInterest: boo
     generated_at: now, sent_at: now, response_due_at: d.respondBy, created_by: c.userId,
   }).select('id').single()
   if (!doc) return { ok: false, error: 'We could not save the letter. Please try again.' }
-  await logJobEvent(c.admin, jobId, 'lba_sent', `Letter before action sent (${d.version} version). Response due by ${new Date(d.respondBy).toLocaleDateString('en-GB')}.`, c.userId)
+  await logJobEvent(c.admin, jobId, 'lba_sent', `Letter before action sent (${d.version} version). Response due by ${ukDate(d.respondBy, { year: true })}.`, c.userId)
   if (c.job.client_user_id) {
     const sender = await getTradeSender(c.admin, c.userId)
     const link = await createAccessLink(c.admin, { clientUserId: c.job.client_user_id, purpose: 'invoice', targetPath: `/my/letters/${doc.id}`, createdBy: c.userId })
-    await messageClient(c.admin, { tradeUserId: c.userId, clientUserId: c.job.client_user_id, email: lbaClientEmail({ business: sender.businessName, balancePence: d.totalPence, respondBy: new Date(d.respondBy).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), link }) })
+    await messageClient(c.admin, { tradeUserId: c.userId, clientUserId: c.job.client_user_id, email: lbaClientEmail({ business: sender.businessName, balancePence: d.totalPence, respondBy: ukDate(d.respondBy, { year: true }), link }) })
   }
   revalidatePath(`/jobs/${jobId}`)
   return { ok: true }

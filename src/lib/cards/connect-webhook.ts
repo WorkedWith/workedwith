@@ -1,4 +1,5 @@
 import type Stripe from 'stripe'
+import { ukDate } from '@/lib/email/format'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { recordPayment } from '@/lib/payments/apply'
 import { messageTrade } from '@/lib/messages/send'
@@ -56,7 +57,7 @@ export async function openChargeback(admin: AdminClient, paymentIntentId: string
   await logJobEvent(admin, payment.job_id, 'chargeback', 'The client disputed a card payment with their bank', null)
   await messageTrade(admin, {
     tradeUserId: job.trade_user_id, type: 'payment', title: 'A card payment has been disputed', body: 'We\'ve put the evidence together. Check it and send it before the deadline.', link: `/jobs/${payment.job_id}`,
-    email: chargebackTradeEmail({ amountPence: amount, jobId: payment.job_id, dueOn: dueAt ? new Date(dueAt).toLocaleDateString('en-GB') : null, reminder: false }),
+    email: chargebackTradeEmail({ amountPence: amount, jobId: payment.job_id, dueOn: dueAt ? ukDate(dueAt) : null, reminder: false }),
     sms: smsChargeback(`${APP_URL}/jobs/${payment.job_id}`),
   })
 }
@@ -92,7 +93,7 @@ export async function runChargebackReminders(admin: AdminClient): Promise<number
   const { data } = await admin.from('chargebacks').select('*').is('evidence_submitted_at', null).is('closed_at', null).is('deadline_reminder_sent_at', null).lte('evidence_due_at', soon)
   for (const cb of data ?? []) {
     await admin.from('chargebacks').update({ deadline_reminder_sent_at: new Date().toISOString() }).eq('id', cb.id)
-    await messageTrade(admin, { tradeUserId: cb.trade_id, type: 'payment', title: 'Dispute evidence is due in 3 days', body: '', link: `/jobs/${cb.job_id}`, email: chargebackTradeEmail({ amountPence: cb.amount_pence, jobId: cb.job_id, dueOn: cb.evidence_due_at ? new Date(cb.evidence_due_at).toLocaleDateString('en-GB') : null, reminder: true }), sms: smsChargeback(`${APP_URL}/jobs/${cb.job_id}`) })
+    await messageTrade(admin, { tradeUserId: cb.trade_id, type: 'payment', title: 'Dispute evidence is due in 3 days', body: '', link: `/jobs/${cb.job_id}`, email: chargebackTradeEmail({ amountPence: cb.amount_pence, jobId: cb.job_id, dueOn: cb.evidence_due_at ? ukDate(cb.evidence_due_at) : null, reminder: true }), sms: smsChargeback(`${APP_URL}/jobs/${cb.job_id}`) })
   }
   return (data ?? []).length
 }

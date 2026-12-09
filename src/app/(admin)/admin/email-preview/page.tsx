@@ -23,7 +23,7 @@ export default function EmailPreviewPage() {
       <section className="mb-10">
         <h2 className="mb-1 text-lg font-semibold text-gray-900">Seeded outreach</h2>
         <p className="mb-3 text-xs text-gray-500">
-          Plain emails from {outreachFrom().from}, no tracking, scheduled for 07:00 on weekdays.
+          Branded emails from {outreachFrom().from}, replies to {outreachFrom().replyTo}, no tracking, scheduled for 07:00 on weekdays.
           {!companyDetails() && <strong className="text-red-700"> Company details are not set in Vercel, so outreach will not send (shown here as placeholders).</strong>}
         </p>
         <div className="space-y-6">
@@ -49,7 +49,7 @@ export default function EmailPreviewPage() {
       <section className="mb-10">
         <h2 className="mb-1 text-lg font-semibold text-gray-900">Notes from Adam to trades</h2>
         <p className="mb-3 text-xs text-gray-500">
-          Plain emails from {notesFrom().from}. Scheduled ones go at 07:00 on weekdays. Skipped when a trade switches tips off, except Welcome.
+          Branded emails from {notesFrom().from}, replies to {notesFrom().replyTo}. Scheduled ones go at 07:00 on weekdays. Skipped when a trade switches tips off, except Welcome.
           The branded trade account emails are further down.
         </p>
         <div className="space-y-6">

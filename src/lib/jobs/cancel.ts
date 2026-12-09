@@ -1,4 +1,5 @@
 import type { Job } from '@/types/database'
+import { ukDate } from '@/lib/email/format'
 import type { PaymentStage, Quote } from '@/types/v42'
 
 export type DepositPosition = { outcome: 'none' | 'refund_due' | 'retained' | 'needs_trade_answer'; explanation: string }
@@ -25,11 +26,11 @@ export function depositPosition(job: Pick<Job, 'materials_ordered_at' | 'started
     }
     if (from === 'work_started') {
       // Work can only start inside the 14 days at the client's request, and they then pay for work done
-      return { outcome: 'retained', explanation: `Work started on ${new Date(reachedAt).toLocaleDateString('en-GB')} because the client asked for an early start. The client pays for the work done, so the trade keeps the deposit up to the value of that work.` }
+      return { outcome: 'retained', explanation: `Work started on ${ukDate(reachedAt)} because the client asked for an early start. The client pays for the work done, so the trade keeps the deposit up to the value of that work.` }
     }
     return { outcome: 'refund_due', explanation: 'This was cancelled within the 14 day cancellation period, so the deposit needs refunding.' }
   }
-  const when = from === 'payment' ? 'once it was paid' : from === 'materials_ordered' ? `when materials were ordered on ${new Date(reachedAt).toLocaleDateString('en-GB')}` : `when work started on ${new Date(reachedAt).toLocaleDateString('en-GB')}`
+  const when = from === 'payment' ? 'once it was paid' : from === 'materials_ordered' ? `when materials were ordered on ${ukDate(reachedAt)}` : `when work started on ${ukDate(reachedAt)}`
   return { outcome: 'retained', explanation: `The deposit stopped being refundable ${when}, so the trade keeps it.` }
 }
 
