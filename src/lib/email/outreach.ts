@@ -29,7 +29,9 @@ function linkify(text: string): string {
 
 /** "click here (URL)" and "Privacy policy (URL)" become plain linked words in the HTML version. */
 function smallPrintHtml(text: string): string {
-  return esc(text).replace(/(click here|Privacy policy) \((https?:\/\/[^)\s]+)\)/g, (_, words: string, url: string) => `<a href="${url}" style="color:#666666">${words}</a>`)
+  return esc(text)
+    .replace(/(click here|Privacy policy) \((https?:\/\/[^)\s]+)\)/g, (_, words: string, url: string) => `<a href="${url}" style="color:#666666">${words}</a>`)
+    .replace(/(^|\s)(https?:\/\/[^\s<>()]+[^\s<>().,!?;:'"])/g, (_, pre: string, url: string) => `${pre}<a href="${url}" style="color:#666666">${url}</a>`)
 }
 
 export function renderOutreach(e: OutreachEmail): RenderedOutreach {
@@ -52,11 +54,46 @@ ${e.paragraphs.map(para).join('\n')}
   return { subject: e.subject, html, text }
 }
 
+const ADAM = 'Adam from WorkedWith <adam@workedwith.co.uk>'
+const fromParts = (from: string) => ({ from, replyTo: from.match(/<([^>]+)>/)?.[1] ?? from })
+
 /** "Adam from WorkedWith <adam@workedwith.co.uk>", or OUTREACH_FROM once a sending subdomain is set up. */
 export function outreachFrom(): { from: string; replyTo: string } {
-  const from = process.env.OUTREACH_FROM?.trim() || 'Adam from WorkedWith <adam@workedwith.co.uk>'
-  const address = from.match(/<([^>]+)>/)?.[1] ?? from
-  return { from, replyTo: address }
+  return fromParts(process.env.OUTREACH_FROM?.trim() || ADAM)
+}
+
+/** Notes from Adam to people with an account: always the main domain (NOTES_FROM), never the outreach subdomain. */
+export function notesFrom(): { from: string; replyTo: string } {
+  return fromParts(process.env.NOTES_FROM?.trim() || ADAM)
+}
+
+/**
+ * Send a note from Adam (plain layout) to someone with an account. List-Unsubscribe points at the
+ * tips switch off. scheduledAt sends it then (07:00 weekdays); without it, it goes now.
+ */
+export async function sendNote(to: string, email: OutreachEmail, opts: { kind: string; unsubscribeUrl: string; scheduledAt?: Date; force?: boolean }): Promise<OutreachSendResult> {
+  const r = renderOutreach(email)
+  if (to.endsWith('.invalid')) return { ok: true, id: null }
+  if (!deliveryIsLive() && !opts.force) {
+    console.log(`[note:log] to=${to} kind=${opts.kind} subject=${r.subject} at=${opts.scheduledAt?.toISOString() ?? 'now'}`)
+    return { ok: true, id: null }
+  }
+  try {
+    const { from, replyTo } = notesFrom()
+    const { data, error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
+      from, replyTo, to, subject: r.subject, html: r.html, text: r.text,
+      headers: {
+        'List-Unsubscribe': `<${opts.unsubscribeUrl}>`,
+        ...(opts.unsubscribeUrl.startsWith('https://') ? { 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : {}),
+      },
+      tags: [{ name: 'kind', value: 'trade_note' }, { name: 'note', value: opts.kind }],
+      ...(opts.scheduledAt ? { scheduledAt: opts.scheduledAt.toISOString() } : {}),
+    })
+    if (error) return { ok: false, error: error.message }
+    return { ok: true, id: data?.id ?? null }
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Note send failed' }
+  }
 }
 
 export type OutreachSendResult = { ok: true; id: string | null } | { ok: false; error: string }

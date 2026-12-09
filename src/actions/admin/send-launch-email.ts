@@ -2,8 +2,9 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { sendEmail } from '@/lib/email/send'
-import { launchDayEmail } from '@/lib/email/trade-lifecycle'
+import { sendNote } from '@/lib/email/outreach'
+import { launchDayNote } from '@/lib/email/trade-emails-v2'
+import { inFoundingArea, outwardCode } from '@/lib/founding'
 
 export type LaunchSendResult = { ok: true; sent: number; failed: number } | { ok: false; error: string }
 
@@ -22,16 +23,20 @@ export async function sendLaunchEmail(confirm: string): Promise<LaunchSendResult
 
   const { data: rows } = await admin
     .from('early_access')
-    .select('id, name, email')
+    .select('id, name, email, postcode')
     .eq('consent_to_email', true)
     .is('launch_email_sent_at', null)
     .limit(1000)
 
   let sent = 0, failed = 0
   for (const r of rows ?? []) {
-    const res = await sendEmail(r.email as string, launchDayEmail({ name: r.name as string }))
+    // Altrincham and Hale get the founding line, and it's honoured at sign up even after the first 50
+    const founding = inFoundingArea([outwardCode((r.postcode as string | null) ?? '')])
+    const res = await sendNote(r.email as string, launchDayNote({ name: r.name as string, founding }), {
+      kind: 'launch', unsubscribeUrl: `mailto:adam@workedwith.co.uk?subject=remove`,
+    })
     if (res.ok) {
-      await admin.from('early_access').update({ launch_email_sent_at: new Date().toISOString() }).eq('id', r.id as string)
+      await admin.from('early_access').update({ launch_email_sent_at: new Date().toISOString(), launch_founding: founding }).eq('id', r.id as string)
       sent++
     } else failed++
   }

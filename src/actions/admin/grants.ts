@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { addMonths, endGrant, endOfDay, logGrantEvent, sendGrantStartedEmail, GRANT_PLAN_NAME } from '@/lib/grants'
 import { sendEmail } from '@/lib/email/send'
-import { grantEnded } from '@/lib/email/templates'
+import { dayMonth, freeAccessEndedEmail } from '@/lib/email/trade-emails-v2'
 import type { TierGrant, TierGrantReason, TierGrantTier } from '@/types/database'
 
 type AdminClient = ReturnType<typeof createAdminClient>
@@ -181,7 +181,7 @@ export async function endGrantEarlyAction(formData: FormData): Promise<void> {
     const { data: u } = await admin.from('users').select('email').eq('id', grant.user_id).maybeSingle()
     const to = u?.email as string | undefined
     if (to) {
-      const r = await sendEmail(to, grantEnded({ plan: GRANT_PLAN_NAME }))
+      const r = await sendEmail(to, freeAccessEndedEmail({ endsOn: dayMonth(new Date()) }))
       if (!r.ok) console.error('Grant ended email failed (non-fatal):', r.error)
     }
   }

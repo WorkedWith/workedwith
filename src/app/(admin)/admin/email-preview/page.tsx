@@ -2,9 +2,10 @@ import { renderEmail } from '@/lib/email/layout'
 import { EMAIL_SAMPLES, SMS_SAMPLES } from '@/lib/email/samples'
 import { SendButton } from './send-button'
 import { SendOutreachButton } from './send-outreach-button'
-import { renderOutreach, outreachFrom } from '@/lib/email/outreach'
+import { renderOutreach, outreachFrom, notesFrom } from '@/lib/email/outreach'
+import { tradeNoteSamples } from '@/lib/email/trade-samples'
 import { outreachSamples } from '@/lib/seeded/outreach-samples'
-import { companyDetails } from '@/lib/seeded/v42'
+import { companyDetails } from '@/lib/company'
 
 export const metadata = { title: 'Email preview — WorkedWith Admin' }
 
@@ -36,6 +37,33 @@ export default function EmailPreviewPage() {
                     <p className="text-xs text-gray-500">Preview: {s.email.preheader}</p>
                   </div>
                   <SendOutreachButton id={s.id} />
+                </div>
+                <iframe title={s.id} srcDoc={r.html} className="h-[520px] w-full rounded-lg border border-gray-100" />
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      <section className="mb-10">
+        <h2 className="mb-1 text-lg font-semibold text-gray-900">Notes from Adam to trades</h2>
+        <p className="mb-3 text-xs text-gray-500">
+          Plain emails from {notesFrom().from}. Scheduled ones go at 07:00 on weekdays. Skipped when a trade switches tips off, except Welcome.
+          The branded trade account emails are further down.
+        </p>
+        <div className="space-y-6">
+          {tradeNoteSamples().map(s => {
+            const r = renderOutreach(s.email)
+            return (
+              <div key={s.id} className="rounded-xl border border-gray-200 bg-white p-4">
+                <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-semibold text-gray-900">{s.id}. {s.label}</p>
+                    <p className="text-xs text-gray-500">When: {s.when}</p>
+                    <p className="mt-1 text-xs text-gray-700">Subject: <strong>{r.subject}</strong></p>
+                    <p className="text-xs text-gray-500">Preview: {s.email.preheader}</p>
+                  </div>
+                  <SendOutreachButton id={s.id} kind="note" />
                 </div>
                 <iframe title={s.id} srcDoc={r.html} className="h-[520px] w-full rounded-lg border border-gray-100" />
               </div>

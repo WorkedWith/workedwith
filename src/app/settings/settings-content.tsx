@@ -1,12 +1,13 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { useState, useTransition } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { signOut } from '@/actions/sign-out'
 import { deleteAccount } from '@/actions/delete-account'
 import { addClientRole } from '@/actions/add-role'
 
-export function SettingsContent({ email, userType }: { email: string; userType: string | null }) {
+export function SettingsContent({ email, userType, tips }: { email: string; userType: string | null; tips?: ReactNode }) {
   const [resetSent, setResetSent] = useState(false)
   const [resetPending, startResetTransition] = useTransition()
   const [deleteConfirm, setDeleteConfirm] = useState(false)
@@ -83,6 +84,8 @@ export function SettingsContent({ email, userType }: { email: string; userType: 
           </a>
         </section>
       )}
+
+      {tips}
 
       {/* Change password */}
       <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">

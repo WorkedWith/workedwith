@@ -1,13 +1,11 @@
 'use server'
 
 import { recordSignal } from '@/lib/integrity/evaluate'
-import { sendEmail } from '@/lib/email/send'
-import { welcomeTradeEmail } from '@/lib/email/trade-lifecycle'
-import { formatDateLong } from '@/lib/email/format'
+import { sendWelcomeNote } from '@/lib/lifecycle/trade-emails'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { TRADE_TYPES, ALL_TRADE_TERMS } from '@/lib/trade-types'
-import { foundingClaimedCount, isFoundingListing } from '@/lib/seeded/v42'
+import { isFoundingTrade, trialEndFrom } from '@/lib/founding'
 import type { SeededProfile } from '@/types/database'
 
 export type CreateTradeProfileInput = {
@@ -168,11 +166,10 @@ export async function createTradeProfile(
     seededProfile = sp
   }
 
-  // Founding offer: one of the first 50 claims in WA14 or WA15 gets 3 months free, not 30 days
-  const founding = seededProfile ? isFoundingListing(seededProfile, await foundingClaimedCount(admin)) : false
-  const trialEndsAt = new Date()
-  if (founding) trialEndsAt.setMonth(trialEndsAt.getMonth() + 3)
-  else trialEndsAt.setTime(trialEndsAt.getTime() + 30 * 86_400_000)
+  // Founding offer: the first 50 trades in WA14 or WA15, by any route, get a 3 month trial (not a grant)
+  const founding = await isFoundingTrade(admin, { areas: [...operating_areas, ...(seededProfile?.operating_areas ?? [])], email: user.email ?? null })
+  const trialStart = new Date()
+  const trialEndsAt = trialEndFrom(trialStart, founding)
 
   // A claimed listing keeps every trade it was listed under, not only the first
   const allTradeTypes = [...trade_types]
@@ -192,8 +189,9 @@ export async function createTradeProfile(
     bio: bio || null,
     operating_areas,
     // Joining or claiming starts the 30 day free trial (PRD 3, 16); a founding offer listing gets 3 months
-    trial_started_at: new Date().toISOString(),
+    trial_started_at: trialStart.toISOString(),
     trial_ends_at: trialEndsAt.toISOString(),
+    founding_offer: founding,
     subscription_status: 'trialing',
     is_searchable: true,
     business_email: seededProfile?.contact_email ?? user.email ?? null,
@@ -230,13 +228,9 @@ export async function createTradeProfile(
   }
 
   if (user.email) {
-    const [{ data: tpRow }, { data: uRow }] = await Promise.all([
-      admin.from('trade_profiles').select('trial_ends_at').eq('user_id', user.id).maybeSingle(),
-      admin.from('users').select('full_name').eq('id', user.id).maybeSingle(),
-    ])
-    const trialEnds = formatDateLong((tpRow?.trial_ends_at as string | null) ?? new Date(Date.now() + 30 * 86_400_000)) ?? 'the end of your trial'
-    const r = await sendEmail(user.email, welcomeTradeEmail({ name: (uRow?.full_name as string | null) ?? '', trialEnds }))
-    if (!r.ok) console.error('Welcome email failed (non-fatal):', r.error)
+    const { data: uRow } = await admin.from('users').select('full_name').eq('id', user.id).maybeSingle()
+    // Welcome note from Adam: always sent, even with tips switched off
+    await sendWelcomeNote({ to: user.email, userId: user.id, name: (uRow?.full_name as string | null) ?? null, trialEndsAt, founding })
   }
 
   await recordSignal(admin, user.id, 'signup')

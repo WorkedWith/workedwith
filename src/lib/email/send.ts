@@ -14,13 +14,13 @@ export type SendEmailResult = { ok: true } | { ok: false; error: string }
 export async function sendEmail(
   to: string,
   content: EmailContent,
-  opts?: { headers?: Record<string, string>; replyTo?: string; fromName?: string },
+  opts?: { headers?: Record<string, string>; replyTo?: string; fromName?: string; scheduledAt?: Date; force?: boolean; tags?: { name: string; value: string }[] },
 ): Promise<SendEmailResult> {
   // Closed accounts have a scrubbed .invalid address: never send to it
   if (to.endsWith('.invalid')) return { ok: true }
   try {
     const { subject, html, text } = renderEmail(content)
-    if (!deliveryIsLive()) {
+    if (!deliveryIsLive() && !opts?.force) {
       // Development and preview: never send. Use /admin/email-preview to see how emails look.
       console.log(`[email:log] to=${to} subject=${subject} replyTo=${opts?.replyTo ?? EMAIL_REPLY_TO}`)
       return { ok: true }
@@ -36,6 +36,8 @@ export async function sendEmail(
       html,
       text,
       headers: opts?.headers,
+      ...(opts?.tags ? { tags: opts.tags } : {}),
+      ...(opts?.scheduledAt ? { scheduledAt: opts.scheduledAt.toISOString() } : {}),
     })
     if (error) return { ok: false, error: error.message }
     return { ok: true }
