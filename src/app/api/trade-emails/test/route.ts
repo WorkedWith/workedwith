@@ -16,18 +16,19 @@ const TO = 'adam@workedwith.co.uk'
 export async function GET() {
   if (process.env.VERCEL_ENV !== 'preview') return NextResponse.json({ error: 'Preview only' }, { status: 404 })
   const admin = createAdminClient()
-  const key = 'trade_emails_test_send'
+  const key = 'trade_emails_test_send_2'
   const { count } = await admin.from('rate_limit_events').select('id', { count: 'exact', head: true }).eq('key', key).gte('created_at', new Date(Date.now() - 600_000).toISOString())
   if ((count ?? 0) > 0) return NextResponse.json({ error: 'Sent in the last 10 minutes' }, { status: 429 })
   await admin.from('rate_limit_events').insert({ key })
   const results: Record<string, string> = {}
+  const stamp = new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' })
   for (const s of tradeNoteSamples()) {
-    const r = await sendNote(TO, { ...s.email, subject: `[Test ${s.id}] ${s.email.subject}` }, { kind: 'test', unsubscribeUrl: `${APP_URL}/api/tips/off/sample`, force: true })
+    const r = await sendNote(TO, { ...s.email, subject: `[Test ${s.id} ${stamp}] ${s.email.subject}` }, { kind: 'test', unsubscribeUrl: `${APP_URL}/api/tips/off/sample`, force: true })
     results[s.id] = r.ok ? 'sent' : r.error
     await new Promise(res => setTimeout(res, 600))
   }
   for (const s of TRADE_ACCOUNT_SAMPLES) {
-    const r = await sendEmail(TO, { ...s.content, subject: `[Test ${s.id}] ${s.content.subject}` }, { force: true })
+    const r = await sendEmail(TO, { ...s.content, subject: `[Test ${s.id} ${stamp}] ${s.content.subject}` }, { force: true })
     results[s.id] = r.ok ? 'sent' : r.error
     await new Promise(res => setTimeout(res, 600))
   }
