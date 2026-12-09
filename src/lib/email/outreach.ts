@@ -28,7 +28,7 @@ const BUTTON_FOR: [RegExp, string][] = [
 
 /**
  * Notes and outreach use the branded WorkedWith layout like every other email. The first paragraph that
- * ends "...: link" becomes the button, straight after the sentence that leads to it; the copy stays as written.
+ * ends "...: link" becomes the button, placed just above the sign off; the copy stays as written.
  */
 export function renderOutreach(e: OutreachEmail): RenderedOutreach {
   const cta = e.paragraphs.findIndex(p => /: https?:\/\/\S+$/.test(p) && !p.includes('\n'))
@@ -42,15 +42,15 @@ export function renderOutreach(e: OutreachEmail): RenderedOutreach {
     // A long lead in stays as a sentence above the button
     if (text.length > 28) lead = [`${text.replace(/[,;]$/, '')}.`]
   }
-  const before = m ? [...e.paragraphs.slice(0, cta), ...lead] : e.paragraphs
-  const after = m ? e.paragraphs.slice(cta + 1) : []
+  // The button always sits just above the sign off, after all the copy
+  const before = m ? [...e.paragraphs.slice(0, cta), ...lead, ...e.paragraphs.slice(cta + 1)] : e.paragraphs
   return renderEmail({
     subject: e.subject,
     preheader: e.preheader,
     heading: e.heading ?? '',
     paragraphs: before,
     ...(button ? { button } : {}),
-    afterButton: [...after, e.signature.join('\n')],
+    afterButton: [e.signature.join('\n')],
     small: [e.smallPrint],
     ownSmallPrint: true,
   })
