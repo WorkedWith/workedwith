@@ -1,4 +1,5 @@
 import type { createAdminClient } from '@/lib/supabase/admin'
+import { ukDate } from '@/lib/email/format'
 import { APP_URL } from '@/lib/app-url'
 import { sendOutreach } from '@/lib/email/outreach'
 import { outreachEmail, type OutreachFields, type OutreachStep } from './outreach-emails'
@@ -113,7 +114,7 @@ export async function outreachFields(admin: AdminClient, p: SeededProfile, claim
     profileLink: `${APP_URL}/t/${p.slug}`,
     claimLink: `${APP_URL}/claim/${p.claim_token}`,
     removeLink: `${APP_URL}/claim/${p.claim_token}/remove`,
-    removesOn: new Date(expiresAt ?? p.expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Europe/London' }),
+    removesOn: ukDate(expiresAt ?? p.expires_at),
     views: await profileVisits30(admin, p.id),
     founding: isFoundingListing(p, claimedSoFar),
     company,

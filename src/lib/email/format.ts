@@ -11,6 +11,19 @@ function ordinal(n: number): string {
   }
 }
 
+/**
+ * The house date format: "14th December", "Monday 14th December" or "14th December 2026", in London time.
+ * Every date a person reads in an email, text or document goes through this.
+ */
+export function ukDate(value: string | Date | null | undefined, opts: { weekday?: boolean; year?: boolean } = {}): string {
+  if (!value) return ''
+  const d = typeof value === 'string' ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00Z` : value) : value
+  if (Number.isNaN(d.getTime())) return ''
+  const parts = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' }).formatToParts(d)
+  const get = (type: string) => parts.find(x => x.type === type)?.value ?? ''
+  return [opts.weekday ? get('weekday') : '', ordinal(Number(get('day'))), get('month'), opts.year ? get('year') : ''].filter(Boolean).join(' ')
+}
+
 /** For example "7th October 2026" (UK date, London time). */
 export function formatDateLong(value: string | Date | null | undefined): string | null {
   if (!value) return null

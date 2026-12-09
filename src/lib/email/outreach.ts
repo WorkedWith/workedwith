@@ -1,11 +1,10 @@
 import { Resend } from 'resend'
-import { esc } from '@/lib/email/layout'
+import { renderEmail } from '@/lib/email/layout'
 import { deliveryIsLive } from '@/lib/delivery'
 
 /**
- * Seeded outreach only: a plain, personal email from Adam. No banner, no button, no images and no
- * tracking, so it reads like a note from a person (and lands like one). Transactional emails keep the
- * branded layout in layout.ts.
+ * Seeded outreach and notes to trades: written in Adam's voice, sent from WorkedWith in the branded
+ * layout like every other email. No images and no tracking.
  */
 export type OutreachEmail = {
   subject: string
@@ -19,56 +18,60 @@ export type OutreachEmail = {
 
 export type RenderedOutreach = { subject: string; html: string; text: string }
 
-const URL_RE = /(https?:\/\/[^\s<>()]+[^\s<>().,!?;:'"])/g
-const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
+/** Short button labels for the links the copy uses, when the sentence itself is too long for a button. */
+const BUTTON_FOR: [RegExp, string][] = [
+  [/\/claim\//, 'Claim your page'], [/\/subscription/, 'Add a card'], [/\/quotes\/new/, 'Start a quote'],
+  [/\/onboarding\//, 'Finish setting up'], [/\/join\/trade/, 'Sign up'],
+]
 
-/** Escape, then turn URLs into links. Text in brackets after "click here" style phrases is kept as written. */
-function linkify(text: string): string {
-  return esc(text).replace(URL_RE, url => `<a href="${url}" style="color:#1a56db">${url}</a>`)
-}
-
-/** "click here (URL)" and "Privacy policy (URL)" become plain linked words in the HTML version. */
-function smallPrintHtml(text: string): string {
-  return esc(text)
-    .replace(/(click here|Privacy policy) \((https?:\/\/[^)\s]+)\)/g, (_, words: string, url: string) => `<a href="${url}" style="color:#666666">${words}</a>`)
-    .replace(/(^|\s)(https?:\/\/[^\s<>()]+[^\s<>().,!?;:'"])/g, (_, pre: string, url: string) => `${pre}<a href="${url}" style="color:#666666">${url}</a>`)
-}
-
+/**
+ * Notes and outreach use the branded WorkedWith layout like every other email. The first paragraph that
+ * ends "...: link" becomes the button, straight after the sentence that leads to it; the copy stays as written.
+ */
 export function renderOutreach(e: OutreachEmail): RenderedOutreach {
-  const para = (p: string) => {
-    const lines = p.split('\n')
-    if (lines.every(l => l.startsWith('•'))) {
-      return lines.map(l => `<p style="margin:0 0 8px 0">${linkify(l)}</p>`).join('') + '<div style="height:8px"></div>'
-    }
-    return `<p style="margin:0 0 16px 0">${lines.map(linkify).join('<br>')}</p>`
+  const cta = e.paragraphs.findIndex(p => /: https?:\/\/\S+$/.test(p) && !p.includes('\n'))
+  const m = cta >= 0 ? e.paragraphs[cta].match(/^([\s\S]+?): (https?:\/\/\S+)$/) : null
+  let lead: string[] = []
+  let button: { label: string; url: string } | undefined
+  if (m) {
+    const [, text, url] = m
+    const short = text.length <= 28 ? text : BUTTON_FOR.find(([re]) => re.test(url))?.[1]
+    button = { label: short ?? 'Open WorkedWith', url }
+    // A long lead in stays as a sentence above the button
+    if (text.length > 28) lead = [`${text.replace(/[,;]$/, '')}.`]
   }
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(e.subject)}</title></head>
-<body style="margin:0;padding:0;background:#ffffff">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(e.preheader)}&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
-<div style="max-width:560px;padding:16px;font-family:${FONT};font-size:15px;line-height:1.55;color:#111111">
-${e.paragraphs.map(para).join('\n')}
-<p style="margin:24px 0 16px 0">${e.signature.map(esc).join('<br>')}</p>
-<p style="margin:24px 0 0 0;font-size:12px;line-height:1.5;color:#666666">${smallPrintHtml(e.smallPrint)}</p>
-</div></body></html>`
-  const text = [...e.paragraphs, e.signature.join('\n'), e.smallPrint].join('\n\n')
-  return { subject: e.subject, html, text }
+  const before = m ? [...e.paragraphs.slice(0, cta), ...lead] : e.paragraphs
+  const after = m ? e.paragraphs.slice(cta + 1) : []
+  return renderEmail({
+    subject: e.subject,
+    preheader: e.preheader,
+    heading: '',
+    paragraphs: before,
+    ...(button ? { button } : {}),
+    afterButton: [...after, e.signature.join('\n')],
+    small: [e.smallPrint],
+    ownSmallPrint: true,
+  })
 }
 
-const ADAM = 'Adam from WorkedWith <adam@workedwith.co.uk>'
-const fromParts = (from: string) => ({ from, replyTo: from.match(/<([^>]+)>/)?.[1] ?? from })
+const ADAM = 'adam@workedwith.co.uk'
+const address = (from: string | undefined) => from?.match(/<([^>]+)>/)?.[1] ?? from?.trim()
 
-/** "Adam from WorkedWith <adam@workedwith.co.uk>", or OUTREACH_FROM once a sending subdomain is set up. */
+/**
+ * Outreach comes from WorkedWith, branded. OUTREACH_FROM sets the sending address once a sending
+ * subdomain is set up (keeps the main domain's reputation safe); until then it's hello@. Replies go to Adam.
+ */
 export function outreachFrom(): { from: string; replyTo: string } {
-  return fromParts(process.env.OUTREACH_FROM?.trim() || ADAM)
+  return { from: `WorkedWith <${address(process.env.OUTREACH_FROM) || 'hello@workedwith.co.uk'}>`, replyTo: ADAM }
 }
 
-/** Notes from Adam to people with an account: always the main domain (NOTES_FROM), never the outreach subdomain. */
+/** Notes to people with an account: from WorkedWith on the main domain. Replies go to Adam (NOTES_FROM to change). */
 export function notesFrom(): { from: string; replyTo: string } {
-  return fromParts(process.env.NOTES_FROM?.trim() || ADAM)
+  return { from: 'WorkedWith <hello@workedwith.co.uk>', replyTo: address(process.env.NOTES_FROM) || ADAM }
 }
 
 /**
- * Send a note from Adam (plain layout) to someone with an account. List-Unsubscribe points at the
+ * Send a note (branded, from WorkedWith) to someone with an account. List-Unsubscribe points at the
  * tips switch off. scheduledAt sends it then (07:00 weekdays); without it, it goes now.
  */
 export async function sendNote(to: string, email: OutreachEmail, opts: { kind: string; unsubscribeUrl: string; scheduledAt?: Date; force?: boolean }): Promise<OutreachSendResult> {

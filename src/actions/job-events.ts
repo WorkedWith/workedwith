@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { ukDate } from '@/lib/email/format'
 import { getUserSession } from '@/lib/auth/require-trade'
 import { createAccessLink } from '@/lib/clients/accounts'
 import { getTradeSender, messageClient, messageTrade } from '@/lib/messages/send'
@@ -12,7 +13,7 @@ import type { Job } from '@/types/database'
 
 type R = { ok: true } | { ok: false; error: string }
 
-const fmt = (d: string) => new Date(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+const fmt = (d: string) => ukDate(d, { weekday: true })
 
 async function jobFor(jobId: string) {
   const s = await getUserSession()

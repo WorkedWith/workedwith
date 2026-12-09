@@ -1,4 +1,5 @@
 import type { createAdminClient } from '@/lib/supabase/admin'
+import { ukDate } from '@/lib/email/format'
 import { createAccessLink } from '@/lib/clients/accounts'
 import { getTradeSender, messageClient, messageTrade } from '@/lib/messages/send'
 import { depositDueEmail, quoteExpiredClientEmail, quoteNudgeEmail, tradeQuoteEventEmail } from '@/lib/email/templates-v42'
@@ -9,7 +10,7 @@ type AdminClient = ReturnType<typeof createAdminClient>
 
 const DAY = 86_400_000
 const daysSince = (iso: string | null) => (iso ? (Date.now() - new Date(iso).getTime()) / DAY : 0)
-const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
+const fmt = (iso: string) => ukDate(iso)
 
 async function once(admin: AdminClient, quoteId: string, kind: string): Promise<boolean> {
   const { error } = await admin.from('quote_follow_ups').insert({ quote_id: quoteId, kind })

@@ -21,8 +21,10 @@ export async function GET() {
   if ((count ?? 0) > 0) return NextResponse.json({ error: 'Sent in the last 10 minutes' }, { status: 429 })
   await admin.from('rate_limit_events').insert({ key })
   const results: Record<string, string> = {}
+  // The time makes every test unique: Resend quietly drops an exact repeat sent to the same address
+  const stamp = new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' })
   for (const s of outreachSamples()) {
-    const r = await sendOutreach(TO, { ...s.email, subject: `[Test ${s.id}] ${s.email.subject}` }, {
+    const r = await sendOutreach(TO, { ...s.email, subject: `[Test ${s.id} ${stamp}] ${s.email.subject}` }, {
       seededProfileId: 'test', step: s.step,
       unsubscribeUrl: `${APP_URL}/api/seeded/unsubscribe/sample`, unsubscribeMailto: 'mailto:hello@workedwith.co.uk?subject=remove%20sample',
       force: true,

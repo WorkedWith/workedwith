@@ -1,9 +1,10 @@
 import { PdfWriter } from './writer'
+import { ukDate } from '@/lib/email/format'
 import { formatPenceExact } from '@/lib/money'
 import { formatSortCode } from '@/lib/getting-paid/bank-format'
 import type { LbaData } from '@/lib/legal/lba'
 
-const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+const date = (iso: string) => ukDate(iso, { year: true })
 
 /**
  * Letter before action (PRD 10). Person version follows the shape of the Pre Action Protocol for Debt Claims

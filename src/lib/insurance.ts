@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin'
+import { ukDate } from '@/lib/email/format'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
@@ -24,7 +25,7 @@ export function monthYear(dateOnly: string): string {
 }
 
 export function longDate(dateOnly: string): string {
-  return new Date(`${dateOnly}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  return ukDate(dateOnly, { year: true })
 }
 
 export function todayIso(): string {

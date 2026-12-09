@@ -1,4 +1,5 @@
 import type { createAdminClient } from '@/lib/supabase/admin'
+import { ukDate } from '@/lib/email/format'
 import { createAccessLink } from '@/lib/clients/accounts'
 import { getTradeSender, messageClient, messageTrade } from '@/lib/messages/send'
 import { getPayeeDetails } from '@/lib/getting-paid/bank-account'
@@ -104,7 +105,7 @@ export async function runChasing(admin: AdminClient): Promise<Record<string, num
     const link = await createAccessLink(admin, { clientUserId: job.client_user_id, purpose: 'invoice', targetPath: `/my/invoices/${invoice.id}`, createdBy: job.trade_user_id })
     await messageClient(admin, {
       tradeUserId: job.trade_user_id, clientUserId: job.client_user_id,
-      email: chaseEmail({ step: step as ChaseCopyStep, business: sender.businessName, invoiceNumber: invoice.invoice_number, balancePence: balance, dueOn: due.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }), link, payee, requestedByTrade: invoice.approval_basis === 'requested_by_trade' }),
+      email: chaseEmail({ step: step as ChaseCopyStep, business: sender.businessName, invoiceNumber: invoice.invoice_number, balancePence: balance, dueOn: ukDate(due), link, payee, requestedByTrade: invoice.approval_basis === 'requested_by_trade' }),
       sms: smsChase(sender.businessName, step, invoice.invoice_number, link),
     })
     await logJobEvent(admin, job.id, 'chase', `Reminder sent: ${step.replace('_', ' ')} for ${invoice.invoice_number}`, null, { step, invoice: invoice.invoice_number })

@@ -15,7 +15,7 @@ function fields(over: Partial<OutreachFields>): OutreachFields {
     profileLink: `${APP_URL}/t/rg-plumbing-ltd`,
     claimLink: `${APP_URL}/claim/sample`,
     removeLink: `${APP_URL}/claim/sample/remove`,
-    removesOn: '8 April',
+    removesOn: '8th April',
     views: 0,
     founding: false,
     company: companyDetails() ?? { name: '[Company name] Ltd', number: '[company number]', office: '[registered office address]' },

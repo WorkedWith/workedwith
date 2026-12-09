@@ -14,7 +14,7 @@ export type OutreachFields = {
   profileLink: string
   claimLink: string
   removeLink: string
-  /** "8 April" */
+  /** "8th April" */
   removesOn: string
   /** Real profile visits in the last 30 days */
   views: number
@@ -30,7 +30,7 @@ const foundingLine = 'You\'re one of the first trades in Altrincham and Hale, so
 function signature(f: OutreachFields): Pick<OutreachEmail, 'signature' | 'smallPrint'> {
   return {
     signature: ['Adam', 'WorkedWith'],
-    smallPrint: `We found your email address on ${f.source}. To remove your page and stop these emails, click here (${f.removeLink}) or reply "remove". ${f.company.name}, registered in England and Wales, company number ${f.company.number}, ${f.company.office}. Privacy policy (https://workedwith.co.uk/privacy).`,
+    smallPrint: `We found your email address on ${f.source}. To remove your page and stop these emails, [click here](${f.removeLink}) or reply "remove". ${f.company.name}, registered in England and Wales, company number ${f.company.number}, ${f.company.office}. [Privacy policy](https://workedwith.co.uk/privacy).`,
   }
 }
 
@@ -71,7 +71,7 @@ export function outreachEmail(step: OutreachStep, f: OutreachFields): OutreachEm
               '1. You send the quote from your phone, with a deposit if you want one.',
               '2. Your client accepts it in their own account.',
               '3. Anything extra on site goes to them to approve before you do it.',
-              '4. They pay by bank transfer, pay by bank or card, and get reminders if they\'re late.',
+              '4. They pay by bank transfer, or by card if you\'ve switched that on, and get reminders if they\'re late.',
               '5. When the job\'s done, you review each other.',
             ].join('\n'),
             'It all sits in one record, so if a payment is ever questioned, the agreed quote, approvals and photos are right there.',

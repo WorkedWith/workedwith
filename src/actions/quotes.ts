@@ -1,6 +1,7 @@
 'use server'
 
 import type { LineKind } from '@/types/v42'
+import { ukDate } from '@/lib/email/format'
 
 import { revalidatePath } from 'next/cache'
 import { getTradeSession, getUserSession } from '@/lib/auth/require-trade'
@@ -23,7 +24,7 @@ import { logJobEvent } from '@/lib/jobs/events'
 type R<T = undefined> = { ok: true; data?: T } | { ok: false; error: string }
 
 function fmtDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  return ukDate(iso, { year: true })
 }
 
 async function tradeContext() {
