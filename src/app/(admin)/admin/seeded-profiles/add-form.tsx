@@ -39,6 +39,10 @@ export function AddSeededProfileForm() {
       setError('Enter at least one valid UK outward code, e.g. SW1, M1.')
       return
     }
+    if (email.trim() && chNumber.trim() && !sourceNote.trim()) {
+      setError('Add where you found their details. The email tells them, so it can\'t go without it.')
+      return
+    }
 
     startTransition(async () => {
       const result = await createSeededProfile({
@@ -56,7 +60,9 @@ export function AddSeededProfileForm() {
         const note =
           result.outreach === 'sent' ? 'First message sent.'
           : result.outreach === 'queued' ? 'Message could not be sent now. It will be retried tonight.'
-          : result.outreach === 'switched_off' ? 'Outreach is switched off, so nothing was sent.'
+          : result.outreach === 'switched_off' ? 'Outreach is switched off, so nothing was sent. Day 0 goes out the first night it is on.'
+          : result.outreach === 'company_details_missing' ? 'Not emailed: company details missing (COMPANY_LEGAL_NAME, COMPANY_NUMBER, COMPANY_REGISTERED_OFFICE in Vercel).'
+          : result.outreach === 'no_source' ? 'Not emailed: add where you found their details, as the email has to say.'
           : 'Not emailed: outreach needs an email and an active limited company number (PECR).'
         setSuccess(`Created: /t/${result.profile.slug}. ${note}`)
         setBusinessName('')
@@ -197,7 +203,7 @@ export function AddSeededProfileForm() {
 
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1.5">
-          Where you found their details <span className="font-normal text-gray-400">(shown to them in the email, so write it as a phrase)</span>
+          Where you found their details <span className="font-normal text-gray-400">(needed to email them. Shown in the email as &ldquo;We found your email address on &hellip;&rdquo;, so write it as a phrase)</span>
         </label>
         <input
           type="text"

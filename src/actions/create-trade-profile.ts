@@ -7,6 +7,7 @@ import { formatDateLong } from '@/lib/email/format'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { TRADE_TYPES, ALL_TRADE_TERMS } from '@/lib/trade-types'
+import { foundingClaimedCount, isFoundingListing } from '@/lib/seeded/v42'
 import type { SeededProfile } from '@/types/database'
 
 export type CreateTradeProfileInput = {
@@ -167,6 +168,12 @@ export async function createTradeProfile(
     seededProfile = sp
   }
 
+  // Founding offer: one of the first 50 claims in WA14 or WA15 gets 3 months free, not 30 days
+  const founding = seededProfile ? isFoundingListing(seededProfile, await foundingClaimedCount(admin)) : false
+  const trialEndsAt = new Date()
+  if (founding) trialEndsAt.setMonth(trialEndsAt.getMonth() + 3)
+  else trialEndsAt.setTime(trialEndsAt.getTime() + 30 * 86_400_000)
+
   // A claimed listing keeps every trade it was listed under, not only the first
   const allTradeTypes = [...trade_types]
   if (seededProfile) {
@@ -184,9 +191,9 @@ export async function createTradeProfile(
     public_slug: username,
     bio: bio || null,
     operating_areas,
-    // Joining or claiming starts the 30 day free trial (PRD 3, 16)
+    // Joining or claiming starts the 30 day free trial (PRD 3, 16); a founding offer listing gets 3 months
     trial_started_at: new Date().toISOString(),
-    trial_ends_at: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+    trial_ends_at: trialEndsAt.toISOString(),
     subscription_status: 'trialing',
     is_searchable: true,
     business_email: seededProfile?.contact_email ?? user.email ?? null,
@@ -215,7 +222,7 @@ export async function createTradeProfile(
   if (seededProfile) {
     admin
       .from('seeded_profiles')
-      .update({ status: 'claimed', claimed_by_user_id: user.id })
+      .update({ status: 'claimed', claimed_by_user_id: user.id, founding_offer_claimed: founding })
       .eq('id', seededProfile.id)
       .then(({ error }) => {
         if (error) console.error('Failed to mark seeded profile claimed (non-fatal):', error)

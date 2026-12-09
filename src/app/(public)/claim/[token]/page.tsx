@@ -2,6 +2,8 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ClaimForm } from './claim-form'
+import { SeededVisitBeacon } from '@/components/seeded-visit-beacon'
+import { foundingClaimedCount, isFoundingListing } from '@/lib/seeded/v42'
 import type { SeededProfile } from '@/types/database'
 
 type Props = { params: Promise<{ token: string }> }
@@ -80,6 +82,7 @@ export default async function ClaimTokenPage({ params }: Props) {
   }
 
   const contactEmailMasked = profile.contact_email ? maskEmail(profile.contact_email) : null
+  const founding = isFoundingListing(profile, await foundingClaimedCount(admin))
 
   return (
     <main className="min-h-screen bg-brand-navy">
@@ -120,11 +123,15 @@ export default async function ClaimTokenPage({ params }: Props) {
           <ul className="mt-3 space-y-2 text-sm text-gray-700">
             <li>✓ Quotes from your phone that clients accept in their own account</li>
             <li>✓ Extras approved before you do the work, so there are no arguments at the end</li>
-            <li>✓ Clients pay by bank transfer with no transaction fees, and invoices mark themselves paid</li>
+            <li>✓ Clients pay by bank transfer straight to you at no extra cost, with pay by bank and cards if you want them</li>
             <li>✓ Late payments chased automatically in your name</li>
             <li>✓ A reputation built from real, paid jobs, and every client is reviewed too</li>
           </ul>
-          <p className="mt-4 text-sm font-semibold text-brand-navy">Claim it to start your 30 day free trial. No card needed. Then £19.99 a month.</p>
+          <p className="mt-4 text-sm font-semibold text-brand-navy">
+            {founding
+              ? 'You\'re one of the first trades in Altrincham and Hale, so your first 3 months are free. No card needed. Then £19.99 a month.'
+              : 'Claim it to start your 30 day free trial. No card needed. Then £19.99 a month.'}
+          </p>
         </section>
 
         {/* Claim / remove form */}
@@ -138,6 +145,7 @@ export default async function ClaimTokenPage({ params }: Props) {
         </div>
 
       </div>
+      <SeededVisitBeacon token={token} page="claim" />
     </main>
   )
 }

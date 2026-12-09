@@ -726,6 +726,11 @@ export interface SeededProfile {
   reminder_1_sent_at: string | null
   reminder_2_sent_at: string | null
   reminder_3_sent_at: string | null
+  day2_sent_at?: string | null
+  day14_sent_at?: string | null
+  outreach_stopped?: boolean
+  outreach_stopped_reason?: string | null
+  founding_offer_claimed?: boolean
   source: 'admin' | 'client_added'
   added_by_client_id: string | null
   public_reference_url: string | null

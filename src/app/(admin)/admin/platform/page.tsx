@@ -33,7 +33,7 @@ export default async function PlatformAdminPage() {
     count(admin.from('review_windows').select('id', { count: 'exact', head: true }).eq('flow', 'quote').is('closed_at', null)),
     count(admin.from('review_windows').select('id', { count: 'exact', head: true }).eq('flow', 'quote').gte('closed_at', d30)),
     admin.from('seeded_profiles').select('status, initial_invite_sent_at, reminder_1_sent_at, reminder_2_sent_at, reminder_3_sent_at, companies_house_status'),
-    count(admin.from('seeded_profile_views').select('id', { count: 'exact', head: true }).gte('created_at', d30)),
+    count(admin.from('seeded_profile_visits').select('id', { count: 'exact', head: true }).eq('page', 'profile').gte('created_at', d30)),
     count(admin.from('profile_contact_clicks').select('id', { count: 'exact', head: true }).not('seeded_profile_id', 'is', null).gte('created_at', d30)),
   ])
   const { data: conns } = await admin.from('accounting_connections').select('id, platform, status')

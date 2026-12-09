@@ -137,6 +137,12 @@ export function workTitle(jobType: string | null | undefined): string {
   return work.charAt(0).toUpperCase() + work.slice(1)
 }
 
+/** "plumbing", "electrical", "tiling": the work, lower case, for sentences like "plumbing trades in Altrincham". */
+export function workName(jobType: string | null | undefined): string {
+  if (!jobType || jobType === 'Other') return 'trade'
+  return WORK_NAMES[jobType] ?? jobType.toLowerCase()
+}
+
 /** "tiling job", "electrical job". Falls back to a lower cased type, or just "job". */
 export function jobLabel(jobType: string | null | undefined): string {
   if (!jobType || jobType === 'Other') return 'job'

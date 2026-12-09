@@ -1,6 +1,10 @@
 import { renderEmail } from '@/lib/email/layout'
 import { EMAIL_SAMPLES, SMS_SAMPLES } from '@/lib/email/samples'
 import { SendButton } from './send-button'
+import { SendOutreachButton } from './send-outreach-button'
+import { renderOutreach, outreachFrom } from '@/lib/email/outreach'
+import { outreachSamples } from '@/lib/seeded/outreach-samples'
+import { companyDetails } from '@/lib/seeded/v42'
 
 export const metadata = { title: 'Email preview — WorkedWith Admin' }
 
@@ -13,6 +17,32 @@ export default function EmailPreviewPage() {
         Every message WorkedWith sends, with sample details. Use “Send to my inbox” to see one in a real mail app.
         Note the ID next to each (for example E9) when you give feedback.
       </p>
+
+      <section className="mb-10">
+        <h2 className="mb-1 text-lg font-semibold text-gray-900">Seeded outreach</h2>
+        <p className="mb-3 text-xs text-gray-500">
+          Plain emails from {outreachFrom().from}, no tracking, scheduled for 07:00 on weekdays.
+          {!companyDetails() && <strong className="text-red-700"> Company details are not set in Vercel, so outreach will not send (shown here as placeholders).</strong>}
+        </p>
+        <div className="space-y-6">
+          {outreachSamples().map(s => {
+            const r = renderOutreach(s.email)
+            return (
+              <div key={s.id} className="rounded-xl border border-gray-200 bg-white p-4">
+                <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-semibold text-gray-900">{s.id}. {s.label}</p>
+                    <p className="mt-1 text-xs text-gray-700">Subject: <strong>{r.subject}</strong></p>
+                    <p className="text-xs text-gray-500">Preview: {s.email.preheader}</p>
+                  </div>
+                  <SendOutreachButton id={s.id} />
+                </div>
+                <iframe title={s.id} srcDoc={r.html} className="h-[520px] w-full rounded-lg border border-gray-100" />
+              </div>
+            )
+          })}
+        </div>
+      </section>
 
       {groups.map(group => (
         <section key={group} className="mb-10">
