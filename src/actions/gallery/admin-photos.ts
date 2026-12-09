@@ -75,7 +75,7 @@ export async function resolvePhotoReport(
       user_id: ownerUserId,
       type: 'id_rejected',
       title: 'A photo was removed',
-      body: 'One of your photos was removed after a report. Only add photos of work you did yourself, ideally with your board, van or business card in shot.',
+      body: 'Someone reported one of your photos and we\'ve taken it down. Only add photos of your own work, ideally with your board, van or business card in shot.',
       link: '/profile/gallery',
     })
   }

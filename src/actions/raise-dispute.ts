@@ -111,8 +111,8 @@ export async function raiseDispute(
     admin.from('notifications').insert({
       user_id: respondentId,
       type: 'dispute_raised',
-      title: 'A dispute has been raised on your review',
-      body: `${raiserName} has raised a dispute on the review you left. You have 7 days to submit your evidence.`,
+      title: `${raiserName} has disputed your review`,
+      body: 'Send us your side within 7 days. The review stays up with an "Under dispute" label until we decide.',
       link: `/reviews/${reviewId}/dispute/evidence`,
     }),
   ]

@@ -70,7 +70,7 @@ export async function submitQuoteRequest(input: RequestInput): Promise<RequestRe
     const { data: owner } = await admin.from('users').select('email').eq('id', tp.user_id as string).maybeSingle()
     const to = (tp.business_email as string | null) ?? (owner?.email as string | null)
     if (to) await sendEmail(to, quoteRequestTradeEmail({ ...details, requestId: req.id as string }), { replyTo: email })
-    await notify(admin, tp.user_id as string, { type: 'quote_request', title: `Quote request from ${name}`, body: description.slice(0, 140), link: `/quotes/new?request=${req.id}` })
+    await notify(admin, tp.user_id as string, { type: 'quote_request', title: `${name} wants a quote`, body: description.slice(0, 140), link: `/quotes/new?request=${req.id}` })
     await sendEmail(email, quoteRequestClientEmail({ clientName: name, businessName, description }))
     return { ok: true, businessName }
   }

@@ -94,15 +94,15 @@ export async function resolveDispute(
     admin.from('notifications').insert({
       user_id: dispute.raised_by,
       type: 'dispute_resolved',
-      title: 'Your dispute has been resolved',
-      body: `The review has been ${label} following our review.`,
+      title: 'We\'ve decided your dispute',
+      body: `We've looked at both sides, and the review has been ${label}.`,
       link: `/reviews/${dispute.review_id}/dispute`,
     }),
     admin.from('notifications').insert({
       user_id: dispute.respondent_id,
       type: 'dispute_resolved',
-      title: 'Dispute resolved',
-      body: `A dispute about your review has been resolved. The review has been ${label}.`,
+      title: 'We\'ve decided the dispute on your review',
+      body: `We've looked at both sides, and the review has been ${label}.`,
       link: `/jobs`,
     }),
   ])

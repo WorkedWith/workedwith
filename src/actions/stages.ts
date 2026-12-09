@@ -55,7 +55,7 @@ async function tellClient(c: NonNullable<Awaited<ReturnType<typeof stageCtx>>>, 
 async function tellTrade(c: NonNullable<Awaited<ReturnType<typeof stageCtx>>>, event: 'approved' | 'issue' | 'issue_reply' | 'client_says_paid', note?: string | null) {
   if (!c.job.trade_user_id) return
   const client = await nameOf(c.admin, c.job.client_user_id)
-  const titles = { approved: `Approved: ${c.stage.name}`, issue: `Issue raised: ${c.stage.name}`, issue_reply: `${client} replied about ${c.stage.name}`, client_says_paid: `${client} says they have paid` }
+  const titles = { approved: `${client} has approved ${c.stage.name}`, issue: `${client} has raised an issue on ${c.stage.name}`, issue_reply: `${client} has replied about ${c.stage.name}`, client_says_paid: `${client} says they've paid` }
   await messageTrade(c.admin, { tradeUserId: c.job.trade_user_id, type: 'stage', title: titles[event], body: note ?? c.job.title ?? '', link: `/jobs/${c.job.id}`, email: stageEventTradeEmail({ client, title: c.job.title ?? 'the job', stage: c.stage.name, jobId: c.job.id, event, note }) })
 }
 
@@ -235,7 +235,7 @@ export async function cancelJob(jobId: string, reason: string): Promise<R> {
       await messageClient(s.admin, { tradeUserId: job.trade_user_id, clientUserId: job.client_user_id, email: jobCancelledEmail({ who: sender.businessName, title: job.title ?? 'your job', reason: text, link: clientLink, depositNote: pos.outcome === 'none' ? null : pos.explanation }) })
     } else {
       const client = await nameOf(s.admin, job.client_user_id)
-      await messageTrade(s.admin, { tradeUserId: job.trade_user_id, type: 'job', title: `Job cancelled: ${job.title ?? ''}`, body: `${client}: ${text}`, link, email: jobCancelledEmail({ who: client, title: job.title ?? 'the job', reason: text, link: `${process.env.NEXT_PUBLIC_APP_URL ?? ''}${link}`, depositNote: pos.outcome === 'none' ? null : pos.explanation }) })
+      await messageTrade(s.admin, { tradeUserId: job.trade_user_id, type: 'job', title: `${client} has cancelled ${job.title ?? 'the job'}`, body: `${client}: ${text}`, link, email: jobCancelledEmail({ who: client, title: job.title ?? 'the job', reason: text, link: `${process.env.NEXT_PUBLIC_APP_URL ?? ''}${link}`, depositNote: pos.outcome === 'none' ? null : pos.explanation }) })
     }
   }
   revalidate(jobId)
@@ -355,7 +355,7 @@ export async function clientConfirmPayment(paymentId: string, kind: 'paid_elsewh
   }
   await logJobEvent(s.admin, job.id, 'payment_confirmation', yes ? `Client confirmed the ${kind === 'refund' ? 'refund' : 'payment'} of ${formatPence(kind === 'refund' ? p.refunded_pence : p.amount_pence)}` : `Client says the ${kind === 'refund' ? 'refund has not arrived' : 'payment was not made that way'}`, s.userId)
   if (!yes && job.trade_user_id) {
-    await messageTrade(s.admin, { tradeUserId: job.trade_user_id, type: 'payment', title: kind === 'refund' ? 'Client says the refund hasn’t arrived' : 'Client says they didn’t pay that way', body: `${job.title ?? ''}: ${formatPence(p.amount_pence)}. This is flagged to both of you and to WorkedWith.`, link: `/jobs/${job.id}` })
+    await messageTrade(s.admin, { tradeUserId: job.trade_user_id, type: 'payment', title: kind === 'refund' ? 'Your client says the refund hasn\'t arrived' : 'Your client says they didn\'t pay that way', body: `${job.title ?? ''}: ${formatPence(p.amount_pence)}. This is flagged to both of you and to WorkedWith.`, link: `/jobs/${job.id}` })
   }
   revalidate(job.id)
   return { ok: true }

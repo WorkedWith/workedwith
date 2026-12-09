@@ -72,8 +72,8 @@ export async function publishWindow(admin: AdminClient, jobId: string): Promise<
   await admin.from('review_windows').update({ closed_at: now, both_submitted_at: (reviews ?? []).length >= 2 ? now : null }).eq('job_id', jobId)
   for (const r of reviews ?? []) {
     await refreshScores(admin, r.reviewee_id as string, r.reviewee_type as 'trade' | 'client')
-    await notify(admin, r.reviewee_id as string, { type: 'review', title: 'A review about you is published', link: r.reviewee_type === 'trade' ? `/jobs/${jobId}#review` : `/my/jobs/${jobId}#review` })
-    await notify(admin, r.reviewer_id as string, { type: 'review', title: 'Your review is published', link: r.reviewee_type === 'trade' ? `/my/jobs/${jobId}#review` : `/jobs/${jobId}#review` })
+    await notify(admin, r.reviewee_id as string, { type: 'review', title: 'A review about you is live', link: r.reviewee_type === 'trade' ? `/jobs/${jobId}#review` : `/my/jobs/${jobId}#review` })
+    await notify(admin, r.reviewer_id as string, { type: 'review', title: 'Your review is live', link: r.reviewee_type === 'trade' ? `/my/jobs/${jobId}#review` : `/jobs/${jobId}#review` })
   }
   if ((reviews ?? []).length) await logJobEvent(admin, jobId, 'reviews_published', `${(reviews ?? []).length === 2 ? 'Both reviews' : 'One review'} published`, null)
 }
@@ -103,7 +103,7 @@ export async function runReviewWindows(admin: AdminClient): Promise<{ closed: nu
       await messageClient(admin, { tradeUserId: job.trade_user_id, clientUserId: job.client_user_id, email: reviewWindowEmail({ other: sender.businessName, title: job.title ?? 'your job', link, kind: 'reminder', closesOn: closes }) })
     }
     if (!w.trade_review_submitted) {
-      await messageTrade(admin, { tradeUserId: job.trade_user_id, type: 'review', title: 'Reminder: write your review', body: job.title ?? '', link: `/jobs/${jobId}#review`, email: reviewWindowEmail({ other: (cu?.full_name as string | undefined) ?? 'your client', title: job.title ?? 'the job', link: `/jobs/${jobId}#review`, kind: 'reminder', closesOn: closes }) })
+      await messageTrade(admin, { tradeUserId: job.trade_user_id, type: 'review', title: 'Your review is still to write', body: job.title ?? '', link: `/jobs/${jobId}#review`, email: reviewWindowEmail({ other: (cu?.full_name as string | undefined) ?? 'your client', title: job.title ?? 'the job', link: `/jobs/${jobId}#review`, kind: 'reminder', closesOn: closes }) })
     }
     out.reminders++
   }

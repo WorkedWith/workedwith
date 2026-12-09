@@ -36,7 +36,7 @@ export async function runStageReminders(admin: AdminClient): Promise<{ reminders
     if (!st.stalled_notified_at && canRequestPaymentAnyway(st, (issue?.created_at as string | null) ?? null)) {
       await admin.from('payment_stages').update({ stalled_notified_at: new Date().toISOString() }).eq('id', st.id)
       const { data: cu } = await admin.from('users').select('full_name').eq('id', job.client_user_id).maybeSingle()
-      await messageTrade(admin, { tradeUserId: job.trade_user_id, type: 'stage', title: `You can now request payment: ${st.name}`, body: job.title ?? '', link: `/jobs/${job.id}`, email: stageEventTradeEmail({ client: (cu?.full_name as string | undefined) ?? 'The client', title: job.title ?? 'the job', stage: st.name, jobId: job.id, event: 'stalled' }) })
+      await messageTrade(admin, { tradeUserId: job.trade_user_id, type: 'stage', title: `You can now ask to be paid for ${st.name}`, body: job.title ?? '', link: `/jobs/${job.id}`, email: stageEventTradeEmail({ client: (cu?.full_name as string | undefined) ?? 'The client', title: job.title ?? 'the job', stage: st.name, jobId: job.id, event: 'stalled' }) })
       out.stalled++
     }
   }

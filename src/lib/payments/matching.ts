@@ -51,8 +51,8 @@ export async function processIncomingPayment(admin: AdminClient, tradeId: string
     }
     if (status === 'overpayment') {
       await messageTrade(admin, {
-        tradeUserId: tradeId, type: 'payment', title: `Overpayment: ${byRef.invoice_number}`,
-        body: `${formatPence(p.amountPence)} arrived against a balance of ${formatPence(balance)}.`, link: `/jobs/${byRef.job_id}`,
+        tradeUserId: tradeId, type: 'payment', title: `More than was due for ${byRef.invoice_number}`,
+        body: `${formatPence(p.amountPence)} came in, and only ${formatPence(balance)} was left to pay. Check it and refund the extra.`, link: `/jobs/${byRef.job_id}`,
         email: paymentTradeEmail({ client: p.payerName ?? 'Your client', amountPence: p.amountPence, invoiceNumber: byRef.invoice_number, jobId: byRef.job_id, event: 'overpaid' }),
       })
     }
@@ -74,7 +74,7 @@ export async function processIncomingPayment(admin: AdminClient, tradeId: string
   await admin.from('bank_matches').insert({ ...base, match_status: 'suggested', invoice_id: inv.id })
   await messageTrade(admin, {
     tradeUserId: tradeId, type: 'payment', title: `${formatPence(p.amountPence)} from ${p.payerName ?? 'someone'}. Is this ${inv.invoice_number}?`,
-    body: 'Nothing is marked paid until you confirm.', link: '/dashboard',
+    body: 'Nothing is marked paid until you say so.', link: '/dashboard',
     email: paymentTradeEmail({ client: '', amountPence: p.amountPence, invoiceNumber: inv.invoice_number, jobId: inv.job_id, event: 'suggested', payer: p.payerName }),
   })
   return 'suggested'

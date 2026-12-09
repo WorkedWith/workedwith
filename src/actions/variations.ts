@@ -121,7 +121,7 @@ export async function decideVariation(variationId: string, approve: boolean, not
   if (job.trade_user_id) {
     const { data: u } = await s.admin.from('users').select('full_name').eq('id', s.userId).maybeSingle()
     const client = (u?.full_name as string | undefined) ?? 'The client'
-    await messageTrade(s.admin, { tradeUserId: job.trade_user_id, type: 'variation', title: `${approve ? 'Approved' : 'Declined'}: ${v.description}`, body: note || (job.title ?? ''), link: `/jobs/${job.id}`, email: variationTradeEmail({ client, description: v.description, jobId: job.id, approved: approve, note: note || null }) })
+    await messageTrade(s.admin, { tradeUserId: job.trade_user_id, type: 'variation', title: `${client} has ${approve ? 'approved' : 'said no to'} your change`, body: note || (job.title ?? ''), link: `/jobs/${job.id}`, email: variationTradeEmail({ client, description: v.description, jobId: job.id, approved: approve, note: note || null }) })
   }
   revalidate(job.id)
   return { ok: true }
