@@ -1,19 +1,11 @@
 import { APP_URL } from '@/lib/app-url'
 import type { EmailContent } from '@/lib/email/layout'
 import * as t from '@/lib/email/templates'
-import { seededSms, tradeInviteSms } from '@/lib/sms-copy'
+import { tradeInviteSms } from '@/lib/sms-copy'
 
 export type EmailSample = { id: string; group: string; label: string; to: string; content: EmailContent }
 export type SmsSample = { id: string; label: string; to: string; text: string }
 
-const seed = {
-  name: 'RG Tiling Services',
-  source: 'a public business listing',
-  sentOn: '7th October 2026',
-  removesOn: '6th December 2026',
-  claimUrl: `${APP_URL}/claim/sample`,
-  removeUrl: `${APP_URL}/claim/sample/remove`,
-}
 
 export const EMAIL_SAMPLES_V3: EmailSample[] = [
   { id: 'E1', group: 'Jobs', label: 'Job to confirm (existing client)', to: 'Client with an account', content: t.jobToConfirmExisting({ tradeName: 'RG Tiling Services', jobType: 'Tiling', postcode: 'M20 3HD', token: 'sample' }) },
@@ -70,18 +62,10 @@ export const EMAIL_SAMPLES_V3: EmailSample[] = [
   { id: 'E26', group: 'Alerts to us', label: 'Incorrect claim reported', to: 'Admin', content: t.adminIncorrectClaim({ reportedBy: 'the inviting client', inviteId: 'abc123', jobId: 'def456' }) },
   { id: 'E33', group: 'Alerts to us', label: 'Photo reported', to: 'Admin', content: t.adminPhotoReported({ where: 'profile gallery', reason: 'This is not their work' }) },
   { id: 'E27', group: 'Alerts to us', label: 'ID check waiting', to: 'Admin', content: t.adminIdSubmitted({ name: 'Raul Garcia', email: 'raul@example.com' }) },
-  { id: 'E29', group: 'Seeded outreach', label: 'Day 0', to: 'Stranger', content: t.seededOutreach({ day: 'day0', ...seed }) },
-  { id: 'E30', group: 'Seeded outreach', label: 'Day 3', to: 'Stranger', content: t.seededOutreach({ day: 'day3', ...seed }) },
-  { id: 'E31', group: 'Seeded outreach', label: 'Day 7', to: 'Stranger', content: t.seededOutreach({ day: 'day7', ...seed }) },
-  { id: 'E32', group: 'Seeded outreach', label: 'Day 14', to: 'Stranger', content: t.seededOutreach({ day: 'day14', ...seed }) },
 ]
 
 export const SMS_SAMPLES_V3: SmsSample[] = [
   { id: 'S1', label: 'Client invites a tradesperson', to: 'Stranger', text: tradeInviteSms({ callerName: 'Sam Patel', jobType: 'Tiling', token: 'sample', days: 60 }) },
-  { id: 'S2', label: 'Seeded, day 0', to: 'Stranger', text: seededSms({ day: 'day0', name: seed.name, removesOn: seed.removesOn, claimUrl: seed.claimUrl, removeUrl: seed.removeUrl }) },
-  { id: 'S3', label: 'Seeded, day 3', to: 'Stranger', text: seededSms({ day: 'day3', name: seed.name, removesOn: seed.removesOn, claimUrl: seed.claimUrl, removeUrl: seed.removeUrl }) },
-  { id: 'S4', label: 'Seeded, day 7', to: 'Stranger', text: seededSms({ day: 'day7', name: seed.name, removesOn: seed.removesOn, claimUrl: seed.claimUrl, removeUrl: seed.removeUrl }) },
-  { id: 'S5', label: 'Seeded, day 14', to: 'Stranger', text: seededSms({ day: 'day14', name: seed.name, removesOn: seed.removesOn, claimUrl: seed.claimUrl, removeUrl: seed.removeUrl }) },
 ]
 
 import { EMAIL_SAMPLES_V42, SMS_SAMPLES_V42 } from './samples-v42'

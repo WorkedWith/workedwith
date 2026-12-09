@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { AddSeededProfileForm } from './add-form'
 import { CopyClaimLink } from './copy-claim-link'
+import { StopEmails } from './stop-emails'
 import type { SeededProfile, DoNotReseed } from '@/types/database'
 
 
@@ -16,12 +17,14 @@ function daysRemaining(expiresAt: string): number {
 
 function outreachSent(profile: SeededProfile): string {
   const sent: string[] = []
-  if (profile.initial_invite_sent_at) sent.push('Day 0')
-  if (profile.reminder_1_sent_at) sent.push('3')
-  if (profile.reminder_2_sent_at) sent.push('7')
-  if (profile.reminder_3_sent_at) sent.push('14')
+  if (profile.initial_invite_sent_at) sent.push('0')
+  if (profile.day2_sent_at) sent.push('2')
+  if (profile.day14_sent_at) sent.push('14')
+  if (profile.reminder_1_sent_at) sent.push('30')
+  if (profile.reminder_2_sent_at) sent.push('60')
+  if (profile.reminder_3_sent_at) sent.push('80')
   if (sent.length === 0) return profile.contact_email || profile.contact_phone ? 'Pending' : 'No contact'
-  return sent.join(', ')
+  return `Day ${sent.join(', ')}`
 }
 
 const STATUS_CLASSES: Record<string, string> = {
@@ -105,7 +108,7 @@ export default async function SeededProfilesPage() {
             <table className="min-w-full divide-y divide-gray-200 text-sm">
               <thead className="bg-gray-50">
                 <tr>
-                  {['Created', 'Business', 'Trade', 'Areas', 'Status', 'Days left', 'Reminders', 'Contact', 'Claim link'].map(h => (
+                  {['Created', 'Business', 'Trade', 'Areas', 'Status', 'Days left', 'Emails sent', 'Emails', 'Contact', 'Claim link'].map(h => (
                     <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
                       {h}
                     </th>
@@ -141,6 +144,9 @@ export default async function SeededProfilesPage() {
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-gray-500">
                       {outreachSent(p)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      {p.status === 'unclaimed' && p.contact_email ? <StopEmails id={p.id} stopped={!!p.outreach_stopped} reason={p.outreach_stopped_reason ?? null} /> : <span className="text-gray-300">—</span>}
                     </td>
                     <td className="px-4 py-3 text-xs text-gray-400">
                       {p.contact_email && <div>Email</div>}

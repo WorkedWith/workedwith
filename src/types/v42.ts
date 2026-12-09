@@ -447,7 +447,10 @@ export interface QuoteRequest {
   status: 'new' | 'quoted' | 'declined'; job_id: string | null; requested_by_user_id: string | null; created_at: string; responded_at: string | null
 }
 
+export interface SeededProfileVisit { id: string; seeded_profile_id: string; page: 'profile' | 'claim'; created_at: string }
+
 export type V42Tables = {
+  seeded_profile_visits: TableDef<SeededProfileVisit, 'seeded_profile_id' | 'page'>
   quote_requests: TableDef<QuoteRequest, 'client_name' | 'client_mobile' | 'client_email' | 'job_address' | 'description'>
   early_access: TableDef<EarlyAccess, 'name' | 'business_name' | 'trade' | 'postcode' | 'email'>
   trade_card_accounts: TableDef<TradeCardAccount, 'trade_id' | 'stripe_account_id'>

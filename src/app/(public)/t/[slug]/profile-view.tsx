@@ -2,6 +2,7 @@ import { getActiveInsurance, coverLabel, monthYear, INSURANCE_TOOLTIP } from '@/
 import { ReviewResponse } from '@/components/review-response'
 import { TrackedContactLink } from '@/components/tracked-contact-link'
 import { RequestQuoteButton } from '@/components/request-quote-button'
+import { SeededVisitBeacon } from '@/components/seeded-visit-beacon'
 import { paidJobCounts } from '@/lib/profile-activity'
 import { logProfileViewFromSearch } from '@/actions/log-search-outcome'
 import { getOutcomeLabels, endedEarlyLabel } from '@/lib/job-outcome'
@@ -141,14 +142,14 @@ export async function TradeProfileView({ slug, preview = false, searchId = null 
       .maybeSingle()
 
     if (rawSeeded) {
-      // Seeded views feed the activity figures in claim reminder emails (PRD 16)
-      if (!preview) admin.from('seeded_profile_views').insert({ seeded_profile_id: rawSeeded.id as string }).then(() => {})
+      // Real visits are counted by the beacon in the browser, not here (seeded outreach v2)
       const seededSupabase = await createClient()
       const { data: { user: seededViewer } } = await seededSupabase.auth.getUser()
       return (
         <>
           <SiteHeader />
           <SeededProfilePage profile={rawSeeded as unknown as SeededProfile} slug={slug} signedIn={Boolean(seededViewer)} />
+          {!preview && <SeededVisitBeacon token={slug} page="profile" />}
         </>
       )
     }

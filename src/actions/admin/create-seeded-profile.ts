@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ALL_TRADE_TERMS, parentTrade } from '@/lib/trade-types'
 import { normaliseBusinessName, normalisePhone, normaliseEmail, sha256 } from '@/lib/seeded-hash'
-import { outreachAllowed, sendSeededStep, SEEDED_LIFETIME_DAYS_V42 } from '@/lib/seeded/v42'
+import { outreachAllowed, outreachBlocker, sendOutreachStep, SEEDED_LIFETIME_DAYS_V42 } from '@/lib/seeded/v42'
 import { cleanCompanyNumber, fetchCompany } from '@/lib/seeded/companies-house'
 import type { SeededProfile } from '@/types/database'
 
@@ -20,8 +20,11 @@ export type CreateSeededProfileInput = {
   companies_house_number?: string | null
 }
 
+/** What happened to the day 0 email when the listing was saved. */
+export type OutreachStatus = 'sent' | 'queued' | 'switched_off' | 'no_contact' | 'company_details_missing' | 'no_source'
+
 export type CreateSeededProfileResult =
-  | { success: true; profile: SeededProfile; outreach: 'sent' | 'queued' | 'switched_off' | 'no_contact' }
+  | { success: true; profile: SeededProfile; outreach: OutreachStatus }
   | { success: false; error: string; code: 'unauthorized' | 'do_not_reseed' | 'validation' | 'server_error' }
 
 function slugify(name: string): string {
@@ -178,22 +181,20 @@ export async function createSeededProfile(
     return { success: false, error: 'Failed to create the listing. Please try again.', code: 'server_error' }
   }
 
-  // Day 0 goes out the moment the profile is saved. If sending fails, the daily
-  // cron picks it up (initial_invite_sent_at stays null), so nothing is lost.
+  // Day 0 goes out the moment the profile is saved. If sending fails, the nightly
+  // run picks it up (initial_invite_sent_at stays null), so nothing is lost.
   const profile = inserted as unknown as SeededProfile
-  let outreach: 'sent' | 'queued' | 'switched_off' | 'no_contact' = 'no_contact'
+  let outreach: OutreachStatus = 'no_contact'
 
-  if (profile.contact_email) {
-    if (process.env.SEEDED_OUTREACH_ENABLED !== 'true') {
-      outreach = 'switched_off'
-    } else if (!outreachAllowed(profile)) {
-      // Not an active limited company: listed, but never emailed
+  if (profile.contact_email && outreachAllowed(profile)) {
+    const block = outreachBlocker(profile)
+    if (block === 'switched_off' || block === 'company_details_missing' || block === 'no_source') {
+      outreach = block
+    } else if (block) {
       outreach = 'no_contact'
-    } else if (await sendSeededStep(admin, profile, 'day0')) {
-      await admin.from('seeded_profiles').update({ initial_invite_sent_at: new Date().toISOString() }).eq('id', profile.id)
-      outreach = 'sent'
     } else {
-      outreach = 'queued'
+      const r = await sendOutreachStep(admin, profile, 'day0')
+      outreach = r.ok ? 'sent' : 'queued'
     }
   }
 
