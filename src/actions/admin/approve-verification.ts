@@ -80,8 +80,8 @@ export async function approveVerification(
     admin.from('notifications').insert({
       user_id: doc.user_id,
       type: 'id_verified',
-      title: 'Identity verified',
-      body: 'Your ID has been approved. Your profile now shows an ID verified badge.',
+      title: 'You\'re verified',
+      body: 'Your ID is checked, and the Verified badge is now on your profile.',
       link: '/dashboard',
     }),
     admin.storage.from('verification-documents').remove(

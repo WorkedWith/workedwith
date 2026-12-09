@@ -58,8 +58,8 @@ export async function moderateFeaturedImage(
         await admin.from('notifications').insert({
           user_id: tradeProfile.user_id as string,
           type: 'id_rejected',
-          title: 'Featured image removed',
-          body: `An image in your featured job "${featuredJob.title as string}" was removed by our moderation team. Please review our content guidelines and upload a replacement if needed.`,
+          title: 'We\'ve removed a photo from a featured job',
+          body: `We've taken down a photo from "${featuredJob.title as string}". Only add photos of your own work, and swap in another if you like.`,
           link: '/profile/featured-jobs',
         })
       }

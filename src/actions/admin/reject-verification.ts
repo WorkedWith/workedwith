@@ -64,8 +64,8 @@ export async function rejectVerification(
     admin.from('notifications').insert({
       user_id: doc.user_id,
       type: 'id_rejected',
-      title: 'Identity verification unsuccessful',
-      body: `Your ID submission was not approved. Reason: ${trimmedReason}`,
+      title: 'We couldn\'t verify your ID',
+      body: `${trimmedReason} You can try again any time.`,
       link: '/dashboard',
     }),
   ])

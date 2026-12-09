@@ -103,7 +103,7 @@ export async function submitJobReview(input: JobReviewInput): Promise<R> {
     revalidatePath(`/my/jobs/${job.id}`)
     return { ok: true, published: true }
   }
-  if (!mine) await notify(admin, revieweeId, { type: 'review', title: 'They have written their review', body: 'Write yours before the window closes. Neither shows until both are in or the 14 days end.', link: role === 'trade' ? `/my/jobs/${job.id}#review` : `/jobs/${job.id}#review` })
+  if (!mine) await notify(admin, revieweeId, { type: 'review', title: 'They\'ve written their review', body: 'Write yours before the 14 days are up. Neither shows until you\'ve both written yours.', link: role === 'trade' ? `/my/jobs/${job.id}#review` : `/jobs/${job.id}#review` })
   revalidatePath(`/jobs/${job.id}`)
   revalidatePath(`/my/jobs/${job.id}`)
   return { ok: true, published: false }

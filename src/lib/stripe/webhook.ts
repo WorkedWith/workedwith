@@ -195,8 +195,8 @@ export async function handleStripeWebhook(body: string, sig: string): Promise<vo
       await admin.from('notifications').insert({
         user_id: userId,
         type: 'subscription_updated',
-        title: 'Payment failed',
-        body: 'Your WorkedWith payment failed. Please update your card to keep your plan active.',
+        title: 'Your payment didn\'t go through',
+        body: 'We\'ll try again over the next few days. If your card has changed, update it now.',
         link: '/subscription',
       })
       await emailUser(admin, userId, paymentFailedEmail())

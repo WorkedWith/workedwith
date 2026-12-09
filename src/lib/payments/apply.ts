@@ -110,8 +110,8 @@ export async function recordPayment(admin: AdminClient, input: RecordPaymentInpu
     const { data: cu } = await admin.from('users').select('full_name').eq('id', jobRow.client_user_id as string).maybeSingle()
     await messageTrade(admin, {
       tradeUserId: jobRow.trade_user_id, type: 'payment',
-      title: full ? `Paid: ${invoice?.invoice_number ?? stage.name}` : `Part payment: ${invoice?.invoice_number ?? stage.name}`,
-      body: `${formatPence(payment.amount_pence)} received.`, link: `/jobs/${stage.job_id}`,
+      title: full ? `${invoice?.invoice_number ?? stage.name} is paid` : `Part payment for ${invoice?.invoice_number ?? stage.name}`,
+      body: `${formatPence(payment.amount_pence)} has come in.`, link: `/jobs/${stage.job_id}`,
       email: paymentTradeEmail({ client: (cu?.full_name as string | undefined) ?? 'Your client', amountPence: payment.amount_pence, invoiceNumber: invoice?.invoice_number ?? '', jobId: stage.job_id, event: full ? 'received' : 'part' }),
     })
   }

@@ -94,7 +94,7 @@ export async function runChasing(admin: AdminClient): Promise<Record<string, num
 
     if (step === 'lba_prompt') {
       const { data: cu } = await admin.from('users').select('full_name').eq('id', job.client_user_id).maybeSingle()
-      await messageTrade(admin, { tradeUserId: job.trade_user_id, type: 'payment', title: `${invoice.invoice_number} is 21 days overdue`, body: 'You can now send a letter before action.', link: `/jobs/${job.id}/letter`, email: lbaPromptTradeEmail({ client: (cu?.full_name as string | undefined) ?? 'Your client', invoiceNumber: invoice.invoice_number, balancePence: balance, jobId: job.id }) })
+      await messageTrade(admin, { tradeUserId: job.trade_user_id, type: 'payment', title: `${invoice.invoice_number} is 21 days overdue`, body: 'You can now send a letter before action, if you want to.', link: `/jobs/${job.id}/letter`, email: lbaPromptTradeEmail({ client: (cu?.full_name as string | undefined) ?? 'Your client', invoiceNumber: invoice.invoice_number, balancePence: balance, jobId: job.id }) })
       out.lbaPrompts++
       continue
     }

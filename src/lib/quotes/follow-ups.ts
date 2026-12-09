@@ -39,7 +39,7 @@ export async function runQuoteFollowUps(admin: AdminClient): Promise<Record<stri
     if (q.valid_until < today) {
       await admin.from('quotes').update({ status: 'expired', expired_at: new Date().toISOString() }).eq('id', q.id)
       await messageClient(admin, { tradeUserId: q.trade_user_id, clientUserId: clientId, email: quoteExpiredClientEmail({ business: sender.businessName, title: q.title, reason: 'validity' }) })
-      await messageTrade(admin, { tradeUserId: q.trade_user_id, type: 'quote', title: `Quote expired: ${q.title}`, body: `${q.client_name} did not accept in time.`, link: `/jobs/${q.job_id}`, email: tradeQuoteEventEmail({ title: q.title, client: q.client_name, event: 'expired', jobId: q.job_id }) })
+      await messageTrade(admin, { tradeUserId: q.trade_user_id, type: 'quote', title: `Your quote to ${q.client_name} has ended`, body: `${q.title} passed its valid until date without an answer.`, link: `/jobs/${q.job_id}`, email: tradeQuoteEventEmail({ title: q.title, client: q.client_name, event: 'expired', jobId: q.job_id }) })
       out.expired++
       continue
     }
@@ -75,7 +75,7 @@ export async function runQuoteFollowUps(admin: AdminClient): Promise<Record<stri
     if (q.deposit_due_by && new Date(q.deposit_due_by).getTime() < Date.now()) {
       await admin.from('quotes').update({ status: 'expired', expired_at: new Date().toISOString() }).eq('id', q.id)
       await messageClient(admin, { tradeUserId: q.trade_user_id, clientUserId: job.client_user_id as string, email: quoteExpiredClientEmail({ business: sender.businessName, title: q.title, reason: 'deposit' }) })
-      await messageTrade(admin, { tradeUserId: q.trade_user_id, type: 'quote', title: `Deposit not paid: ${q.title}`, body: 'The quote has expired. You can give 7 more days from the job.', link: `/jobs/${q.job_id}`, email: tradeQuoteEventEmail({ title: q.title, client: q.client_name, event: 'deposit_expired', jobId: q.job_id }) })
+      await messageTrade(admin, { tradeUserId: q.trade_user_id, type: 'quote', title: `${q.client_name} hasn't paid the deposit`, body: `The quote for ${q.title} has ended. You can give them 7 more days from the job.`, link: `/jobs/${q.job_id}`, email: tradeQuoteEventEmail({ title: q.title, client: q.client_name, event: 'deposit_expired', jobId: q.job_id }) })
       out.depositExpired++
       continue
     }

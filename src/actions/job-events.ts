@@ -61,7 +61,7 @@ export async function proposeStartDate(jobId: string, date: string, consent = fa
     await messageClient(admin, { tradeUserId: userId, clientUserId: job.client_user_id, email: jobEventClientEmail({ business: sender.businessName, title: job.title ?? 'your job', link, event: 'start_proposed', date: fmt(date) }), sms: smsStartProposed(sender.businessName, fmt(date), link) })
   } else if (role === 'client' && job.trade_user_id) {
     const name = await clientName(admin, userId)
-    await messageTrade(admin, { tradeUserId: job.trade_user_id, type: 'job', title: `${name} suggested ${fmt(date)}`, body: job.title ?? '', link: `/jobs/${jobId}`, email: jobEventTradeEmail({ client: name, title: job.title ?? 'the job', jobId, event: 'start_countered', date: fmt(date) }) })
+    await messageTrade(admin, { tradeUserId: job.trade_user_id, type: 'job', title: `${name} has suggested ${fmt(date)}`, body: job.title ?? '', link: `/jobs/${jobId}`, email: jobEventTradeEmail({ client: name, title: job.title ?? 'the job', jobId, event: 'start_countered', date: fmt(date) }) })
   }
   revalidate(jobId)
   return { ok: true }
@@ -93,7 +93,7 @@ export async function confirmStartDate(proposalId: string, consent = false): Pro
 
   if (role === 'client' && job.trade_user_id) {
     const name = await clientName(admin, userId)
-    await messageTrade(admin, { tradeUserId: job.trade_user_id, type: 'job', title: `Start date confirmed: ${fmt(p.proposed_date)}`, body: job.title ?? '', link: `/jobs/${job.id}`, email: jobEventTradeEmail({ client: name, title: job.title ?? 'the job', jobId: job.id, event: 'start_confirmed', date: fmt(p.proposed_date) }) })
+    await messageTrade(admin, { tradeUserId: job.trade_user_id, type: 'job', title: `${name} has confirmed ${fmt(p.proposed_date)}`, body: job.title ?? '', link: `/jobs/${job.id}`, email: jobEventTradeEmail({ client: name, title: job.title ?? 'the job', jobId: job.id, event: 'start_confirmed', date: fmt(p.proposed_date) }) })
   } else if (role === 'trade' && job.client_user_id) {
     const sender = await getTradeSender(admin, userId)
     const link = await createAccessLink(admin, { clientUserId: job.client_user_id, purpose: 'job', targetPath: `/my/jobs/${job.id}`, createdBy: userId })
@@ -171,7 +171,7 @@ export async function giveEarlyStartConsent(jobId: string): Promise<R> {
   await logJobEvent(admin, jobId, 'consent_given', 'Client asked for the work to start within the cancellation period', userId, { wording: EARLY_START_CONSENT })
   if (job.trade_user_id) {
     const name = await clientName(admin, userId)
-    await messageTrade(admin, { tradeUserId: job.trade_user_id, type: 'job', title: 'Early start agreed', body: job.title ?? '', link: `/jobs/${jobId}`, email: jobEventTradeEmail({ client: name, title: job.title ?? 'the job', jobId, event: 'consent_given' }) })
+    await messageTrade(admin, { tradeUserId: job.trade_user_id, type: 'job', title: `${name} is happy for you to start`, body: job.title ?? '', link: `/jobs/${jobId}`, email: jobEventTradeEmail({ client: name, title: job.title ?? 'the job', jobId, event: 'consent_given' }) })
   }
   revalidate(jobId)
   return { ok: true }

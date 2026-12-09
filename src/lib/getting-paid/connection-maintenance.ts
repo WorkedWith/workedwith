@@ -27,12 +27,12 @@ export async function runConnectionMaintenance(admin: AdminClient): Promise<{ pr
     }
     if (expires <= now) {
       await admin.from('trade_bank_accounts').update({ connection_status: 'lapsed', lapsed_notified_at: new Date().toISOString() }).eq('trade_id', row.trade_id)
-      await notify(admin, row.trade_id, { type: 'connection', title: 'Your bank connection has lapsed', body: 'Automatic matching is paused. Reconnect in one tap, or mark payments yourself.', link: '/profile/getting-paid' })
+      await notify(admin, row.trade_id, { type: 'connection', title: 'Your bank link has lapsed', body: 'Payment matching is paused. Reconnect in one tap, or mark payments yourself.', link: '/profile/getting-paid' })
       await email(bankConnectionLapsed())
       out.lapsed++
     } else if (expires - now <= REMIND_DAYS_BEFORE * 86_400_000 && !row.reconfirm_notified_at) {
       await admin.from('trade_bank_accounts').update({ connection_status: 'needs_reconfirm', reconfirm_notified_at: new Date().toISOString() }).eq('trade_id', row.trade_id)
-      await notify(admin, row.trade_id, { type: 'connection', title: 'Reconfirm your bank connection', body: 'Banks ask you to reconfirm every 90 days. It takes one tap.', link: '/profile/getting-paid' })
+      await notify(admin, row.trade_id, { type: 'connection', title: 'Reconfirm your bank link', body: 'Banks ask you to reconfirm every 90 days. It takes one tap.', link: '/profile/getting-paid' })
       await email(bankConnectionReconfirm())
       out.prompted++
     }

@@ -51,7 +51,7 @@ export async function notifyWaitlist(admin: AdminClient, district: string): Prom
     await notify(admin, w.user_id as string, {
       type: 'boost_slot_free',
       title: `A boost slot is free in ${district}`,
-      body: `A Boosted slot for ${type} in ${district} has come up. Boost now to take it.`,
+      body: `A boost slot for ${type} in ${district} has come up. It goes to whoever boosts first.`,
       link: '/profile/areas',
     })
     const { data: u } = await admin.from('users').select('email').eq('id', w.user_id as string).maybeSingle()

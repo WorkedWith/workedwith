@@ -124,7 +124,7 @@ async function processItem(admin: AdminClient, conn: AccountingConnection, item:
       next_attempt_at: new Date(Date.now() + BACKOFF_MIN[Math.min(attempts - 1, BACKOFF_MIN.length - 1)] * 60_000).toISOString(),
     }).eq('id', item.id)
     if (failed) {
-      await messageTrade(admin, { tradeUserId: conn.trade_id, type: 'connection', title: `${PLATFORM_LABEL[conn.platform]} sync failed`, body: 'A record could not be sent. It never affects the job or the payment. Retry from your home page.', link: '/dashboard' })
+      await messageTrade(admin, { tradeUserId: conn.trade_id, type: 'connection', title: `${PLATFORM_LABEL[conn.platform]} sync failed`, body: 'A record didn\'t go through. The job and payment aren\'t affected. Try again from your home page.', link: '/dashboard' })
     }
   }
 }
@@ -132,7 +132,7 @@ async function processItem(admin: AdminClient, conn: AccountingConnection, item:
 async function markExpired(admin: AdminClient, conn: AccountingConnection): Promise<void> {
   await admin.from('accounting_connections').update({ status: 'expired', expired_notified_at: new Date().toISOString() }).eq('id', conn.id)
   if (!conn.expired_notified_at || conn.status !== 'expired') {
-    await messageTrade(admin, { tradeUserId: conn.trade_id, type: 'connection', title: `Reconnect ${PLATFORM_LABEL[conn.platform]}`, body: 'Your accounting connection has expired, so sync is paused. Anything missed is sent once you reconnect.', link: '/profile/getting-paid' })
+    await messageTrade(admin, { tradeUserId: conn.trade_id, type: 'connection', title: `Reconnect ${PLATFORM_LABEL[conn.platform]}`, body: 'Your accounting link has expired, so nothing is being sent. Reconnect and anything missed goes across.', link: '/profile/getting-paid' })
   }
 }
 

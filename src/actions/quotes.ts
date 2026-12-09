@@ -261,7 +261,7 @@ export async function acceptQuote(input: { quoteId: string; termsAgreed: boolean
   const { data: cu } = await admin.from('users').select('full_name').eq('id', userId).maybeSingle()
   const clientName = (cu?.full_name as string | undefined) ?? q.client_name
   await messageTrade(admin, {
-    tradeUserId: q.trade_user_id, type: 'quote', title: `Quote accepted: ${q.title}`,
+    tradeUserId: q.trade_user_id, type: 'quote', title: `${clientName} has accepted your quote`,
     body: `${clientName} accepted your quote${q.work_done ? ' and confirmed the work is done. Payment is now due.' : q.deposit_required ? '. The deposit is now due.' : '. The job is booked.'}`,
     link: `/jobs/${job.id}`,
     email: await acceptedEmailFor(admin, { tradeUserId: q.trade_user_id, quoteId: q.id, client: clientName, job: q.title, usual: tradeQuoteEventEmail({ title: q.title, client: clientName, event: 'accepted', jobId: job.id }) }),
@@ -288,7 +288,7 @@ export async function requestQuoteChanges(quoteId: string, note: string): Promis
   await c.admin.from('quote_change_requests').insert({ quote_id: quoteId, note: text, requested_by_user_id: c.userId })
   await c.admin.from('quotes').update({ status: 'changes_requested' }).eq('id', quoteId)
   await messageTrade(c.admin, {
-    tradeUserId: q.trade_user_id, type: 'quote', title: `Changes asked for: ${q.title}`, body: text, link: `/jobs/${q.job_id}`,
+    tradeUserId: q.trade_user_id, type: 'quote', title: `${q.client_name} wants changes to ${q.title}`, body: text, link: `/jobs/${q.job_id}`,
     email: tradeQuoteEventEmail({ title: q.title, client: q.client_name, event: 'changes', jobId: q.job_id, note: text }),
   })
   return { ok: true }
@@ -302,7 +302,7 @@ export async function declineQuote(quoteId: string, reason: string): Promise<R> 
   const text = reason.trim().slice(0, 500) || null
   await c.admin.from('quotes').update({ status: 'declined', declined_at: new Date().toISOString(), declined_reason: text }).eq('id', quoteId)
   await messageTrade(c.admin, {
-    tradeUserId: q.trade_user_id, type: 'quote', title: `Quote declined: ${q.title}`, body: text ?? 'No reason given.', link: `/jobs/${q.job_id}`,
+    tradeUserId: q.trade_user_id, type: 'quote', title: `${q.client_name} has said no to ${q.title}`, body: text ?? 'No reason given.', link: `/jobs/${q.job_id}`,
     email: tradeQuoteEventEmail({ title: q.title, client: q.client_name, event: 'declined', jobId: q.job_id, note: text }),
   })
   return { ok: true }
