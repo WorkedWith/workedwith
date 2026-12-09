@@ -16,13 +16,14 @@ const TO = 'adam@workedwith.co.uk'
 export async function GET() {
   if (process.env.VERCEL_ENV !== 'preview') return NextResponse.json({ error: 'Preview only' }, { status: 404 })
   const admin = createAdminClient()
-  const key = 'outreach_test_send'
+  const key = 'outreach_test_send_2'
   const { count } = await admin.from('rate_limit_events').select('id', { count: 'exact', head: true }).eq('key', key).gte('created_at', new Date(Date.now() - 600_000).toISOString())
   if ((count ?? 0) > 0) return NextResponse.json({ error: 'Sent in the last 10 minutes' }, { status: 429 })
   await admin.from('rate_limit_events').insert({ key })
   const results: Record<string, string> = {}
+  const stamp = new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' })
   for (const s of outreachSamples()) {
-    const r = await sendOutreach(TO, { ...s.email, subject: `[Test ${s.id}] ${s.email.subject}` }, {
+    const r = await sendOutreach(TO, { ...s.email, subject: `[Test ${s.id} ${stamp}] ${s.email.subject}` }, {
       seededProfileId: 'test', step: s.step,
       unsubscribeUrl: `${APP_URL}/api/seeded/unsubscribe/sample`, unsubscribeMailto: 'mailto:hello@workedwith.co.uk?subject=remove%20sample',
       force: true,
