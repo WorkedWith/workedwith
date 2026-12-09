@@ -62,6 +62,8 @@ function rich(value: string): string {
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, words: string, url: string) => `<a href="${url}" style="${LINK}">${words}</a>`)
     .replace(/(^|[\s(])(https?:\/\/[^\s<>()]+[^\s<>().,!?;:'"])/g, (_, pre: string, url: string) => `${pre}<a href="${url}" style="${LINK}">${url}</a>`)
+    // A list line ("•" or "1.") gets a little space above it
+    .replace(/\n(?=•|\d+\. )/g, '<br><span style="display:block;height:6px;line-height:6px;font-size:6px;">&nbsp;</span>')
     .replace(/\n/g, '<br>')
 }
 
@@ -111,9 +113,11 @@ export function renderEmail(c: EmailContent): RenderedEmail {
       </td></tr></table>`
     : ''
 
-  const afterButton = (c.afterButton ?? [])
-    .map(p => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#374151;">${rich(p)}</p>`)
-    .join('')
+  const afterButton = c.afterButton?.length
+    ? `<div style="padding-top:12px;">${c.afterButton
+        .map(p => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#374151;">${rich(p)}</p>`)
+        .join('')}</div>`
+    : ''
 
   const smallLines: string[] = [...(c.small ?? [])]
   const small = smallLines

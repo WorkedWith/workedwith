@@ -9,6 +9,8 @@ import { deliveryIsLive } from '@/lib/delivery'
 export type OutreachEmail = {
   subject: string
   preheader: string
+  /** Optional heading at the top of the branded email. */
+  heading?: string
   /** Paragraphs. A paragraph made of "•" lines is shown as a list. URLs become text links. */
   paragraphs: string[]
   /** Signature lines, then the small print. */
@@ -45,7 +47,7 @@ export function renderOutreach(e: OutreachEmail): RenderedOutreach {
   return renderEmail({
     subject: e.subject,
     preheader: e.preheader,
-    heading: '',
+    heading: e.heading ?? '',
     paragraphs: before,
     ...(button ? { button } : {}),
     afterButton: [...after, e.signature.join('\n')],

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { LandingVideo } from '@/components/marketing/site/landing-video'
 import type { Metadata } from 'next'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ClaimForm } from './claim-form'
@@ -116,6 +117,12 @@ export default async function ClaimTokenPage({ params }: Props) {
             View public page /t/{profile.slug}
           </a>
         </div>
+
+        {/* The intro film, the same one as the landing page */}
+        <section className="mt-8">
+          <h2 className="mb-4 text-center text-lg font-bold text-white">See how WorkedWith works</h2>
+          <LandingVideo />
+        </section>
 
         {/* What claiming gets them (PRD 16: the claim page sells the platform) */}
         <section className="mt-6 rounded-2xl bg-white p-6">
