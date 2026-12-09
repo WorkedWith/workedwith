@@ -4,6 +4,8 @@ import { sendOutreach } from '@/lib/email/outreach'
 import { outreachSamples } from '@/lib/seeded/outreach-samples'
 import { APP_URL } from '@/lib/app-url'
 
+export const dynamic = 'force-dynamic'
+
 const TO = 'adam@workedwith.co.uk'
 
 /**
