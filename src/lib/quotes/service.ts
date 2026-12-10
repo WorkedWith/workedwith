@@ -226,8 +226,9 @@ export async function createStagesFromQuote(admin: AdminClient, b: QuoteBundle, 
   if (q.deposit_required && q.deposit_amount_pence > 0) {
     rows.push({
       job_id: q.job_id, quote_id: q.id, position: 0, name: 'Deposit', amount_pence: q.deposit_amount_pence, is_deposit: true,
-      // Accepting the quote is the approval of the deposit
-      status: 'approved', approved_at: acceptedAt, approved_by_user_id: clientUserId, due_at: acceptedAt,
+      // Accepting the quote is the approval of the deposit. It's due by the date on the quote, not the
+      // moment of acceptance (otherwise paying a minute later would count as late on the client's record)
+      status: 'approved', approved_at: acceptedAt, approved_by_user_id: clientUserId, due_at: q.deposit_due_by ?? acceptedAt,
     })
   }
   const later = q.payment_timing === 'on_completion'

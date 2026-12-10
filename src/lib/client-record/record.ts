@@ -51,7 +51,9 @@ export async function computeClientRecord(admin: AdminClient, clientId: string):
   const paidStages = stages.filter(s => s.status === 'paid' && payments.filter(p => p.stage_id === s.id).every(counts))
   // Stages paid only after a trade request are counted apart and not in "paid on time" (PRD 9)
   const approvedPaid = paidStages.filter(s => !s.requested_by_trade_at || s.approved_at)
-  const onTime = approvedPaid.filter(s => s.paid_at && s.due_at && new Date(s.paid_at) <= new Date(s.due_at))
+  // On time means paid by the end of the day it was due (UK time), so a same day payment always counts
+  const ukDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/London' })
+  const onTime = approvedPaid.filter(s => s.paid_at && s.due_at && ukDay(s.paid_at) <= ukDay(s.due_at))
   const days = approvedPaid
     .map(s => (s.paid_at && (s.approved_at ?? s.due_at) ? (new Date(s.paid_at).getTime() - new Date((s.approved_at ?? s.due_at) as string).getTime()) / 86_400_000 : null))
     .filter((d): d is number => d !== null)
