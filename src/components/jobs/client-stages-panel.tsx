@@ -116,7 +116,10 @@ export async function ClientStagesPanel({ admin, bundle, userId }: { admin: Admi
       )}
 
       <Card>
-        <h2 className="text-base font-bold text-brand-navy">Stages</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-bold text-brand-navy">Stages</h2>
+          {d.invoices.size > 0 && <a href={`/api/exports/invoices-pdf?job=${job.id}`} className="text-sm font-semibold text-brand-navy underline">Invoices (PDF)</a>}
+        </div>
         <ol className="mt-2 divide-y divide-gray-100">
           {stages.map(s => (
             <li key={s.id} className="py-3">

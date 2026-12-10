@@ -1,3 +1,4 @@
+import { ukDate } from '@/lib/email/format'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { getPayeeDetails, type PayeeDetails } from '@/lib/getting-paid/bank-account'
 import { METHOD_LABEL } from '@/lib/payments/labels'
@@ -59,4 +60,4 @@ export async function loadInvoiceDoc(admin: AdminClient, invoiceId: string): Pro
   }
 }
 
-export const paidLine = (p: Payment) => `${new Date(p.paid_at).toLocaleDateString('en-GB')} by ${METHOD_LABEL[p.method]}`
+export const paidLine = (p: Payment) => `${ukDate(p.paid_at, { year: true })} by ${METHOD_LABEL[p.method]}`
