@@ -1,3 +1,4 @@
+import { ScoreRows, reviewScores } from '@/components/reviews/score-rows'
 import { getActiveInsurance, coverLabel, monthYear, INSURANCE_TOOLTIP } from '@/lib/insurance'
 import { ReviewResponse } from '@/components/review-response'
 import { TrackedContactLink } from '@/components/tracked-contact-link'
@@ -476,10 +477,6 @@ export async function TradeProfileView({ slug, preview = false, searchId = null 
                   const rid = review.id as string
                   const rating = review.overall_rating === null || review.overall_rating === undefined ? null : Number(review.overall_rating)
                   const written = review.written_review as string | null
-                  const qualScore = review.quality_score as number | null
-                  const commScore = review.communication_score as number | null
-                  const relScore = review.reliability_score as number | null
-                  const valScore = review.value_score as number | null
                   const wha = review.would_work_again as boolean | null
                   const submittedAt = review.submitted_at as string
                   const disputeStatus = review.dispute_status as string | null | undefined
@@ -527,22 +524,7 @@ export async function TradeProfileView({ slug, preview = false, searchId = null 
                       )}
 
                       {/* Sub-scores */}
-                      {(qualScore !== null || commScore !== null || relScore !== null || valScore !== null) && (
-                        <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
-                          {qualScore !== null && (
-                            <SubScoreRow label="Quality" score={qualScore} />
-                          )}
-                          {commScore !== null && (
-                            <SubScoreRow label="Communication" score={commScore} />
-                          )}
-                          {relScore !== null && (
-                            <SubScoreRow label="Reliability" score={relScore} />
-                          )}
-                          {valScore !== null && (
-                            <SubScoreRow label="Value" score={valScore} />
-                          )}
-                        </div>
-                      )}
+                      <ScoreRows className="mt-4" scores={reviewScores(review as Record<string, unknown>, 'trade')} />
 
                       {/* Would hire again */}
                       {wha !== null && (
@@ -654,26 +636,6 @@ function Stars({ rating, size }: { rating: number; size: 'base' | 'lg' }) {
   )
 }
 
-function SubScoreRow({ label, score }: { label: string; score: number }) {
-  const filled = Math.round(score)
-  return (
-    <div className="flex min-w-0 items-center justify-between gap-3">
-      <span className="min-w-0 truncate text-sm text-gray-600">{label}</span>
-      <div className="flex shrink-0 items-center gap-1">
-        <div className="flex text-xs">
-          {[1, 2, 3, 4, 5].map(s => (
-            <span key={s} className={s <= filled ? 'text-brand-amber' : 'text-gray-200'} aria-hidden>
-              ★
-            </span>
-          ))}
-        </div>
-        <span className="w-6 text-right text-xs font-medium tabular-nums text-gray-700">
-          {score.toFixed(1)}
-        </span>
-      </div>
-    </div>
-  )
-}
 
 function TrustTick({ children, amber = false, title }: { children: React.ReactNode; amber?: boolean; title?: string }) {
   return (

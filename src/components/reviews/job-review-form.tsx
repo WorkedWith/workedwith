@@ -5,11 +5,12 @@ import { submitJobReview, type JobReviewInput } from '@/actions/job-reviews'
 import { PhotoPicker } from '@/components/quotes/photo-picker'
 import { Button, ErrorText, Select, TextArea } from '@/components/ui'
 import type { RedFlagReason } from '@/types/database'
+import { CLIENT_QUESTIONS, TRADE_QUESTIONS } from './score-rows'
 
-function Stars({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
+function Stars({ label, hint, value, onChange }: { label: string; hint?: string; value: number; onChange: (n: number) => void }) {
   return (
     <div className="flex items-center justify-between gap-3 border-b border-gray-100 py-1 last:border-0">
-      <span className="min-w-0 flex-1 text-sm leading-tight text-gray-800">{label}</span>
+      <span className="min-w-0 flex-1 leading-tight"><span className="block text-sm text-gray-800">{label}</span>{hint && <span className="block text-xs text-gray-500">{hint}</span>}</span>
       <span className="flex shrink-0" role="radiogroup" aria-label={label}>
         {[1, 2, 3, 4, 5].map(n => (
           <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${n} out of 5`} onClick={() => onChange(n)}
@@ -39,20 +40,11 @@ export function JobReviewForm({ jobId, role, initial, initialPhotos }: { jobId: 
   return (
     <div className="space-y-3">
       <p className="text-sm text-gray-600">Rate each one. Their overall rating is the average.</p>
-      {role === 'client' ? (
-        <>
-          <Stars label="Quality of work" value={v.quality ?? 0} onChange={n => set({ quality: n })} />
-          <Stars label="Reliability" value={v.reliability ?? 0} onChange={n => set({ reliability: n })} />
-          <Stars label="Value" value={v.value ?? 0} onChange={n => set({ value: n })} />
-        </>
-      ) : (
-        <>
-          <Stars label="Paying" value={v.payment ?? 0} onChange={n => set({ payment: n })} />
-          <Stars label="Clear about the job" value={v.scopeClarity ?? 0} onChange={n => set({ scopeClarity: n })} />
-          <Stars label="Site access" value={v.siteAccess ?? 0} onChange={n => set({ siteAccess: n })} />
-        </>
-      )}
-      <Stars label="Communication" value={v.communication ?? 0} onChange={n => set({ communication: n })} />
+      <div>
+        {(role === 'client' ? TRADE_QUESTIONS : CLIENT_QUESTIONS).map(q => (
+          <Stars key={q.key} label={q.label} hint={q.hint} value={(v[q.key as keyof JobReviewInput] as number | undefined) ?? 0} onChange={n => set({ [q.key]: n } as Partial<JobReviewInput>)} />
+        ))}
+      </div>
       <label className="flex min-h-[44px] items-center gap-3 text-sm"><input type="checkbox" className="h-5 w-5" checked={!!v.wouldWorkAgain} onChange={e => set({ wouldWorkAgain: e.target.checked })} />I would work with them again</label>
       {role === 'trade' && (
         <div className="space-y-2">
@@ -65,7 +57,10 @@ export function JobReviewForm({ jobId, role, initial, initialPhotos }: { jobId: 
           )}
         </div>
       )}
-      <TextArea rows={4} maxLength={500} aria-label="Your review" placeholder="What was it like?" value={v.text} onChange={e => set({ text: e.target.value })} />
+      <div>
+        <p className="text-sm font-medium text-gray-800">Your review</p>
+        <TextArea rows={4} maxLength={500} aria-label="Your review" placeholder="Tell others what they should know" value={v.text} onChange={e => set({ text: e.target.value })} />
+      </div>
       <p className="text-xs text-gray-500">{v.text.length} of 500. Up to 5 photos. Never show anyone’s address.</p>
       <PhotoPicker folder="reviews" paths={v.photoPaths} previews={pv} max={5} onChange={(p, x) => { setPv(x); set({ photoPaths: p }) }} label="Add photos" />
       <Button type="button" full disabled={pending} onClick={() => start(async () => {
