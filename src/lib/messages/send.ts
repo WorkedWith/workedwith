@@ -95,7 +95,7 @@ function firstLine(text: string): string {
 
 /** A sensible notification type from the email, when the caller doesn't say. */
 function typeFor(email: EmailContent): NotificationType {
-  const t = `${email.subject} ${email.heading}`.toLowerCase()
+  const t = email.heading.toLowerCase()
   if (/quote/.test(t)) return 'quote'
   if (/pay|invoice|deposit|receipt|refund/.test(t)) return 'payment'
   if (/extra|variation|change to the price/.test(t)) return 'variation'

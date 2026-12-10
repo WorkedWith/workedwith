@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { addIssueNote, markPaidElsewhere, markPaymentReceived, markStageDone, raiseStageIssue, requestPaymentAnyway } from '@/actions/stages'
+import { addIssueNote, markJobComplete, markPaidElsewhere, markPaymentReceived, markStageDone, raiseStageIssue, requestPaymentAnyway } from '@/actions/stages'
 import { PhotoPicker } from '@/components/quotes/photo-picker'
 import { Button, ErrorText, Input, Label, Select, TextArea } from '@/components/ui'
 
@@ -34,10 +34,27 @@ export function MarkDoneForm({ stageId, resubmit }: { stageId: string; resubmit?
   const [note, setNote] = useState('')
   const { pending, error, run } = useRun()
   return (
-    <Toggle label={resubmit ? 'Fixed: send it back to the client' : 'Mark done'}>
+    <Toggle label={resubmit ? 'Fixed: send it back to the client' : 'Mark stage complete'}>
       <PhotoPicker folder="stages" paths={paths} previews={pv} onChange={(p, v) => { setPaths(p); setPv(v) }} label="Add photos (optional)" />
       <TextArea rows={2} aria-label="Note (optional)" placeholder="Note for the client (optional)" value={note} onChange={e => setNote(e.target.value)} />
       <Button type="button" full disabled={pending} onClick={() => run(() => markStageDone(stageId, paths, note))}>{pending ? 'Sending…' : 'Send to the client to approve'}</Button>
+      <ErrorText>{error}</ErrorText>
+    </Toggle>
+  )
+}
+
+/** Finished everything: all remaining stages go to the client to check and approve in one go. */
+export function MarkJobCompleteForm({ jobId, remaining, variant = 'primary' }: { jobId: string; remaining: string; variant?: 'primary' | 'outline' }) {
+  const [paths, setPaths] = useState<string[]>([])
+  const [pv, setPv] = useState<Record<string, string>>({})
+  const [note, setNote] = useState('')
+  const { pending, error, run } = useRun()
+  return (
+    <Toggle label="Mark job complete" variant={variant}>
+      <p className="text-sm text-gray-700">The client is asked to check the job and approve it. Once they approve, the {remaining} left is due within your payment terms.</p>
+      <PhotoPicker folder="stages" paths={paths} previews={pv} onChange={(p, v) => { setPaths(p); setPv(v) }} label="Add photos of the finished job (optional)" />
+      <TextArea rows={2} aria-label="Note (optional)" placeholder="Note for the client (optional)" value={note} onChange={e => setNote(e.target.value)} />
+      <Button type="button" full disabled={pending} onClick={() => run(() => markJobComplete(jobId, paths, note))}>{pending ? 'Sending…' : 'Send to the client to approve'}</Button>
       <ErrorText>{error}</ErrorText>
     </Toggle>
   )

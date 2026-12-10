@@ -1,11 +1,11 @@
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { requestEarlyStartConsent } from '@/actions/job-events'
-import { MarkStartedForm } from './mark-started-form'
+import { StartActions } from './start-actions'
 import { needsConsentToStartOn } from '@/lib/jobs/events'
 import { plannedStartWording } from '@/lib/quotes/wording'
 import { Card, Notice } from '@/components/ui'
 import { ActionButton } from './action-button'
-import { ConfirmStartButton, ProposeStartForm } from './start-date-forms'
+import { ConfirmStartButton } from './start-date-forms'
 import { MaterialsOrderedButton } from './materials-button'
 import type { JobBundle } from '@/lib/jobs/load'
 
@@ -41,14 +41,8 @@ export async function TradeStartPanel({ admin, bundle, userId }: { admin: AdminC
 
       {notStarted && (
         <div className="mt-4 space-y-4">
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            {job.status === 'booked' && !blockedByConsent && <MarkStartedForm jobId={job.id} earliest={current.accepted_at ? current.accepted_at.slice(0, 10) : null} />}
-            {coversMaterials && !job.materials_ordered_at && job.status === 'booked' && <MaterialsOrderedButton jobId={job.id} />}
-          </div>
-          <div className="border-t border-gray-100 pt-4">
-            <p className="mb-2 text-sm font-medium text-gray-800">{job.agreed_start_date ? 'Need a different start date?' : 'Not starting yet? Suggest a start date'}</p>
-            <ProposeStartForm jobId={job.id} label="Send to the client" askConsentBefore={null} />
-          </div>
+          <StartActions jobId={job.id} canStart={job.status === 'booked' && !blockedByConsent} earliest={current.accepted_at ? current.accepted_at.slice(0, 10) : null} hasDate={!!job.agreed_start_date || current.planned_start_type === 'date'} />
+          {coversMaterials && !job.materials_ordered_at && job.status === 'booked' && <MaterialsOrderedButton jobId={job.id} />}
           {job.status === 'quoted' && current.deposit_required && <p className="text-sm text-gray-600">You can mark the job started once the deposit is paid.</p>}
           {job.status === 'booked' && blockedByConsent && (
             <div className="space-y-2">
