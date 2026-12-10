@@ -4,6 +4,7 @@ import { LABEL_TEXT, type ReviewLabel } from '@/lib/reviews/windows'
 import { Card, Pill } from '@/components/ui'
 import { PhotoStrip } from '@/components/jobs/photo-strip'
 import { JobReviewForm } from './job-review-form'
+import { ScoreRows, CLIENT_SCORE_LABELS, TRADE_SCORE_LABELS } from './score-rows'
 import type { JobBundle } from '@/lib/jobs/load'
 import type { Review } from '@/types/database'
 import type { JobReviewInput } from '@/actions/job-reviews'
@@ -42,7 +43,17 @@ export async function JobReviewPanel({ admin, bundle, userId, role }: { admin: A
         <h2 className="text-lg font-bold text-brand-navy">Reviews</h2>
         {open && !mine && (
           <>
-            <p className="mt-1 text-sm text-gray-600">You have until {fmt(w.window_closes_at as string)}. Neither review shows until both are in or the 14 days end, then they publish together.</p>
+            <div className="mt-2 rounded-xl bg-gray-50 p-4 text-sm text-gray-700">
+              <p className="font-semibold text-brand-navy">How reviews work</p>
+              <ul className="mt-2 space-y-1.5">
+                <li className="flex gap-2"><span className="text-brand-amber">●</span><span>You have until {fmt(w.window_closes_at as string)} to leave yours.</span></li>
+                <li className="flex gap-2"><span className="text-brand-amber">●</span><span>Neither of you sees the other&apos;s review first. Both go live together once you&apos;ve both reviewed, or on {fmt(w.window_closes_at as string)}.</span></li>
+                <li className="flex gap-2"><span className="text-brand-amber">●</span><span>{role === 'client'
+                  ? 'Once live, your review shows on their public WorkedWith profile, where other clients can read it.'
+                  : 'Once live, your review goes on the client’s record. It’s never public: only verified trades who quote them or look them up can see it.'}</span></li>
+                <li className="flex gap-2"><span className="text-brand-amber">●</span><span>You can change it until they submit theirs. After that it stays. They can reply once, and you can dispute a review that breaks the rules.</span></li>
+              </ul>
+            </div>
             <div className="mt-4"><JobReviewForm jobId={bundle.job.id} role={role} initial={null} initialPhotos={{}} /></div>
           </>
         )}
@@ -66,6 +77,9 @@ export async function JobReviewPanel({ admin, bundle, userId, role }: { admin: A
               </span>
             </div>
             {r.written_review && <p className="mt-2 text-sm text-gray-700">{r.written_review}</p>}
+            <ScoreRows className="mt-3" scores={r.reviewee_type === 'client'
+              ? [{ label: CLIENT_SCORE_LABELS.payment, value: r.payment_score }, { label: CLIENT_SCORE_LABELS.communication, value: r.communication_score }, { label: CLIENT_SCORE_LABELS.scopeClarity, value: r.scope_clarity_score }, { label: CLIENT_SCORE_LABELS.siteAccess, value: r.site_access_score }]
+              : [{ label: TRADE_SCORE_LABELS.quality, value: r.quality_score }, { label: TRADE_SCORE_LABELS.reliability, value: r.reliability_score }, { label: TRADE_SCORE_LABELS.value, value: r.value_score }, { label: TRADE_SCORE_LABELS.communication, value: r.communication_score }]} />
             <PhotoStrip paths={photosBy.get(r.id) ?? []} urls={urls} />
             {r.response_text && <p className="mt-2 rounded-lg bg-gray-50 p-2 text-sm text-gray-700"><span className="font-semibold">Response:</span> {r.response_text}</p>}
             {r.reviewee_id === userId && (

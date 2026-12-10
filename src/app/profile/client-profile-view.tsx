@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ReviewResponse } from '@/components/review-response'
+import { ScoreRows, CLIENT_SCORE_LABELS as L } from '@/components/reviews/score-rows'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getOutcomeLabels } from '@/lib/job-outcome'
 import { getJobHistory } from '@/actions/get-job-history'
@@ -170,6 +171,7 @@ export async function ClientProfileView({ userId, fullName, clientProfile, photo
                   {r.written_review && (
                     <p className="mt-2 text-sm leading-relaxed text-gray-700">{r.written_review}</p>
                   )}
+                  <ScoreRows className="mt-3" scores={[{ label: L.payment, value: r.payment_score }, { label: L.communication, value: r.communication_score }, { label: L.scopeClarity, value: r.scope_clarity_score }, { label: L.siteAccess, value: r.site_access_score }]} />
                   <div className="mt-2 flex items-center justify-between text-xs text-gray-500">
                     <span>{tradeNames.get(r.reviewer_id) ?? 'A tradesperson'} · Confirmed by both sides{outcomeLabels.get(r.job_id) ? ` · ${outcomeLabels.get(r.job_id)}` : ''}</span>
                     {r.dispute_status && r.dispute_status !== 'none' ? (
