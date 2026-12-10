@@ -9,7 +9,7 @@ import { PercentInput } from './percent-input'
 import type { SectionProps } from './builder-types'
 import type { DepositFor, NonRefundableFrom } from '@/types/v42'
 
-export function DepositSection({ q, set, vatRegistered }: SectionProps & { vatRegistered: boolean }) {
+export function DepositSection({ q, set, vatRegistered, onlinePayReady = true }: SectionProps & { vatRegistered: boolean; onlinePayReady?: boolean }) {
   const d = q.deposit
   const setD = (patch: Partial<typeof d>) => set({ deposit: { ...d, ...patch } })
   const total = quoteTotals(q.lines, vatRegistered && q.vatApplies, q.discounts).totalPence
@@ -22,6 +22,13 @@ export function DepositSection({ q, set, vatRegistered }: SectionProps & { vatRe
         <span className="text-base font-bold text-brand-navy">Take a deposit to book this job in</span>
       </label>
       {!d.required && <p className="text-sm text-gray-500">The job is booked as soon as the client accepts.</p>}
+      {d.required && !onlinePayReady && (
+        <div className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          Want your client to pay this deposit with one tap? Set up pay by bank: it&apos;s free for you and takes about 3 minutes.{' '}
+          <a href="/profile/getting-paid" target="_blank" rel="noopener" className="font-semibold underline">Set it up</a>
+          <span className="block text-xs text-amber-800">Opens in a new tab, so this quote stays as it is. Your client can still pay by bank transfer either way.</span>
+        </div>
+      )}
       {d.required && (
         <div className="mt-3 space-y-4">
           <div className="grid grid-cols-2 gap-2">

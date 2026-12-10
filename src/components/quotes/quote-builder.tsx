@@ -20,6 +20,7 @@ type Props = {
   initial: QuoteDraftInput
   businessName: string
   vatRegistered: boolean
+  onlinePayReady?: boolean
   savedItems: SavedItemOption[]
   pastQuotes: PastQuoteOption[]
   pastClients?: PastClientOption[]
@@ -32,7 +33,7 @@ type Props = {
  * The quote builder (PRD 6). One column, works one handed on a phone. The default quote needs only the
  * client, the job and the price. A sticky bar keeps the total and the Send button in reach.
  */
-export function QuoteBuilder({ initial, businessName, vatRegistered, savedItems, pastQuotes, pastClients = [], isNewVersion, blockers, photoPreviews }: Props) {
+export function QuoteBuilder({ initial, businessName, vatRegistered, onlinePayReady = true, savedItems, pastQuotes, pastClients = [], isNewVersion, blockers, photoPreviews }: Props) {
   const [q, setQ] = useState<QuoteDraftInput>(initial)
   const [previews, setPreviews] = useState<Record<string, string>>(photoPreviews)
   const [preview, setPreview] = useState(false)
@@ -128,7 +129,7 @@ export function QuoteBuilder({ initial, businessName, vatRegistered, savedItems,
           <Section id="items" problems={problemsIn('items')}><LinesSection q={q} set={set} savedItems={savedItems} vatRegistered={vatRegistered} /></Section>
           {!q.workDone && (
             <>
-              <Section id="deposit" problems={problemsIn('deposit')}><DepositSection q={q} set={set} vatRegistered={vatRegistered} /></Section>
+              <Section id="deposit" problems={problemsIn('deposit')}><DepositSection q={q} set={set} vatRegistered={vatRegistered} onlinePayReady={onlinePayReady} /></Section>
               <Section id="payment" problems={problemsIn('payment')}><PaymentSection q={q} set={set} vatRegistered={vatRegistered} /></Section>
               <Section id="start" problems={problemsIn('start')}><StartSection q={q} set={set} /></Section>
             </>

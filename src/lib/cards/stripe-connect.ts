@@ -2,37 +2,96 @@ import { getStripeClient } from '@/lib/stripe/client'
 import { APP_URL } from '@/lib/app-url'
 import { cardsMode } from './mode'
 
+/** The Stripe API version that allows Express accounts with Stripe pricing and Stripe owned losses. */
+const EXPRESS_API_VERSION = '2026-11-18.endive'
+
+export type TradeForStripe = {
+  email: string
+  businessName: string
+  fullName: string | null
+  phone: string | null
+  postcode: string | null
+  profileUrl: string | null
+  tradeTypes: string[]
+}
+
+/** Stripe's merchant category for the trade's main trade (special trade contractors by default). */
+function mccFor(tradeTypes: string[]): string {
+  const t = tradeTypes.join(' ').toLowerCase()
+  if (/electric/.test(t)) return '1731'
+  if (/plumb|heating|gas|boiler|bathroom|air con|hvac/.test(t)) return '1711'
+  if (/roof|sheet metal/.test(t)) return '1761'
+  if (/carpent|joiner|kitchen fitter/.test(t)) return '1750'
+  if (/brick|plaster|stone|tiling|tiler|mason|concrete/.test(t)) return '1740'
+  if (/builder|general|construction|loft|extension/.test(t)) return '1520'
+  return '1799'
+}
+
 /**
- * Stripe Connect for optional card payments (PRD 4, 9). Accounts are created so Stripe handles pricing:
- * the connected account pays Stripe's fees, Stripe owns losses, and the trade has the full Stripe dashboard.
- * WorkedWith never sets an application fee. TODO(keys): test in Stripe test mode with Connect enabled.
+ * A Stripe Express account for the trade (PRD 4, 9): a short, WorkedWith branded set up with no separate
+ * Stripe login. Stripe handles pricing (the trade's account pays Stripe's fees; WorkedWith sends the pay
+ * by bank fee back) and Stripe owns losses from negative balances. Everything WorkedWith already knows is
+ * filled in, so the trade mostly confirms, then adds ID and bank details.
  */
-export async function createConnectedAccount(email: string, businessName: string): Promise<string> {
+export async function createConnectedAccount(t: TradeForStripe): Promise<string> {
   if (cardsMode() === 'mock') return `acct_mock_${Math.random().toString(36).slice(2, 10)}`
-  const stripe = getStripeClient()
-  const account = await stripe.accounts.create({
+  const [first, ...rest] = (t.fullName ?? '').trim().split(/\s+/)
+  const account = await getStripeClient().accounts.create({
     country: 'GB',
-    email,
-    business_profile: { name: businessName },
+    email: t.email,
+    business_type: 'individual',
+    business_profile: {
+      name: t.businessName,
+      mcc: mccFor(t.tradeTypes),
+      product_description: `${t.tradeTypes.length ? t.tradeTypes.join(', ') : 'Trade'} work for homeowners and businesses, quoted and invoiced through WorkedWith.`,
+      ...(t.profileUrl ? { url: t.profileUrl } : {}),
+    },
+    individual: {
+      email: t.email,
+      ...(first ? { first_name: first } : {}),
+      ...(rest.length ? { last_name: rest.join(' ') } : {}),
+      ...(t.phone ? { phone: t.phone } : {}),
+      ...(t.postcode ? { address: { postal_code: t.postcode, country: 'GB' } } : {}),
+    },
+    capabilities: { card_payments: { requested: true }, pay_by_bank_payments: { requested: true }, transfers: { requested: true } },
     controller: {
       fees: { payer: 'account' },
       losses: { payments: 'stripe' },
-      stripe_dashboard: { type: 'full' },
+      requirement_collection: 'stripe',
+      stripe_dashboard: { type: 'express' },
     },
-  })
+  }, { apiVersion: EXPRESS_API_VERSION })
   return account.id
+}
+
+/** True for accounts made with the old full Stripe dashboard set up (before Express). */
+export async function isOldStyleAccount(accountId: string): Promise<boolean> {
+  if (cardsMode() === 'mock' || accountId.startsWith('acct_mock_')) return false
+  const a = await getStripeClient().accounts.retrieve(accountId)
+  return a.controller?.stripe_dashboard?.type === 'full' && !a.charges_enabled
 }
 
 export async function onboardingLink(accountId: string): Promise<string> {
   if (cardsMode() === 'mock') return `${APP_URL}/api/cards/return?mock=1&account=${encodeURIComponent(accountId)}`
-  const stripe = getStripeClient()
-  const link = await stripe.accountLinks.create({
+  const link = await getStripeClient().accountLinks.create({
     account: accountId,
     type: 'account_onboarding',
+    // Only what Stripe needs today: more is asked for later, if the trade's volume ever needs it
+    collection_options: { fields: 'currently_due', future_requirements: 'omit' },
     refresh_url: `${APP_URL}/profile/getting-paid?cards=refresh`,
     return_url: `${APP_URL}/api/cards/return`,
   })
   return link.url
+}
+
+/** A one time link into the trade's Express dashboard (payouts, balance, statements). */
+export async function dashboardLink(accountId: string): Promise<string | null> {
+  if (cardsMode() === 'mock') return null
+  try {
+    return (await getStripeClient().accounts.createLoginLink(accountId)).url
+  } catch {
+    return null
+  }
 }
 
 export async function accountStatus(accountId: string): Promise<{ charges: boolean; payouts: boolean }> {

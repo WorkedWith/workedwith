@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { getTradeSession, getUserSession } from '@/lib/auth/require-trade'
-import { accountStatus, cardCheckout, createConnectedAccount, onboardingLink, refundCard, submitDisputeEvidence, type OnlineMethod } from '@/lib/cards/stripe-connect'
+import { accountStatus, cardCheckout, createConnectedAccount, dashboardLink, isOldStyleAccount, onboardingLink, refundCard, submitDisputeEvidence, type OnlineMethod } from '@/lib/cards/stripe-connect'
+import { APP_URL } from '@/lib/app-url'
 import { cardsMode } from '@/lib/cards/mode'
 import { recordPayment } from '@/lib/payments/apply'
 import { recordRefundCredit } from '@/lib/payments/refunds'
@@ -21,11 +22,24 @@ export async function startCardSetup(): Promise<R<{ url: string }>> {
   const { data: existing } = await s.admin.from('trade_card_accounts').select('stripe_account_id').eq('trade_id', s.userId).maybeSingle()
   try {
     let accountId = existing?.stripe_account_id as string | undefined
-    if (!accountId) {
-      const { data: u } = await s.admin.from('users').select('email').eq('id', s.userId).maybeSingle()
-      const { data: tp } = await s.admin.from('trade_profiles').select('company_name').eq('user_id', s.userId).maybeSingle()
-      accountId = await createConnectedAccount((u?.email as string) ?? '', (tp?.company_name as string | null) ?? 'Trade')
-      await s.admin.from('trade_card_accounts').insert({ trade_id: s.userId, stripe_account_id: accountId })
+    // An unfinished account from the old, longer set up is replaced with the shorter Express one
+    const replace = !!accountId && await isOldStyleAccount(accountId)
+    if (!accountId || replace) {
+      const [{ data: u }, { data: tp }] = await Promise.all([
+        s.admin.from('users').select('email, full_name, phone, phone_verified').eq('id', s.userId).maybeSingle(),
+        s.admin.from('trade_profiles').select('company_name, postcode, public_slug, trade_types, business_email').eq('user_id', s.userId).maybeSingle(),
+      ])
+      accountId = await createConnectedAccount({
+        email: ((tp?.business_email as string | null) || (u?.email as string | null)) ?? '',
+        businessName: (tp?.company_name as string | null) ?? 'Trade',
+        fullName: (u?.full_name as string | null) ?? null,
+        phone: u?.phone_verified ? ((u?.phone as string | null) ?? null) : null,
+        postcode: (tp?.postcode as string | null) ?? null,
+        profileUrl: tp?.public_slug ? `${APP_URL}/t/${tp.public_slug as string}` : null,
+        tradeTypes: (tp?.trade_types as string[] | null) ?? [],
+      })
+      if (replace) await s.admin.from('trade_card_accounts').update({ stripe_account_id: accountId, charges_enabled: false, payouts_enabled: false, updated_at: new Date().toISOString() }).eq('trade_id', s.userId)
+      else await s.admin.from('trade_card_accounts').insert({ trade_id: s.userId, stripe_account_id: accountId })
     }
     return { ok: true, data: { url: await onboardingLink(accountId) } }
   } catch (err) {
@@ -152,4 +166,13 @@ export async function refreshCardAccount(): Promise<void> {
   if (!acc) return
   const st = await accountStatus(acc.stripe_account_id as string)
   await s.admin.from('trade_card_accounts').update({ charges_enabled: st.charges, payouts_enabled: st.payouts, updated_at: new Date().toISOString() }).eq('trade_id', s.userId)
+}
+
+/** Opens the trade's Stripe Express dashboard: payouts, balance and statements. */
+export async function openStripeDashboard(): Promise<R<{ url: string }>> {
+  const s = await getTradeSession()
+  if (!s) return { ok: false, error: 'Please sign in as a trade.' }
+  const { data } = await s.admin.from('trade_card_accounts').select('stripe_account_id').eq('trade_id', s.userId).maybeSingle()
+  const url = data?.stripe_account_id ? await dashboardLink(data.stripe_account_id as string) : null
+  return url ? { ok: true, data: { url } } : { ok: false, error: 'We could not open Stripe. Please try again.' }
 }
