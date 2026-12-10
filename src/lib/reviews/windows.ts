@@ -51,8 +51,7 @@ export async function openReviewWindow(admin: AdminClient, jobId: string, reason
   const sender = await getTradeSender(admin, job.trade_user_id)
   const { data: cu } = await admin.from('users').select('full_name').eq('id', job.client_user_id).maybeSingle()
   const link = await createAccessLink(admin, { clientUserId: job.client_user_id, purpose: 'review', targetPath: `/my/jobs/${jobId}#review`, createdBy: job.trade_user_id })
-  await messageClient(admin, { tradeUserId: job.trade_user_id, clientUserId: job.client_user_id, email: reviewWindowEmail({ other: sender.businessName, title: job.title ?? 'your job', link, kind: 'open', closesOn: fmt(closes) }) })
-  await notify(admin, job.client_user_id, { type: 'review', title: `You can now review ${sender.businessName}`, link: `/my/jobs/${jobId}#review` })
+  await messageClient(admin, { tradeUserId: job.trade_user_id, clientUserId: job.client_user_id, email: reviewWindowEmail({ other: sender.businessName, title: job.title ?? 'your job', link, kind: 'open', closesOn: fmt(closes) }), type: 'review' })
   await messageTrade(admin, { tradeUserId: job.trade_user_id, type: 'review', title: `You can now review ${(cu?.full_name as string | undefined) ?? 'your client'}`, body: job.title ?? '', link: `/jobs/${jobId}#review`, email: await (async () => {
     const usual = reviewWindowEmail({ other: (cu?.full_name as string | undefined) ?? 'your client', title: job.title ?? 'the job', link: `/jobs/${jobId}#review`, kind: 'open', closesOn: fmt(closes) })
     return reason === 'paid' ? paidEmailFor(admin, { tradeUserId: job.trade_user_id as string, jobId, client: (cu?.full_name as string | undefined) ?? 'Your client', job: job.title ?? 'the job', usual }) : usual
