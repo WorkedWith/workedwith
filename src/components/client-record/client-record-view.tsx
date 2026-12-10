@@ -1,5 +1,8 @@
 import type { ClientRecord } from '@/lib/client-record/record'
 import { Pill } from '@/components/ui'
+import { ScoreRows, CLIENT_SCORE_LABELS as L } from '@/components/reviews/score-rows'
+
+const FLAG_TEXT: Record<string, string> = { non_payment: 'Did not pay', aggressive_behaviour: 'Aggressive behaviour', refused_access: 'Refused access', false_dispute: 'False dispute', unsafe_site: 'Unsafe site', other: 'Other' }
 
 /** The full client record (PRD 14). A "good payer" summary first, then figures, then reviews from trades. */
 export function ClientRecordView({ r, forClient = false }: { r: ClientRecord; forClient?: boolean }) {
@@ -27,6 +30,7 @@ export function ClientRecordView({ r, forClient = false }: { r: ClientRecord; fo
       </div>
       <div>
         <p className="text-sm font-semibold text-brand-navy">Reviews from trades {r.reviewCount > 0 && <span className="font-normal text-gray-600">({r.rating.toFixed(1)} from {r.reviewCount})</span>}</p>
+        {r.reviewCount > 0 && <ScoreRows className="mt-2 rounded-xl bg-gray-50 p-3" scores={[{ label: L.payment, value: r.scores.payment }, { label: L.communication, value: r.scores.communication }, { label: L.scopeClarity, value: r.scores.scopeClarity }]} />}
         {r.reviews.length === 0 ? <p className="mt-1 text-sm text-gray-500">No reviews from trades yet.</p> : (
           <ul className="mt-2 space-y-3">
             {r.reviews.map(rv => (
@@ -35,7 +39,13 @@ export function ClientRecordView({ r, forClient = false }: { r: ClientRecord; fo
                   <span className="text-brand-amber">{'★'.repeat(rv.rating ?? 0)}<span className="text-gray-300">{'★'.repeat(5 - (rv.rating ?? 0))}</span></span>
                   <span className="flex items-center gap-2">{rv.label && <Pill tone={rv.label === 'Paid job' ? 'green' : rv.label === 'Unpaid' ? 'red' : 'grey'}>{rv.label}</Pill>}<span className="text-xs text-gray-500">{rv.trade}, {new Date(rv.date).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</span></span>
                 </div>
+                {rv.redFlag && <p className="mt-2 rounded-lg bg-red-50 px-2 py-1 text-sm text-red-800">Red flag{rv.redFlagReason ? `: ${FLAG_TEXT[rv.redFlagReason] ?? rv.redFlagReason}` : ''}</p>}
                 {rv.text && <p className="mt-1 text-sm text-gray-700">{rv.text}</p>}
+                <details className="mt-2">
+                  <summary className="min-h-[40px] cursor-pointer text-sm font-semibold text-brand-navy">See each rating</summary>
+                  <ScoreRows className="mt-2" scores={[{ label: L.payment, value: rv.payment }, { label: L.communication, value: rv.communication }, { label: L.scopeClarity, value: rv.scopeClarity }, { label: L.siteAccess, value: rv.siteAccess }]} />
+                  {rv.wouldWorkAgain !== null && <p className="mt-2 text-sm text-gray-700">Would work with them again: <strong className={rv.wouldWorkAgain ? 'text-green-700' : 'text-red-700'}>{rv.wouldWorkAgain ? 'Yes' : 'No'}</strong></p>}
+                </details>
                 {rv.photos.length > 0 && (
                   <div className="mt-2 flex gap-2 overflow-x-auto">
                     {/* eslint-disable-next-line @next/next/no-img-element */}

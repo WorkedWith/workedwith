@@ -8,12 +8,12 @@ import type { RedFlagReason } from '@/types/database'
 
 function Stars({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <span className="text-sm text-gray-800">{label}</span>
-      <span className="flex" role="radiogroup" aria-label={label}>
+    <div className="flex items-center justify-between gap-3 border-b border-gray-100 py-1 last:border-0">
+      <span className="min-w-0 flex-1 text-sm leading-tight text-gray-800">{label}</span>
+      <span className="flex shrink-0" role="radiogroup" aria-label={label}>
         {[1, 2, 3, 4, 5].map(n => (
           <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${n} out of 5`} onClick={() => onChange(n)}
-            className={`flex h-11 w-11 items-center justify-center text-2xl ${n <= value ? 'text-brand-amber' : 'text-gray-300'}`}>★</button>
+            className={`flex h-11 w-9 items-center justify-center text-2xl ${n <= value ? 'text-brand-amber' : 'text-gray-300'}`}>★</button>
         ))}
       </span>
     </div>

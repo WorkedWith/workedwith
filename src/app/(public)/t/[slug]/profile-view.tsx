@@ -528,7 +528,7 @@ export async function TradeProfileView({ slug, preview = false, searchId = null 
 
                       {/* Sub-scores */}
                       {(qualScore !== null || commScore !== null || relScore !== null || valScore !== null) && (
-                        <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1.5">
+                        <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
                           {qualScore !== null && (
                             <SubScoreRow label="Quality" score={qualScore} />
                           )}
@@ -657,9 +657,9 @@ function Stars({ rating, size }: { rating: number; size: 'base' | 'lg' }) {
 function SubScoreRow({ label, score }: { label: string; score: number }) {
   const filled = Math.round(score)
   return (
-    <div className="flex items-center justify-between gap-2">
-      <span className="text-xs text-gray-500">{label}</span>
-      <div className="flex items-center gap-1">
+    <div className="flex min-w-0 items-center justify-between gap-3">
+      <span className="min-w-0 truncate text-sm text-gray-600">{label}</span>
+      <div className="flex shrink-0 items-center gap-1">
         <div className="flex text-xs">
           {[1, 2, 3, 4, 5].map(s => (
             <span key={s} className={s <= filled ? 'text-brand-amber' : 'text-gray-200'} aria-hidden>
