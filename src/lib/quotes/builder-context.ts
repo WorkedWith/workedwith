@@ -14,11 +14,13 @@ export type BuilderContext = {
   pastQuotes: PastQuoteOption[]
   pastClients: PastClientOption[]
   blockers: string[]
+  /** Pay by bank set up, so clients get a one tap button on deposits and invoices. */
+  onlinePayReady: boolean
   defaults: QuoteDraftInput
 }
 
 export async function loadBuilderContext(admin: AdminClient, userId: string): Promise<BuilderContext> {
-  const [{ data: tp }, { data: items }, { data: past }, plan, bank, { data: clientRows }] = await Promise.all([
+  const [{ data: tp }, { data: items }, { data: past }, plan, bank, { data: clientRows }, { data: card }] = await Promise.all([
     admin.from('trade_profiles').select('company_name, vat_number, default_deposit_for, default_deposit_refundable, default_non_refundable_from, extra_terms').eq('user_id', userId).maybeSingle(),
     admin.from('saved_items').select('id, description, price_pence, kind, starred, use_count, last_used_at').eq('trade_id', userId)
       .order('starred', { ascending: false }).order('use_count', { ascending: false }).order('last_used_at', { ascending: false, nullsFirst: false }).limit(500),
@@ -27,6 +29,7 @@ export async function loadBuilderContext(admin: AdminClient, userId: string): Pr
     hasBankDetails(admin, userId),
     admin.from('quotes').select('client_type, client_name, client_company_name, client_mobile, client_email, job_address, job_postcode').eq('trade_user_id', userId)
       .order('created_at', { ascending: false }).limit(300),
+    admin.from('trade_card_accounts').select('charges_enabled').eq('trade_id', userId).maybeSingle(),
   ])
   // One entry per client (by email, else mobile), newest details first
   const pastClients: PastClientOption[] = []
@@ -52,6 +55,7 @@ export async function loadBuilderContext(admin: AdminClient, userId: string): Pr
     pastQuotes: (past ?? []).map(p => ({ id: p.id as string, title: p.title as string, clientName: p.client_name as string, totalPence: p.total_pence as number })),
     pastClients,
     blockers,
+    onlinePayReady: !!card?.charges_enabled,
     defaults: {
       quoteId: null,
       jobId: null,

@@ -24,7 +24,7 @@ export default async function EditQuotePage({ params }: { params: { id: string }
   return (
     <PageShell>
       <PageTitle title={b.quote.status === 'draft' ? 'Edit draft quote' : 'Edit and resend quote'} back={{ href: `/jobs/${b.quote.job_id}`, label: 'Job' }} />
-      <QuoteBuilder initial={bundleToInput(b)} businessName={ctx.businessName} vatRegistered={ctx.vatRegistered} savedItems={ctx.savedItems} pastQuotes={[]} isNewVersion={b.quote.status !== 'draft'} blockers={ctx.blockers} photoPreviews={previews} />
+      <QuoteBuilder initial={bundleToInput(b)} businessName={ctx.businessName} vatRegistered={ctx.vatRegistered} onlinePayReady={ctx.onlinePayReady} savedItems={ctx.savedItems} pastQuotes={[]} isNewVersion={b.quote.status !== 'draft'} blockers={ctx.blockers} photoPreviews={previews} />
     </PageShell>
   )
 }
