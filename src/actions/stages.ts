@@ -67,23 +67,22 @@ async function dueAt(c: NonNullable<Awaited<ReturnType<typeof stageCtx>>>): Prom
 
 // ── Trade ─────────────────────────────────────────────────────
 
-/** Mark a stage done with at least one photo (PRD 9). The client gets a text and email to review it. */
+/** Mark a stage done, with photos if the trade adds them (optional). The client gets a text and email to review it. */
 export async function markStageDone(stageId: string, photoPaths: string[], note: string): Promise<R> {
   const c = await stageCtx(stageId)
   if (!c || c.role !== 'trade') return { ok: false, error: 'Stage not found.' }
   if (c.stage.is_deposit) return { ok: false, error: 'The deposit is due on acceptance and is not marked done.' }
   if (!['upcoming', 'issue_raised'].includes(c.stage.status)) return { ok: false, error: 'This stage can’t be marked done now.' }
   if (c.job.status !== 'in_progress') return { ok: false, error: 'Mark the job started first.' }
-  if (photoPaths.length === 0) return { ok: false, error: 'Add at least one photo of the work.' }
   const now = new Date().toISOString()
   const resubmit = c.stage.status === 'issue_raised'
-  await c.admin.from('stage_evidence').insert({ stage_id: stageId, photo_paths: photoPaths.slice(0, 10), note: note.trim().slice(0, 1000) || null, created_by: c.userId })
+  if (photoPaths.length > 0 || note.trim()) await c.admin.from('stage_evidence').insert({ stage_id: stageId, photo_paths: photoPaths.slice(0, 10), note: note.trim().slice(0, 1000) || null, created_by: c.userId })
   await c.admin.from('payment_stages').update({
     status: 'awaiting_approval', marked_done_at: now, last_trade_response_at: now,
     approval_reminder_5_at: null, approval_reminder_10_at: null, approval_reminder_14_at: null, stalled_notified_at: null,
   }).eq('id', stageId)
   if (resubmit) await c.admin.from('stage_issues').update({ status: 'resubmitted' }).eq('stage_id', stageId).eq('status', 'open')
-  await logJobEvent(c.admin, c.job.id, resubmit ? 'stage_resubmitted' : 'stage_done', `${c.stage.name} ${resubmit ? 'resubmitted' : 'marked done'} by the trade with ${photoPaths.length} photo${photoPaths.length === 1 ? '' : 's'}`, c.userId)
+  await logJobEvent(c.admin, c.job.id, resubmit ? 'stage_resubmitted' : 'stage_done', `${c.stage.name} ${resubmit ? 'resubmitted' : 'marked done'} by the trade${photoPaths.length ? ` with ${photoPaths.length} photo${photoPaths.length === 1 ? '' : 's'}` : ''}`, c.userId)
   await tellClient(c, 'done')
   revalidate(c.job.id)
   return { ok: true }

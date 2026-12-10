@@ -176,7 +176,7 @@ export function invoiceIssuedEmail(p: { business: string; invoiceNumber: string;
 
 export function stageEventClientEmail(p: { business: string; title: string; stage: string; link: string; event: 'done' | 'reminder' | 'requested' | 'issue_reply'; day?: number }): EmailContent {
   const copy = {
-    done: { s: `${p.business} has finished ${p.stage}`, h: 'Ready for you to check', b: [`${p.business} has finished **${p.stage}** on ${p.title} and added photos. Approve it, or raise an issue if something isn't right.`], btn: 'Check the work' },
+    done: { s: `${p.business} has finished ${p.stage}`, h: 'Ready for you to check', b: [`${p.business} has finished **${p.stage}** on ${p.title}. Have a look, then approve it, or raise an issue if something isn't right.`], btn: 'Check the work' },
     reminder: { s: `${p.business} is waiting on ${p.stage}`, h: 'Waiting for your approval', b: [`${p.business} is waiting for you to check **${p.stage}** on ${p.title}${p.day ? `. It's been ${p.day} days` : ''}.`, 'Nothing is ever approved for you. Approve it, or raise an issue if something isn\'t right.'], btn: 'Check the work' },
     requested: { s: `${p.business} has asked to be paid for ${p.stage}`, h: 'Payment requested', b: [`${p.business} has asked to be paid for **${p.stage}** on ${p.title}, without your approval.`, NOT_APPROVED], btn: 'See the stage' },
     issue_reply: { s: `${p.business} has replied about ${p.stage}`, h: 'A reply to your issue', b: [`${p.business} has replied to the issue you raised on **${p.stage}**.`], btn: 'Read the reply' },
