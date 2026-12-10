@@ -5,7 +5,7 @@ import { Card, Pill } from '@/components/ui'
 import { PhotoStrip } from '@/components/jobs/photo-strip'
 import { JobReviewForm } from './job-review-form'
 import { InfoToggle } from '@/components/info-toggle'
-import { ScoreRows, CLIENT_SCORE_LABELS, TRADE_SCORE_LABELS } from './score-rows'
+import { ScoreRows, reviewScores } from './score-rows'
 import type { JobBundle } from '@/lib/jobs/load'
 import type { Review } from '@/types/database'
 import type { JobReviewInput } from '@/actions/job-reviews'
@@ -17,6 +17,7 @@ function toInput(r: Review, paths: string[]): Partial<JobReviewInput> {
   return {
     communication: r.communication_score ?? undefined, quality: r.quality_score ?? undefined,
     reliability: r.reliability_score ?? undefined, value: r.value_score ?? undefined, payment: r.payment_score ?? undefined,
+    timekeeping: r.timekeeping_score ?? undefined, tidiness: r.tidiness_score ?? undefined, stuckToQuote: r.stuck_to_quote_score ?? undefined, keptToJob: r.kept_to_job_score ?? undefined,
     scopeClarity: r.scope_clarity_score ?? undefined, siteAccess: r.site_access_score ?? undefined, redFlag: r.red_flag,
     redFlagReason: r.red_flag_reason, wouldWorkAgain: r.would_work_again, text: r.written_review ?? '', photoPaths: paths,
   }
@@ -77,9 +78,7 @@ export async function JobReviewPanel({ admin, bundle, userId, role }: { admin: A
               </span>
             </div>
             {r.written_review && <p className="mt-2 text-sm text-gray-700">{r.written_review}</p>}
-            <ScoreRows className="mt-3" scores={r.reviewee_type === 'client'
-              ? [{ label: CLIENT_SCORE_LABELS.payment, value: r.payment_score }, { label: CLIENT_SCORE_LABELS.communication, value: r.communication_score }, { label: CLIENT_SCORE_LABELS.scopeClarity, value: r.scope_clarity_score }, { label: CLIENT_SCORE_LABELS.siteAccess, value: r.site_access_score }]
-              : [{ label: TRADE_SCORE_LABELS.quality, value: r.quality_score }, { label: TRADE_SCORE_LABELS.reliability, value: r.reliability_score }, { label: TRADE_SCORE_LABELS.value, value: r.value_score }, { label: TRADE_SCORE_LABELS.communication, value: r.communication_score }]} />
+            <ScoreRows className="mt-3" scores={reviewScores(r as unknown as Record<string, unknown>, r.reviewee_type === 'client' ? 'client' : 'trade')} />
             <PhotoStrip paths={photosBy.get(r.id) ?? []} urls={urls} />
             {r.response_text && <p className="mt-2 rounded-lg bg-gray-50 p-2 text-sm text-gray-700"><span className="font-semibold">Response:</span> {r.response_text}</p>}
             {r.reviewee_id === userId && (

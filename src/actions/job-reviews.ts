@@ -15,12 +15,17 @@ export type JobReviewInput = {
   communication?: number
   // client reviewing the trade
   quality?: number
+  /** Older reviews only; replaced by timekeeping */
   reliability?: number
+  timekeeping?: number
+  tidiness?: number
   value?: number
+  stuckToQuote?: number
   // trade reviewing the client
   payment?: number
   scopeClarity?: number
   siteAccess?: number
+  keptToJob?: number
   redFlag?: boolean
   redFlagReason?: RedFlagReason | null
   wouldWorkAgain?: boolean | null
@@ -50,8 +55,8 @@ export async function submitJobReview(input: JobReviewInput): Promise<R> {
 
   // There's no separate overall question: the overall is the average of the detailed ratings, so every one is needed
   const dims = role === 'client'
-    ? [input.quality, input.reliability, input.value, input.communication]
-    : [input.payment, input.scopeClarity, input.siteAccess, input.communication]
+    ? [input.quality, input.timekeeping, input.tidiness, input.value, input.stuckToQuote, input.communication]
+    : [input.payment, input.scopeClarity, input.siteAccess, input.keptToJob, input.communication]
   if (dims.some(d => !score(d))) return { ok: false, error: 'Give a star rating for each one.' }
   const overall = Math.round((dims.reduce<number>((t, d) => t + (score(d) ?? 0), 0) / dims.length) * 10) / 10
   const text = input.text.trim()
@@ -74,7 +79,11 @@ export async function submitJobReview(input: JobReviewInput): Promise<R> {
     overall_rating: overall,
     communication_score: score(input.communication),
     quality_score: role === 'client' ? score(input.quality) : null,
-    reliability_score: role === 'client' ? score(input.reliability) : null,
+    reliability_score: null,
+    timekeeping_score: role === 'client' ? score(input.timekeeping) : null,
+    tidiness_score: role === 'client' ? score(input.tidiness) : null,
+    stuck_to_quote_score: role === 'client' ? score(input.stuckToQuote) : null,
+    kept_to_job_score: role === 'trade' ? score(input.keptToJob) : null,
     value_score: role === 'client' ? score(input.value) : null,
     payment_score: role === 'trade' ? score(input.payment) : null,
     scope_clarity_score: role === 'trade' ? score(input.scopeClarity) : null,

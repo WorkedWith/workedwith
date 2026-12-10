@@ -1,5 +1,6 @@
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { signedPhotoUrls } from '@/lib/photos'
+import { CLIENT_QUESTIONS, reviewScores } from '@/components/reviews/score-rows'
 import { LABEL_TEXT, type ReviewLabel } from '@/lib/reviews/windows'
 import type { Payment, PaymentStage } from '@/types/v42'
 
@@ -25,8 +26,8 @@ export type ClientRecord = {
   rating: number
   reviewCount: number
   redFlagCount: number
-  scores: { payment: number; communication: number; scopeClarity: number }
-  reviews: { id: string; rating: number | null; text: string | null; label: string | null; date: string; trade: string; photos: string[]; response: string | null; payment: number | null; communication: number | null; scopeClarity: number | null; siteAccess: number | null; wouldWorkAgain: boolean | null; redFlag: boolean; redFlagReason: string | null }[]
+  scores: { label: string; value: number | null }[]
+  reviews: { id: string; rating: number | null; text: string | null; label: string | null; date: string; trade: string; photos: string[]; response: string | null; ratings: { label: string; value: number | null }[]; wouldWorkAgain: boolean | null; redFlag: boolean; redFlagReason: string | null }[]
 }
 
 /**
@@ -62,7 +63,7 @@ export async function computeClientRecord(admin: AdminClient, clientId: string):
   const jobsFullyPaid = (jobs ?? []).filter(j => j.status === 'paid').length
   const overdueJobs = new Set(stages.filter(s => s.status === 'overdue' || (s.due_at && new Date(s.due_at).getTime() < Date.now() - 30 * 86_400_000 && s.status !== 'paid' && s.status !== 'cancelled' && s.amount_paid_pence < s.amount_pence && !s.is_deposit)).map(s => s.job_id))
 
-  const { data: rv } = await admin.from('reviews').select('id, overall_rating, written_review, label, submitted_at, published_at, reviewer_id, response_text, payment_score, communication_score, scope_clarity_score, site_access_score, would_work_again, red_flag, red_flag_reason').eq('reviewee_id', clientId).eq('reviewee_type', 'client').eq('is_visible', true).order('submitted_at', { ascending: false }).limit(20)
+  const { data: rv } = await admin.from('reviews').select('id, overall_rating, written_review, label, submitted_at, published_at, reviewer_id, response_text, payment_score, communication_score, scope_clarity_score, site_access_score, kept_to_job_score, would_work_again, red_flag, red_flag_reason').eq('reviewee_id', clientId).eq('reviewee_type', 'client').eq('is_visible', true).order('submitted_at', { ascending: false }).limit(20)
   const reviewerIds = Array.from(new Set((rv ?? []).map(r => r.reviewer_id as string)))
   const { data: tps } = reviewerIds.length ? await admin.from('trade_profiles').select('user_id, trade_types').in('user_id', reviewerIds) : { data: [] }
   const tradeOf = new Map((tps ?? []).map(t => [t.user_id as string, ((t.trade_types as string[] | null) ?? [])[0] ?? 'Trade']))
@@ -95,15 +96,18 @@ export async function computeClientRecord(admin: AdminClient, clientId: string):
     rating: Number(cp.average_rating ?? 0),
     reviewCount: (cp.total_reviews as number) ?? 0,
     redFlagCount: (cp.red_flag_count as number) ?? 0,
-    scores: { payment: Number(cp.payment_reliability_score ?? 0), communication: Number(cp.communication_score ?? 0), scopeClarity: Number(cp.scope_clarity_score ?? 0) },
+    // Average of each question across their live reviews
+    scores: CLIENT_QUESTIONS.map(q => {
+      const vals = (rv ?? []).map(r => (r as Record<string, unknown>)[q.col]).filter(v => v !== null && v !== undefined).map(Number)
+      return { label: q.label, value: vals.length ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10 : null }
+    }),
     reviews: (rv ?? []).map(r => ({
       id: r.id as string, rating: r.overall_rating === null ? null : Number(r.overall_rating), text: r.written_review as string | null,
       label: r.label ? LABEL_TEXT[r.label as ReviewLabel] : null, date: (r.published_at ?? r.submitted_at) as string,
       trade: tradeOf.get(r.reviewer_id as string) ?? 'Trade',
       photos: (ph ?? []).filter(p => p.review_id === r.id).map(p => urls.get(p.path as string)).filter((x): x is string => !!x),
       response: r.response_text as string | null,
-      payment: r.payment_score as number | null, communication: r.communication_score as number | null,
-      scopeClarity: r.scope_clarity_score as number | null, siteAccess: r.site_access_score as number | null,
+      ratings: reviewScores(r as Record<string, unknown>, 'client'),
       wouldWorkAgain: r.would_work_again as boolean | null, redFlag: !!r.red_flag, redFlagReason: r.red_flag_reason as string | null,
     })),
   }

@@ -399,6 +399,10 @@ export interface Review {
   payment_score: number | null
   scope_clarity_score: number | null
   site_access_score: number | null
+  timekeeping_score?: number | null
+  tidiness_score?: number | null
+  stuck_to_quote_score?: number | null
+  kept_to_job_score?: number | null
   red_flag: boolean
   red_flag_reason: RedFlagReason | null
   quality_score: number | null
