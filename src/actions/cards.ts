@@ -184,7 +184,7 @@ export async function startJobPayment(jobId: string, amount: string, method: Onl
   if (!s) return { ok: false, error: 'Please sign in.' }
   const { data: job } = await s.admin.from('jobs').select('id, title, status, client_user_id, trade_user_id').eq('id', jobId).maybeSingle()
   if (!job || job.client_user_id !== s.userId || !job.trade_user_id) return { ok: false, error: 'Not found.' }
-  if (!['booked', 'in_progress', 'completed'].includes(job.status as string)) return { ok: false, error: 'You can pay towards the job once it is booked.' }
+  if (!['in_progress', 'completed'].includes(job.status as string)) return { ok: false, error: 'You can pay towards the job once the work has started.' }
   const { data: acc } = await s.admin.from('trade_card_accounts').select('*').eq('trade_id', job.trade_user_id).maybeSingle()
   if (!acc?.charges_enabled) return { ok: false, error: 'This trade doesn’t take online payments yet.' }
   if (method === 'card' && !acc.cards_enabled) return { ok: false, error: 'This trade doesn’t take cards. Please pay by bank.' }

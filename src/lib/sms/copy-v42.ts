@@ -15,7 +15,8 @@ export const smsStartProposed = (business: string, date: string, link: string) =
 export const smsConsentRequested = (business: string, link: string) => `${business} would like to start within your 14 day cancellation period. It's your choice: ${link}`
 
 export const smsInvoiceIssued = (business: string, number: string, link: string) => `${business}: invoice ${number} is ready. Pay by bank transfer, details here: ${link}`
-export const smsStageDone = (business: string, stage: string, link: string) => `${business} has finished ${stage}. Check it and approve it, or raise an issue: ${link}`
+export const smsStageDone = (business: string, stage: string, link: string) => `${business} has finished the ${stage} stage. Check it and approve it, or raise an issue: ${link}`
+export const smsJobDone = (business: string, title: string, link: string) => `${business} has finished ${title}. Check it and approve it, or raise an issue: ${link}`
 export const smsApprovalReminder = (business: string, stage: string, link: string) => `${business} is waiting for you to check ${stage}: ${link}`
 export const smsPaymentRequested = (business: string, stage: string, link: string) => `${business} has asked to be paid for ${stage}, without your approval. Details: ${link}`
 

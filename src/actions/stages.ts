@@ -5,7 +5,7 @@ import { getUserSession } from '@/lib/auth/require-trade'
 import { createAccessLink } from '@/lib/clients/accounts'
 import { getTradeSender, messageClient, messageTrade } from '@/lib/messages/send'
 import { confirmPaymentClientEmail, jobCancelledEmail, stageEventClientEmail, stageEventTradeEmail } from '@/lib/email/templates-v42'
-import { smsApprovalReminder, smsPaymentRequested, smsStageDone } from '@/lib/sms/copy-v42'
+import { smsApprovalReminder, smsJobDone, smsPaymentRequested, smsStageDone } from '@/lib/sms/copy-v42'
 import { logJobEvent } from '@/lib/jobs/events'
 import { onStageDue } from '@/lib/jobs/hooks'
 import { canRequestPaymentAnyway, depositPosition } from '@/lib/jobs/cancel'
@@ -44,12 +44,12 @@ async function nameOf(admin: NonNullable<Awaited<ReturnType<typeof stageCtx>>>['
   return (data?.full_name as string | undefined) ?? 'The client'
 }
 
-async function tellClient(c: NonNullable<Awaited<ReturnType<typeof stageCtx>>>, event: 'done' | 'reminder' | 'requested' | 'issue_reply', day?: number) {
+async function tellClient(c: NonNullable<Awaited<ReturnType<typeof stageCtx>>>, event: 'done' | 'job_done' | 'reminder' | 'requested' | 'issue_reply', day?: number) {
   if (!c.job.client_user_id || !c.job.trade_user_id) return
   const sender = await getTradeSender(c.admin, c.job.trade_user_id)
   const link = await createAccessLink(c.admin, { clientUserId: c.job.client_user_id, purpose: 'stage', targetPath: `/my/jobs/${c.job.id}`, createdBy: c.job.trade_user_id })
-  const sms = event === 'done' ? smsStageDone(sender.businessName, c.stage.name, link) : event === 'reminder' ? smsApprovalReminder(sender.businessName, c.stage.name, link) : event === 'requested' ? smsPaymentRequested(sender.businessName, c.stage.name, link) : null
-  await messageClient(c.admin, { tradeUserId: c.job.trade_user_id, clientUserId: c.job.client_user_id, email: stageEventClientEmail({ business: sender.businessName, title: c.job.title ?? 'your job', stage: c.stage.name, link, event, day }), sms })
+  const sms = event === 'job_done' ? smsJobDone(sender.businessName, c.job.title ?? 'your job', link) : event === 'done' ? smsStageDone(sender.businessName, c.stage.name, link) : event === 'reminder' ? smsApprovalReminder(sender.businessName, c.stage.name, link) : event === 'requested' ? smsPaymentRequested(sender.businessName, c.stage.name, link) : null
+  await messageClient(c.admin, { tradeUserId: c.job.trade_user_id, clientUserId: c.job.client_user_id, email: stageEventClientEmail({ business: sender.businessName, title: c.job.title ?? 'your job', stage: c.stage.name, link, event, day }), sms, type: 'stage' })
 }
 
 async function tellTrade(c: NonNullable<Awaited<ReturnType<typeof stageCtx>>>, event: 'approved' | 'issue' | 'issue_reply' | 'client_says_paid', note?: string | null) {
@@ -83,8 +83,40 @@ export async function markStageDone(stageId: string, photoPaths: string[], note:
   }).eq('id', stageId)
   if (resubmit) await c.admin.from('stage_issues').update({ status: 'resubmitted' }).eq('stage_id', stageId).eq('status', 'open')
   await logJobEvent(c.admin, c.job.id, resubmit ? 'stage_resubmitted' : 'stage_done', `${c.stage.name} ${resubmit ? 'resubmitted' : 'marked done'} by the trade${photoPaths.length ? ` with ${photoPaths.length} photo${photoPaths.length === 1 ? '' : 's'}` : ''}`, c.userId)
-  await tellClient(c, 'done')
+  const { count: left } = await c.admin.from('payment_stages').select('id', { count: 'exact', head: true }).eq('job_id', c.job.id).eq('status', 'upcoming').eq('is_deposit', false)
+  await tellClient(c, !resubmit && (left ?? 0) === 0 ? 'job_done' : 'done')
   revalidate(c.job.id)
+  return { ok: true }
+}
+
+/**
+ * The trade has finished the whole job: every stage not yet done goes to the client to check in one go
+ * (one message, not one per stage). Nothing is approved for the client; they approve the whole job or
+ * raise an issue on a stage, and once approved the rest of the price is due.
+ */
+export async function markJobComplete(jobId: string, photoPaths: string[], note: string): Promise<R> {
+  const s = await getUserSession()
+  if (!s) return { ok: false, error: 'Please sign in.' }
+  const { data: j } = await s.admin.from('jobs').select('*').eq('id', jobId).maybeSingle()
+  const job = j as unknown as Job | null
+  if (!job || job.trade_user_id !== s.userId) return { ok: false, error: 'Job not found.' }
+  if (job.status !== 'in_progress') return { ok: false, error: 'Mark the job started first.' }
+  const { data: rows } = await s.admin.from('payment_stages').select('*').eq('job_id', jobId).eq('is_deposit', false).in('status', ['upcoming', 'issue_raised']).order('position', { ascending: true })
+  const stages = (rows ?? []) as PaymentStage[]
+  if (stages.length === 0) return { ok: false, error: 'Every stage is already with the client.' }
+  const now = new Date().toISOString()
+  const last = stages[stages.length - 1]
+  if (photoPaths.length > 0 || note.trim()) await s.admin.from('stage_evidence').insert({ stage_id: last.id, photo_paths: photoPaths.slice(0, 10), note: note.trim().slice(0, 1000) || null, created_by: s.userId })
+  for (const st of stages) {
+    await s.admin.from('payment_stages').update({
+      status: 'awaiting_approval', marked_done_at: now, last_trade_response_at: now,
+      approval_reminder_5_at: null, approval_reminder_10_at: null, approval_reminder_14_at: null, stalled_notified_at: null,
+    }).eq('id', st.id)
+    if (st.status === 'issue_raised') await s.admin.from('stage_issues').update({ status: 'resubmitted' }).eq('stage_id', st.id).eq('status', 'open')
+  }
+  await logJobEvent(s.admin, jobId, 'stage_done', `Job marked complete by the trade (${stages.map(x => x.name).join(', ')})${photoPaths.length ? ` with ${photoPaths.length} photo${photoPaths.length === 1 ? '' : 's'}` : ''}`, s.userId)
+  await tellClient({ ...s, job, stage: last, role: 'trade' }, 'job_done')
+  revalidate(jobId)
   return { ok: true }
 }
 
@@ -282,6 +314,37 @@ export async function addIssueNote(issueId: string, note: string, photoPaths: st
 export async function approveStage(stageId: string): Promise<R> {
   const c = await stageCtx(stageId)
   if (!c || c.role !== 'client') return { ok: false, error: 'Please sign in to approve.' }
+  const r = await approveCore(c)
+  if (!r.ok) return r
+  await tellTrade(c, 'approved')
+  await refreshCompletion(c.admin, c.job.id)
+  revalidate(c.job.id)
+  return { ok: true }
+}
+
+/** The client approves every stage waiting for them on the job in one tap. One message to the trade. */
+export async function approveWholeJob(jobId: string): Promise<R> {
+  const s = await getUserSession()
+  if (!s) return { ok: false, error: 'Please sign in to approve.' }
+  const { data: rows } = await s.admin.from('payment_stages').select('id').eq('job_id', jobId).eq('status', 'awaiting_approval').order('position', { ascending: true })
+  let last: NonNullable<Awaited<ReturnType<typeof stageCtx>>> | null = null
+  for (const r of rows ?? []) {
+    const c = await stageCtx(r.id as string)
+    if (!c || c.role !== 'client') return { ok: false, error: 'Please sign in to approve.' }
+    const done = await approveCore(c)
+    if (!done.ok) return done
+    last = c
+  }
+  if (!last) return { ok: false, error: 'There is nothing waiting for your approval.' }
+  const client = await nameOf(last.admin, last.job.client_user_id)
+  await messageTrade(last.admin, { tradeUserId: last.job.trade_user_id as string, type: 'stage', title: `${client} has approved ${last.job.title ?? 'the job'}`, body: 'The rest of the price is now due.', link: `/jobs/${jobId}`, email: stageEventTradeEmail({ client, title: last.job.title ?? 'the job', stage: 'the whole job', jobId, event: 'approved' }) })
+  await refreshCompletion(last.admin, jobId)
+  revalidate(jobId)
+  return { ok: true }
+}
+
+async function approveCore(c: NonNullable<Awaited<ReturnType<typeof stageCtx>>>): Promise<R> {
+  const stageId = c.stage.id
   if (!['awaiting_approval', 'issue_raised', 'requested_by_trade', 'part_paid', 'overdue'].includes(c.stage.status) || c.stage.approved_at) return { ok: false, error: 'This stage can’t be approved now.' }
   if (['part_paid', 'overdue'].includes(c.stage.status) && !c.stage.requested_by_trade_at) return { ok: false, error: 'This stage can’t be approved now.' }
   const now = new Date().toISOString()
@@ -298,9 +361,6 @@ export async function approveStage(stageId: string): Promise<R> {
   } else {
     await onStageDue(c.admin, stageId)
   }
-  await tellTrade(c, 'approved')
-  await refreshCompletion(c.admin, c.job.id)
-  revalidate(c.job.id)
   return { ok: true }
 }
 

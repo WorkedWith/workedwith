@@ -1,7 +1,7 @@
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { loadStageDetails } from '@/lib/stages/details'
 import { stageLabel, METHOD_LABEL, isPaidElsewhere } from '@/lib/payments/labels'
-import { approveStage, clientConfirmPayment, clientSaysPaid } from '@/actions/stages'
+import { approveStage, approveWholeJob, clientConfirmPayment, clientSaysPaid } from '@/actions/stages'
 import { getPayeeDetails } from '@/lib/getting-paid/bank-account'
 import { formatSortCode } from '@/lib/getting-paid/bank-format'
 import { formatPence, formatPenceExact } from '@/lib/money'
@@ -32,6 +32,8 @@ export async function ClientStagesPanel({ admin, bundle, userId }: { admin: Admi
   const live = stages.filter(s => s.status !== 'cancelled')
   const jobLeft = live.reduce((t, s) => t + Math.max(0, s.amount_pence - s.amount_paid_pence), 0)
   const notDueLeft = live.filter(s => !DUE.includes(s.status) && s.status !== 'paid').reduce((t, s) => t + Math.max(0, s.amount_pence - s.amount_paid_pence), 0)
+  // The only stage waiting and nothing left to do after it: finishing it finishes the job
+  const lastOne = toApprove.length === 1 && !stages.some(s => !s.is_deposit && s.status === 'upcoming')
   const toConfirm = Array.from(d.payments.values()).flat().filter(p => (isPaidElsewhere(p.method) && !p.client_confirmed_at && !p.client_disputed_at) || (p.refund_marked_at && !p.refund_client_confirmed_at && !p.client_disputed_at))
 
   return (
@@ -49,9 +51,18 @@ export async function ClientStagesPanel({ admin, bundle, userId }: { admin: Admi
         )
       })}
 
+      {toApprove.filter(s => s.status === 'awaiting_approval').length > 1 && (
+        <Card className="border-2 border-brand-amber">
+          <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">The job is finished</p>
+          <h2 className="mt-1 text-lg font-bold text-brand-navy">Check the work, then approve the job</h2>
+          <p className="mt-1 text-sm text-gray-700">{toApprove.filter(s => s.status === 'awaiting_approval').map(s => s.name).join(', ')}. You can approve it all at once, or approve or raise an issue on each stage below.</p>
+          <div className="mt-3"><ActionButton full confirm="Approve the whole job? The rest of the price becomes due." action={approveWholeJob.bind(null, job.id)}>Approve the whole job</ActionButton></div>
+        </Card>
+      )}
+
       {toApprove.map(s => (
         <Card key={s.id} className="border-2 border-brand-amber">
-          <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">{s.status === 'requested_by_trade' ? 'Payment requested by the trade. Not approved by you' : 'Please check this stage'}</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">{s.status === 'requested_by_trade' ? 'Payment requested by the trade. Not approved by you' : lastOne ? 'The job is finished. Please check it' : 'Please check this stage'}</p>
           <h2 className="mt-1 text-lg font-bold text-brand-navy">{s.name}: {formatPence(s.amount_pence)}</h2>
           {(d.evidence.get(s.id) ?? []).slice(-1).map(e => (
             <div key={e.id}>{e.note && <p className="mt-2 text-sm text-gray-700">{e.note}</p>}<PhotoStrip paths={e.photo_paths} urls={d.photoUrl} /></div>
@@ -59,7 +70,7 @@ export async function ClientStagesPanel({ admin, bundle, userId }: { admin: Admi
           {s.request_note && <p className="mt-2 text-sm text-gray-700">The trade says: {s.request_note}</p>}
           <IssueThread issues={d.issues.get(s.id) ?? []} urls={d.photoUrl} viewerId={userId} canReply />
           <div className="mt-4 flex flex-col gap-2">
-            <ActionButton full action={approveStage.bind(null, s.id)}>Approve {s.name}</ActionButton>
+            <ActionButton full action={approveStage.bind(null, s.id)}>{lastOne && s.status === 'awaiting_approval' ? 'Approve the job' : `Approve ${s.name}`}</ActionButton>
             {s.status === 'awaiting_approval' && <RaiseIssueForm stageId={s.id} />}
           </div>
           <p className="mt-2 text-xs text-gray-500">Approving makes this stage due within the trade’s payment terms. Nothing is approved unless you approve it.</p>
@@ -100,7 +111,7 @@ export async function ClientStagesPanel({ admin, bundle, userId }: { admin: Admi
         )
       })}
 
-      {online && partOk && ['booked', 'in_progress', 'completed'].includes(job.status) && notDueLeft > 0 && (
+      {online && partOk && ['in_progress', 'completed'].includes(job.status) && notDueLeft > 0 && (
         <Card><PayTowardsJob jobId={job.id} leftPence={jobLeft} cards={online.cards} cardLimit={online.cardLimit} /></Card>
       )}
 

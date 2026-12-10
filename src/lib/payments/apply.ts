@@ -138,7 +138,7 @@ export async function refreshCompletion(admin: AdminClient, jobId: string): Prom
 const DUE_STATUSES = ['approved', 'requested_by_trade', 'part_paid', 'overdue']
 
 /**
- * The client pays an amount of their choice towards the whole job (any time while it's booked or under way).
+ * The client pays an amount of their choice towards the whole job (any time once the work has started).
  * It's applied to the stages in order: a stage that's already due is paid as normal (with its invoice);
  * a stage that isn't due yet keeps its status, so it still needs the client's approval, and the money is
  * held against it until it becomes due (its invoice is then issued already showing it paid).
