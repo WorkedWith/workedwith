@@ -85,6 +85,29 @@ export async function stripeFeeFor(accountId: string, paymentIntentId: string): 
   return null
 }
 
+/**
+ * WorkedWith pays the pay by bank fee, not the trade: the charge is made on the trade's own Stripe
+ * account (so Stripe takes its fee there), then WorkedWith sends the same amount back to that account
+ * from the platform balance. Idempotent per payment. Returns true when the fee was covered.
+ */
+export async function coverPayByBankFee(accountId: string, paymentIntentId: string, feePence: number | null): Promise<boolean> {
+  if (cardsMode() === 'mock' || !feePence || feePence <= 0) return false
+  try {
+    await getStripeClient().transfers.create({
+      amount: feePence,
+      currency: 'gbp',
+      destination: accountId,
+      description: 'WorkedWith covers the pay by bank fee',
+      metadata: { payment_intent: paymentIntentId, reason: 'pay_by_bank_fee' },
+    }, { idempotencyKey: `pbb-fee-${paymentIntentId}` })
+    return true
+  } catch (err) {
+    // Most likely the platform balance is too low. The payment itself is fine; the trade paid the fee.
+    console.error(`Covering the pay by bank fee failed for ${paymentIntentId} (${feePence}p):`, err)
+    return false
+  }
+}
+
 export async function submitDisputeEvidence(accountId: string, disputeId: string, evidence: { summary: string; customerName: string; email: string | null; serviceDate: string | null }): Promise<void> {
   if (cardsMode() === 'mock') return
   // TODO(test mode): also upload the job report PDF with stripe.files.create (purpose dispute_evidence) and attach it as uncategorized_file

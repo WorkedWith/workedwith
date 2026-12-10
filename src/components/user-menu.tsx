@@ -1,5 +1,6 @@
 'use client'
 
+import { thumb } from '@/lib/images/thumb'
 import { useState, useEffect, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { signOut } from '@/actions/sign-out'
@@ -54,7 +55,7 @@ export function UserMenu() {
       >
         {photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={photoUrl} alt="" className="h-full w-full object-cover" />
+          <img src={thumb(photoUrl, 96)} alt="" className="h-full w-full object-cover" />
         ) : (
           initials
         )}

@@ -2,12 +2,11 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { accountingMode, PLATFORM_LABEL } from '@/lib/accounting'
 import { Card } from '@/components/ui'
 import { AccountingCard } from './accounting-card'
-import { CardsSection } from './cards-section'
 import type { AccountingConnection } from '@/types/v42'
 
 const WHAT: Record<string, string> = { contact: 'Contact', invoice: 'Invoice', payment: 'Payment', credit_note: 'Credit note', refund: 'Refund' }
 
-/** Accounting software (phase 11) and optional cards (phase 13) on Getting paid. */
+/** Accounting software (phase 11) on Getting paid. */
 export async function GettingPaidExtras({ userId }: { userId: string }) {
   const admin = createAdminClient()
   const { data } = await admin.from('accounting_connections').select('*').eq('trade_id', userId).maybeSingle()
@@ -28,7 +27,6 @@ export async function GettingPaidExtras({ userId }: { userId: string }) {
           />
         </div>
       </Card>
-      <CardsSection userId={userId} />
     </>
   )
 }

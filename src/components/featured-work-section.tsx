@@ -1,5 +1,6 @@
 'use client'
 
+import { thumb } from '@/lib/images/thumb'
 import { useState } from 'react'
 import type { FeaturedJobPublic } from '@/actions/featured-jobs/get-featured-jobs'
 import { ReportPhotoButton } from '@/components/report-photo-button'
@@ -60,7 +61,7 @@ export function FeaturedWorkSection({ jobs, supabaseUrl }: Props) {
                       <div className="aspect-square overflow-hidden rounded-xl bg-gray-100">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={imgUrl(supabaseUrl, img.storage_path)}
+                          src={thumb(imgUrl(supabaseUrl, img.storage_path), 640)}
                           alt={img.caption ?? job.title}
                           className="h-full w-full object-cover"
                           loading="lazy"
@@ -84,7 +85,7 @@ export function FeaturedWorkSection({ jobs, supabaseUrl }: Props) {
                       <div key={img.id} className="aspect-square overflow-hidden rounded-xl bg-gray-100">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={imgUrl(supabaseUrl, img.storage_path)}
+                          src={thumb(imgUrl(supabaseUrl, img.storage_path), 640)}
                           alt={img.caption ?? job.title}
                           className="h-full w-full object-cover hover:opacity-90 transition-opacity"
                           loading="lazy"

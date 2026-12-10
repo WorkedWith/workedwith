@@ -1,5 +1,6 @@
 'use client'
 
+import { thumb } from '@/lib/images/thumb'
 import { APP_HOST } from '@/lib/app-url'
 import { useState, useTransition } from 'react'
 import { updateProfile } from '@/actions/update-profile'
@@ -102,7 +103,7 @@ export function ProfileForm({ user, tradeProfile, clientProfile }: Props) {
       <div className="flex flex-col items-center gap-3 pb-2">
         <div className="w-24 h-24 rounded-full overflow-hidden bg-brand-navy flex items-center justify-center flex-shrink-0">
           {photoUrl ? (
-            <img src={photoUrl} alt="Profile photo" className="w-full h-full object-cover" />
+            <img src={thumb(photoUrl, 256)} alt="Profile photo" className="w-full h-full object-cover" />
           ) : (
             <span className="text-white text-3xl font-bold select-none">{initials}</span>
           )}
