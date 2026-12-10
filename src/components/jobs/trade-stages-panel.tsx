@@ -39,7 +39,7 @@ export async function TradeStagesPanel({ admin, bundle, userId }: { admin: Admin
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="font-semibold text-gray-900">{s.name}</p>
-                  <p className="text-sm text-gray-600">{formatPence(s.amount_pence)}{s.amount_paid_pence > 0 ? `, ${formatPence(s.amount_paid_pence)} paid` : ''}{invoice ? ` · ${invoice.invoice_number}` : ''}</p>
+                  <p className="text-sm text-gray-600">{formatPence(s.amount_pence)}{s.amount_paid_pence > 0 ? `, ${formatPence(s.amount_paid_pence)} paid${!DUE.includes(s.status) && s.status !== 'paid' ? ' early by the client' : ''}` : ''}{invoice ? ` · ${invoice.invoice_number}` : ''}</p>
                 </div>
                 <Pill tone={s.status === 'paid' ? 'green' : s.status === 'issue_raised' || s.status === 'overdue' ? 'red' : DUE.includes(s.status) ? 'amber' : 'grey'}>{stageLabel(s)}</Pill>
               </div>

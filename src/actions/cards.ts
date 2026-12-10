@@ -177,3 +177,31 @@ export async function openStripeDashboard(): Promise<R<{ url: string }>> {
   const url = data?.stripe_account_id ? await dashboardLink(data.stripe_account_id as string) : null
   return url ? { ok: true, data: { url } } : { ok: false, error: 'We could not open Stripe. Please try again.' }
 }
+
+/** The client pays an amount of their choice towards the whole job, by pay by bank or card. Applied to the stages in order. */
+export async function startJobPayment(jobId: string, amount: string, method: OnlineMethod = 'pay_by_bank'): Promise<R<{ url: string }>> {
+  const s = await getUserSession()
+  if (!s) return { ok: false, error: 'Please sign in.' }
+  const { data: job } = await s.admin.from('jobs').select('id, title, status, client_user_id, trade_user_id').eq('id', jobId).maybeSingle()
+  if (!job || job.client_user_id !== s.userId || !job.trade_user_id) return { ok: false, error: 'Not found.' }
+  if (!['booked', 'in_progress', 'completed'].includes(job.status as string)) return { ok: false, error: 'You can pay towards the job once it is booked.' }
+  const { data: acc } = await s.admin.from('trade_card_accounts').select('*').eq('trade_id', job.trade_user_id).maybeSingle()
+  if (!acc?.charges_enabled) return { ok: false, error: 'This trade doesn’t take online payments yet.' }
+  if (method === 'card' && !acc.cards_enabled) return { ok: false, error: 'This trade doesn’t take cards. Please pay by bank.' }
+  const { data: tp } = await s.admin.from('trade_profiles').select('part_payments_enabled').eq('user_id', job.trade_user_id).maybeSingle()
+  if (tp && tp.part_payments_enabled === false) return { ok: false, error: 'This trade takes payment stage by stage.' }
+  const { data: stages } = await s.admin.from('payment_stages').select('amount_pence, amount_paid_pence').eq('job_id', jobId).neq('status', 'cancelled')
+  const left = (stages ?? []).reduce((t, x) => t + Math.max(0, (x.amount_pence as number) - (x.amount_paid_pence as number)), 0)
+  const pence = parsePounds(amount)
+  if (!pence || pence < 1000) return { ok: false, error: 'Enter £10 or more.' }
+  if (pence > left) return { ok: false, error: `That is more than the ${formatPence(left)} left on the job.` }
+  if (method === 'card' && pence > acc.card_limit_pence) return { ok: false, error: `Card payments are limited to ${formatPence(acc.card_limit_pence)} each. Please pay by bank.` }
+  const { data: u } = await s.admin.from('users').select('email').eq('id', s.userId).maybeSingle()
+  try {
+    const url = await cardCheckout({ accountId: acc.stripe_account_id, amountPence: pence, description: `${job.title ?? 'Job'}: payment towards the job`, stageId: '', invoiceId: '', jobId: job.id, email: (u?.email as string | null) ?? null, method, towardsJob: true })
+    return { ok: true, data: { url } }
+  } catch (err) {
+    console.error('Job payment checkout failed:', err)
+    return { ok: false, error: 'Online payment isn’t available right now. Please try again shortly.' }
+  }
+}

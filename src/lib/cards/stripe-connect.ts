@@ -107,8 +107,9 @@ export async function accountStatus(accountId: string): Promise<{ charges: boole
  */
 export type OnlineMethod = 'pay_by_bank' | 'card'
 
-export async function cardCheckout(p: { accountId: string; amountPence: number; description: string; stageId: string; invoiceId: string; jobId: string; email: string | null; method?: OnlineMethod }): Promise<string> {
+export async function cardCheckout(p: { accountId: string; amountPence: number; description: string; stageId: string; invoiceId: string; jobId: string; email: string | null; method?: OnlineMethod; towardsJob?: boolean }): Promise<string> {
   const method: OnlineMethod = p.method ?? 'card'
+  const kind = p.towardsJob ? 'job' : 'stage'
   if (cardsMode() === 'mock') {
     return `${APP_URL}/my/pay/mock?stage=${encodeURIComponent(p.stageId)}&amount=${p.amountPence}&method=${method}`
   }
@@ -119,8 +120,8 @@ export async function cardCheckout(p: { accountId: string; amountPence: number; 
     payment_method_types: [method],
     customer_email: p.email ?? undefined,
     line_items: [{ quantity: 1, price_data: { currency: 'gbp', unit_amount: p.amountPence, product_data: { name: p.description } } }],
-    payment_intent_data: { metadata: { stage_id: p.stageId, invoice_id: p.invoiceId, job_id: p.jobId, method }, setup_future_usage: undefined },
-    metadata: { stage_id: p.stageId, invoice_id: p.invoiceId, job_id: p.jobId, method },
+    payment_intent_data: { metadata: { stage_id: p.stageId, invoice_id: p.invoiceId, job_id: p.jobId, method, kind }, setup_future_usage: undefined },
+    metadata: { stage_id: p.stageId, invoice_id: p.invoiceId, job_id: p.jobId, method, kind },
     success_url: `${APP_URL}/my/jobs/${p.jobId}?card=paid&session={CHECKOUT_SESSION_ID}`,
     cancel_url: `${APP_URL}/my/jobs/${p.jobId}?card=cancelled`,
   }, { stripeAccount: p.accountId })
