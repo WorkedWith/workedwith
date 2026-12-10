@@ -23,7 +23,6 @@ export async function renderInvoicePdf(d: InvoiceDoc, w?: PdfWriter): Promise<Pd
     details: [d.trade.address, d.trade.email, d.trade.vatNumber ? `VAT number ${d.trade.vatNumber}` : null].filter((x): x is string => !!x),
     title: isDeposit ? 'DEPOSIT INVOICE' : 'INVOICE',
     number: inv.invoice_number,
-    status: paid ? { text: `PAID ${date(inv.paid_at ?? inv.issued_at)}`, tone: 'green' } : { text: `DUE BY ${date(inv.due_at)}`, tone: 'amber' },
   })
   pdf.twoColumn(
     { title: 'Bill to', lines: [d.client.company ? `${d.client.company}, for the attention of ${d.client.name}` : d.client.name, ...(d.client.jobAddress ? [d.client.jobAddress] : [])] },
@@ -43,6 +42,7 @@ export async function renderInvoicePdf(d: InvoiceDoc, w?: PdfWriter): Promise<Pd
   if (credited > 0) pdf.total('Credited', formatPenceExact(credited))
   pdf.total(paid ? 'Paid in full' : 'Balance due', formatPenceExact(paid ? inv.amount_paid_pence : balance), { strong: true })
   pdf.space(8)
+  if (paid) pdf.paidStamp('PAID', date(inv.paid_at ?? inv.issued_at))
   if (d.payments.length > 0) pdf.panel('Payments received', d.payments.map(p => `${formatPenceExact(p.amount_pence)} on ${paidLine(p)}`))
   if (d.payee && !paid) {
     pdf.panel('How to pay', [
@@ -79,5 +79,56 @@ export async function renderCreditNotePdf(cn: CreditNote, d: InvoiceDoc, w?: Pdf
   }
   pdf.total('Total credited', formatPenceExact(cn.amount_pence), { strong: true })
   pdf.footer('Sent via WorkedWith.', first)
+  return pdf
+}
+
+/**
+ * One page for a whole job (or a set of invoices): every invoice as a line with its own number, date,
+ * amount and status, then the totals. Each invoice still exists on its own; this is the summary.
+ */
+export async function renderInvoiceStatementPdf(docs: InvoiceDoc[], title: string): Promise<PdfWriter> {
+  const pdf = await PdfWriter.create()
+  const first = docs[0]
+  const sameTrade = docs.every(d => d.trade.name === first.trade.name)
+  const sameJob = docs.every(d => d.jobTitle === first.jobTitle)
+  pdf.header({
+    name: sameTrade ? first.trade.name : 'Your invoices',
+    details: sameTrade ? [first.trade.address, first.trade.email, first.trade.vatNumber ? `VAT number ${first.trade.vatNumber}` : null].filter((x): x is string => !!x) : [],
+    title: 'STATEMENT',
+    number: title,
+  })
+  pdf.twoColumn(
+    { title: 'For', lines: [first.client.company ? `${first.client.company}, for the attention of ${first.client.name}` : first.client.name, ...(sameJob && first.client.jobAddress ? [first.client.jobAddress] : [])] },
+    [['Date', date(new Date().toISOString())], ['Invoices', String(docs.length)]],
+  )
+  if (sameJob) pdf.text(first.jobTitle, { size: 12, bold: true, color: 'navy', gap: 6 })
+  let total = 0
+  let paidSum = 0
+  const rows = docs.map(d => {
+    const inv = d.invoice
+    const credited = d.credits.reduce((s, c) => s + c.amount_pence, 0)
+    const bal = Math.max(0, inv.total_pence - inv.amount_paid_pence - credited)
+    total += inv.total_pence - credited
+    paidSum += inv.amount_paid_pence
+    const what = d.lines.map(l => l.description).join(', ')
+    return [`${inv.invoice_number}  ${sameJob ? what : `${d.jobTitle}: ${what}`}`, date(inv.issued_at), formatPenceExact(inv.total_pence), bal === 0 ? 'Paid' : `${formatPenceExact(bal)} due`]
+  })
+  pdf.grid([{ label: 'Invoice', width: 0.46 }, { label: 'Date', width: 0.2 }, { label: 'Amount', width: 0.16 }, { label: 'Status', width: 0.18 }], rows)
+  pdf.space(4)
+  pdf.total('Total invoiced', formatPenceExact(total))
+  pdf.total('Paid', formatPenceExact(paidSum))
+  const left = Math.max(0, total - paidSum)
+  pdf.total(left === 0 ? 'All paid' : 'Left to pay', formatPenceExact(left), { strong: true })
+  pdf.space(8)
+  if (left === 0) pdf.paidStamp('PAID IN FULL')
+  const payee = docs.find(d => d.payee)?.payee
+  if (payee && left > 0 && sameTrade) {
+    pdf.panel('How to pay', [
+      `Bank transfer to ${payee.accountName}`,
+      `Sort code ${formatSortCode(payee.sortCode)}   Account number ${payee.accountNumber}`,
+      'Use the invoice number of each invoice you pay as the reference.',
+    ], 'amber')
+  }
+  pdf.footer('Sent via WorkedWith. WorkedWith never holds your money: you pay the trade directly.')
   return pdf
 }

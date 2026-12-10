@@ -1,11 +1,10 @@
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
+import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
 
 const NAVY = rgb(15 / 255, 31 / 255, 61 / 255)
 const AMBER = rgb(245 / 255, 158 / 255, 11 / 255)
 const LIGHT = rgb(0.965, 0.97, 0.975)
 const AMBER_LIGHT = rgb(1, 0.973, 0.91)
 const GREEN = rgb(0.1, 0.55, 0.25)
-const GREEN_LIGHT = rgb(0.9, 0.97, 0.92)
 const GREY = rgb(0.42, 0.45, 0.5)
 const A4: [number, number] = [595.28, 841.89]
 const MARGIN = 48
@@ -136,30 +135,24 @@ export class PdfWriter {
    * Navy header band across the top: the trade's name and details on the left, the document title,
    * its number and an optional status pill on the right.
    */
-  header(p: { name: string; details: string[]; title: string; number: string; status?: { text: string; tone: 'green' | 'amber' } }): void {
-    const h = 118
+  header(p: { name: string; details: string[]; title: string; number: string }): void {
+    const h = 104
     this.page.drawRectangle({ x: 0, y: A4[1] - h, width: A4[0], height: h, color: NAVY })
     this.page.drawRectangle({ x: 0, y: A4[1] - h - 4, width: A4[0], height: 4, color: AMBER })
     const name = this.clean(p.name)
-    let size = 20
+    let size = 18
     while (size > 12 && this.bold.widthOfTextAtSize(name, size) > 300) size -= 1
-    this.page.drawText(name, { x: MARGIN, y: A4[1] - 52, size, font: this.bold, color: rgb(1, 1, 1) })
-    let y = A4[1] - 70
+    this.page.drawText(name, { x: MARGIN, y: A4[1] - 50, size, font: this.bold, color: rgb(1, 1, 1) })
+    let y = A4[1] - 67
     for (const d of p.details.slice(0, 3)) {
       this.page.drawText(this.clean(d).slice(0, 70), { x: MARGIN, y, size: 9, font: this.font, color: rgb(0.8, 0.83, 0.88) })
       y -= 12
     }
     const title = this.clean(p.title)
-    const tw = this.bold.widthOfTextAtSize(title, 20)
-    this.page.drawText(title, { x: A4[0] - MARGIN - tw, y: A4[1] - 52, size: 20, font: this.bold, color: AMBER })
+    const tw = this.bold.widthOfTextAtSize(title, 12)
+    this.page.drawText(title, { x: A4[0] - MARGIN - tw, y: A4[1] - 48, size: 12, font: this.bold, color: AMBER })
     const num = this.clean(p.number)
-    this.page.drawText(num, { x: A4[0] - MARGIN - this.font.widthOfTextAtSize(num, 11), y: A4[1] - 70, size: 11, font: this.font, color: rgb(1, 1, 1) })
-    if (p.status) {
-      const t = this.clean(p.status.text)
-      const w = this.bold.widthOfTextAtSize(t, 9) + 16
-      this.page.drawRectangle({ x: A4[0] - MARGIN - w, y: A4[1] - 96, width: w, height: 16, color: p.status.tone === 'green' ? GREEN_LIGHT : AMBER_LIGHT })
-      this.page.drawText(t, { x: A4[0] - MARGIN - w + 8, y: A4[1] - 91, size: 9, font: this.bold, color: p.status.tone === 'green' ? GREEN : NAVY })
-    }
+    this.page.drawText(num, { x: A4[0] - MARGIN - this.bold.widthOfTextAtSize(num, 14), y: A4[1] - 67, size: 14, font: this.bold, color: rgb(1, 1, 1) })
     this.y = A4[1] - h - 4 - 28
   }
 
@@ -256,6 +249,53 @@ export class PdfWriter {
       page.drawText(site, { x: A4[0] - MARGIN - this.font.widthOfTextAtSize(site, 8), y: 37, size: 8, font: this.font, color: NAVY })
       this.page = keep
     }
+  }
+
+  /** A green "PAID" stamp, slightly tilted, under the totals. */
+  paidStamp(label: string, sub?: string): void {
+    const t = this.clean(label)
+    const size = 18
+    const w = Math.max(this.bold.widthOfTextAtSize(t, size), sub ? this.font.widthOfTextAtSize(this.clean(sub), 8) : 0) + 24
+    const h = sub ? 42 : 30
+    this.ensure(h + 16)
+    const x = A4[0] - MARGIN - w - 10
+    const y = this.y - h - 4
+    const tilt = degrees(-6)
+    this.page.drawRectangle({ x, y, width: w, height: h, borderColor: GREEN, borderWidth: 2, opacity: 0, borderOpacity: 0.85, rotate: tilt })
+    this.page.drawText(t, { x: x + 12, y: y + h - size - 6, size, font: this.bold, color: GREEN, opacity: 0.9, rotate: tilt })
+    if (sub) this.page.drawText(this.clean(sub), { x: x + 13, y: y + 8, size: 8, font: this.font, color: GREEN, opacity: 0.9, rotate: tilt })
+    this.y -= h + 18
+  }
+
+  /** A table with several columns; the first column wraps, the rest are right aligned. */
+  grid(cols: { label: string; width: number }[], rows: string[][], opts: { boldLast?: boolean } = {}): void {
+    const total = A4[0] - 2 * MARGIN
+    const widths = cols.map(c => c.width * total)
+    const xs = widths.reduce<number[]>((acc, w, i) => [...acc, i === 0 ? MARGIN : acc[i - 1] + widths[i - 1]], [])
+    this.ensure(24)
+    this.page.drawRectangle({ x: MARGIN, y: this.y - 20, width: total, height: 20, color: NAVY })
+    cols.forEach((c, i) => {
+      const l = this.clean(c.label)
+      const tx = i === 0 ? xs[i] + 8 : xs[i] + widths[i] - 8 - this.bold.widthOfTextAtSize(l, 8.5)
+      this.page.drawText(l, { x: tx, y: this.y - 14, size: 8.5, font: this.bold, color: rgb(1, 1, 1) })
+    })
+    this.y -= 28
+    rows.forEach((r, ri) => {
+      const font = opts.boldLast && ri === rows.length - 1 ? this.bold : this.font
+      const first = this.wrap(r[0], 9.5, widths[0] - 16, font)
+      this.ensure(first.length * 13 + 10)
+      if (opts.boldLast && ri === rows.length - 1) this.page.drawRectangle({ x: MARGIN, y: this.y - first.length * 13 - 4, width: total, height: first.length * 13 + 10, color: AMBER_LIGHT })
+      r.slice(1).forEach((v, i) => {
+        const val = this.clean(v)
+        this.page.drawText(val, { x: xs[i + 1] + widths[i + 1] - 8 - font.widthOfTextAtSize(val, 9.5), y: this.y - 9.5, size: 9.5, font, color: rgb(0.1, 0.1, 0.1) })
+      })
+      for (const l of first) {
+        this.page.drawText(l, { x: xs[0] + 8, y: this.y - 9.5, size: 9.5, font, color: rgb(0.1, 0.1, 0.1) })
+        this.y -= 13
+      }
+      this.page.drawLine({ start: { x: MARGIN, y: this.y - 2 }, end: { x: A4[0] - MARGIN, y: this.y - 2 }, thickness: 0.5, color: rgb(0.88, 0.89, 0.91) })
+      this.y -= 10
+    })
   }
 
   stamp(label: string): void {

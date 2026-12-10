@@ -57,7 +57,7 @@ export default async function ClientInvoicesPage() {
                     <p className="text-xs text-gray-500">{tradeName.get(job?.trade_user_id as string) ?? 'Trade'}</p>
                     <h2 className="font-semibold text-brand-navy">{(job?.title as string | null) ?? 'Job'}</h2>
                   </div>
-                  <a href={`/api/exports/invoices-pdf?job=${jobId}`} className="inline-flex min-h-[40px] items-center text-sm font-semibold text-brand-navy underline">Download all (PDF)</a>
+                  <a href={`/api/exports/invoices-pdf?job=${jobId}`} className="inline-flex min-h-[40px] items-center text-sm font-semibold text-brand-navy underline">Statement (PDF)</a>
                 </div>
                 <ul className="mt-2 divide-y divide-gray-100">
                   {list.map(i => {
