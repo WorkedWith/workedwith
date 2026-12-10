@@ -1,7 +1,7 @@
 import type Stripe from 'stripe'
 import { ukDate } from '@/lib/email/format'
 import type { createAdminClient } from '@/lib/supabase/admin'
-import { recordPayment } from '@/lib/payments/apply'
+import { recordJobPayment, recordPayment } from '@/lib/payments/apply'
 import { messageTrade } from '@/lib/messages/send'
 import { chargebackTradeEmail } from '@/lib/email/templates-v42'
 import { smsChargeback } from '@/lib/sms/copy-v42'
@@ -26,15 +26,17 @@ export async function handleConnectEvent(admin: AdminClient, event: Stripe.Event
     case 'checkout.session.async_payment_succeeded': {
       const s = event.data.object as Stripe.Checkout.Session
       const stageId = s.metadata?.stage_id
+      const towardsJob = s.metadata?.kind === 'job' && !!s.metadata?.job_id
       const pi = typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent?.id
-      if (!stageId || !pi || s.payment_status !== 'paid' || !s.amount_total) break
-      const { data: dup } = await admin.from('payments').select('id').eq('stripe_payment_intent_id', pi).maybeSingle()
-      if (dup) break
+      if ((!stageId && !towardsJob) || !pi || s.payment_status !== 'paid' || !s.amount_total) break
+      const { data: dup } = await admin.from('payments').select('id').eq('stripe_payment_intent_id', pi).limit(1)
+      if (dup && dup.length > 0) break
       const method = s.metadata?.method === 'pay_by_bank' ? 'pay_by_bank' : 'card'
       const fee = await stripeFeeFor(account, pi)
       // Pay by bank is free to the trade: WorkedWith sends the fee back, so it isn't the trade's cost
       const covered = method === 'pay_by_bank' ? await coverPayByBankFee(account, pi, fee) : false
-      await recordPayment(admin, { stageId, amountPence: s.amount_total, method, stripePaymentIntentId: pi, stripeFeePence: covered ? 0 : fee })
+      if (towardsJob) await recordJobPayment(admin, { jobId: s.metadata!.job_id, amountPence: s.amount_total, method, stripePaymentIntentId: pi, stripeFeePence: covered ? 0 : fee })
+      else if (stageId) await recordPayment(admin, { stageId, amountPence: s.amount_total, method, stripePaymentIntentId: pi, stripeFeePence: covered ? 0 : fee })
       break
     }
     case 'charge.dispute.created': {
@@ -53,7 +55,8 @@ export async function handleConnectEvent(admin: AdminClient, event: Stripe.Event
 }
 
 export async function openChargeback(admin: AdminClient, paymentIntentId: string, disputeId: string, amount: number, reason: string | null, dueAt: string | null): Promise<void> {
-  const { data: p } = await admin.from('payments').select('*').eq('stripe_payment_intent_id', paymentIntentId).maybeSingle()
+  // A payment towards the whole job can be spread over several stages: the dispute hangs off the first part
+  const { data: p } = await admin.from('payments').select('*').eq('stripe_payment_intent_id', paymentIntentId).order('created_at', { ascending: true }).limit(1).maybeSingle()
   const payment = p as Payment | null
   if (!payment) return
   const { data: job } = await admin.from('jobs').select('trade_user_id').eq('id', payment.job_id).maybeSingle()
@@ -75,21 +78,31 @@ export async function closeChargeback(admin: AdminClient, disputeId: string, out
   await logJobEvent(admin, cb.job_id, 'chargeback_closed', `Card dispute ${outcome === 'won' ? 'won by the trade' : outcome === 'lost' ? 'lost: the payment was returned to the client' : 'closed'}`, null)
   if (outcome !== 'lost') return
   const { data: p } = await admin.from('payments').select('*').eq('id', cb.payment_id).maybeSingle()
-  const payment = p as Payment | null
-  if (!payment) return
-  await admin.from('payments').update({ status: 'failed', client_disputed_at: new Date().toISOString() }).eq('id', payment.id)
-  const { data: s } = await admin.from('payment_stages').select('*').eq('id', payment.stage_id).maybeSingle()
-  const st = s as PaymentStage | null
-  if (st) {
-    const paid = Math.max(0, st.amount_paid_pence - payment.amount_pence)
-    await admin.from('payment_stages').update({ amount_paid_pence: paid, status: paid > 0 ? 'part_paid' : st.requested_by_trade_at && !st.approved_at ? 'requested_by_trade' : 'approved', paid_at: null }).eq('id', st.id)
+  const first = p as Payment | null
+  if (!first) return
+  // Every part of the same payment goes back (a payment towards the job may cover several stages)
+  const { data: parts } = first.stripe_payment_intent_id
+    ? await admin.from('payments').select('*').eq('stripe_payment_intent_id', first.stripe_payment_intent_id)
+    : { data: [first] }
+  for (const payment of (parts ?? [first]) as Payment[]) {
+    await admin.from('payments').update({ status: 'failed', client_disputed_at: new Date().toISOString() }).eq('id', payment.id)
+    const { data: s } = await admin.from('payment_stages').select('*').eq('id', payment.stage_id).maybeSingle()
+    const st = s as PaymentStage | null
+    if (st) {
+      const paid = Math.max(0, st.amount_paid_pence - payment.amount_pence)
+      // A stage paid early that isn't due yet keeps its status; only the amount paid changes
+      const notDueYet = ['upcoming', 'awaiting_approval', 'issue_raised'].includes(st.status)
+      await admin.from('payment_stages').update(notDueYet
+        ? { amount_paid_pence: paid }
+        : { amount_paid_pence: paid, status: paid > 0 ? 'part_paid' : st.requested_by_trade_at && !st.approved_at ? 'requested_by_trade' : 'approved', paid_at: null }).eq('id', st.id)
+    }
+    if (payment.invoice_id) {
+      const { data: inv } = await admin.from('invoices').select('amount_paid_pence').eq('id', payment.invoice_id).maybeSingle()
+      const paid = Math.max(0, ((inv?.amount_paid_pence as number | undefined) ?? 0) - payment.amount_pence)
+      await admin.from('invoices').update({ amount_paid_pence: paid, status: paid > 0 ? 'part_paid' : 'issued', paid_at: null }).eq('id', payment.invoice_id)
+    }
   }
-  if (payment.invoice_id) {
-    const { data: inv } = await admin.from('invoices').select('amount_paid_pence').eq('id', payment.invoice_id).maybeSingle()
-    const paid = Math.max(0, ((inv?.amount_paid_pence as number | undefined) ?? 0) - payment.amount_pence)
-    await admin.from('invoices').update({ amount_paid_pence: paid, status: paid > 0 ? 'part_paid' : 'issued', paid_at: null }).eq('id', payment.invoice_id)
-  }
-  await admin.from('jobs').update({ status: 'completed' }).eq('id', payment.job_id).eq('status', 'paid')
+  await admin.from('jobs').update({ status: 'completed' }).eq('id', first.job_id).eq('status', 'paid')
 }
 
 /** Daily: remind the trade 3 days before the evidence deadline. */

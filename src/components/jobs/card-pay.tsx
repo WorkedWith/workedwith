@@ -1,15 +1,17 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { startCardPayment } from '@/actions/cards'
+import { startCardPayment, startJobPayment } from '@/actions/cards'
 import { Button, ErrorText, Input } from '@/components/ui'
 
 /**
  * Online payment buttons on a due stage (PRD v4.3): pay by bank first, card underneath when the trade
  * takes cards and the amount is within their card limit.
  */
-export function CardPay({ stageId, balance, allowPart, cards, cardLimit, limitText }: {
-  stageId: string
+export function CardPay({ stageId, jobId, balance, allowPart, cards, cardLimit, limitText }: {
+  stageId?: string
+  /** Pay an amount of the client's choice towards the whole job instead of one stage */
+  jobId?: string
   balance: string
   allowPart: boolean
   cards: boolean
@@ -23,7 +25,7 @@ export function CardPay({ stageId, balance, allowPart, cards, cardLimit, limitTe
   const pay = (method: 'pay_by_bank' | 'card') => start(async () => {
     setError(null)
     setPending(method)
-    const r = await startCardPayment(stageId, amount, method)
+    const r = jobId ? await startJobPayment(jobId, amount, method) : await startCardPayment(stageId ?? '', amount, method)
     if (r.ok && r.data) { window.location.href = r.data.url; return }
     setPending(null)
     if (!r.ok) setError(r.error)

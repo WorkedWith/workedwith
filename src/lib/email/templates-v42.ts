@@ -208,6 +208,32 @@ export function receiptEmail(p: { business: string; invoiceNumber: string; amoun
   }
 }
 
+/** The client paid an amount of their choice towards the whole job (spread over the stages in order). */
+export function jobPaymentReceiptEmail(p: { business: string; title: string; amountPence: number; method: string; towards: string[]; balancePence: number; anyEarly: boolean; link: string }): EmailContent {
+  return {
+    subject: `${p.business} has received ${formatPence(p.amountPence)}`,
+    heading: 'Payment received, thank you',
+    paragraphs: [
+      `${p.business} has received your **${formatPence(p.amountPence)}** towards ${p.title}, paid by ${p.method}.`,
+      p.balancePence > 0 ? `${formatPence(p.balancePence)} is left on the job.` : 'The whole job is now paid.',
+      ...(p.anyEarly ? ['Paying early doesn\'t approve any work. You still check and approve each stage when the trade marks it done.'] : []),
+    ],
+    list: p.towards,
+    button: { label: 'See your job', url: url(p.link) },
+  }
+}
+
+export function jobPaymentTradeEmail(p: { client: string; title: string; amountPence: number; method: string; towards: string[]; balancePence: number; jobId: string }): EmailContent {
+  const amt = formatPence(p.amountPence)
+  return {
+    subject: `${p.client} has paid you ${amt} towards ${p.title}`,
+    heading: `${p.client} has paid you ${amt}`,
+    paragraphs: [`${p.client} chose to pay ${amt} towards ${p.title}, by ${p.method}. It's been applied to the stages in order.`, p.balancePence > 0 ? `${formatPence(p.balancePence)} is left on the job.` : 'The whole job is now paid.'],
+    list: p.towards,
+    button: { label: 'Open the job', url: url(`/jobs/${p.jobId}`) },
+  }
+}
+
 export function paymentTradeEmail(p: { client: string; amountPence: number; invoiceNumber: string; jobId: string; event: 'received' | 'part' | 'suggested' | 'overpaid'; payer?: string | null }): EmailContent {
   const amt = formatPence(p.amountPence)
   const copy = {

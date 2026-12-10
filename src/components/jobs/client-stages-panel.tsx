@@ -12,6 +12,7 @@ import { PhotoStrip } from './photo-strip'
 import { IssueThread } from './issue-thread'
 import { RaiseIssueForm } from './stage-forms'
 import { ClientPayExtras, loadOnlinePay } from './client-pay-extras'
+import { PayTowardsJob } from './pay-towards-job'
 import type { JobBundle } from '@/lib/jobs/load'
 
 type AdminClient = ReturnType<typeof createAdminClient>
@@ -28,6 +29,9 @@ export async function ClientStagesPanel({ admin, bundle, userId }: { admin: Admi
   const online = await loadOnlinePay(admin, job.trade_user_id)
   const toApprove = stages.filter(s => s.status === 'awaiting_approval' || (s.status === 'requested_by_trade' && !s.approved_at))
   const due = stages.filter(s => DUE.includes(s.status) && s.amount_pence > s.amount_paid_pence)
+  const live = stages.filter(s => s.status !== 'cancelled')
+  const jobLeft = live.reduce((t, s) => t + Math.max(0, s.amount_pence - s.amount_paid_pence), 0)
+  const notDueLeft = live.filter(s => !DUE.includes(s.status) && s.status !== 'paid').reduce((t, s) => t + Math.max(0, s.amount_pence - s.amount_paid_pence), 0)
   const toConfirm = Array.from(d.payments.values()).flat().filter(p => (isPaidElsewhere(p.method) && !p.client_confirmed_at && !p.client_disputed_at) || (p.refund_marked_at && !p.refund_client_confirmed_at && !p.client_disputed_at))
 
   return (
@@ -96,6 +100,10 @@ export async function ClientStagesPanel({ admin, bundle, userId }: { admin: Admi
         )
       })}
 
+      {online && partOk && ['booked', 'in_progress', 'completed'].includes(job.status) && notDueLeft > 0 && (
+        <Card><PayTowardsJob jobId={job.id} leftPence={jobLeft} cards={online.cards} cardLimit={online.cardLimit} /></Card>
+      )}
+
       <Card>
         <h2 className="text-base font-bold text-brand-navy">Stages</h2>
         <ol className="mt-2 divide-y divide-gray-100">
@@ -106,6 +114,7 @@ export async function ClientStagesPanel({ admin, bundle, userId }: { admin: Admi
                 <span className="text-sm tabular-nums">{formatPence(s.amount_pence)}</span>
               </div>
               <div className="mt-1"><Pill tone={s.status === 'paid' ? 'green' : DUE.includes(s.status) ? 'amber' : 'grey'}>{stageLabel(s)}</Pill></div>
+              {!DUE.includes(s.status) && s.status !== 'paid' && s.amount_paid_pence > 0 && <p className="mt-1 text-xs text-green-700">You&apos;ve paid {formatPence(s.amount_paid_pence)} of this early</p>}
               {!toApprove.includes(s) && (d.evidence.get(s.id) ?? []).map(e => <PhotoStrip key={e.id} paths={e.photo_paths} urls={d.photoUrl} />)}
             </li>
           ))}

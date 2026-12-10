@@ -72,15 +72,19 @@ export async function issueInvoiceForStage(admin: AdminClient, stageId: string):
   }
   const invoice = inv as Invoice
 
+  // Money the client paid early towards this stage now belongs to its invoice
+  if (st.amount_paid_pence > 0) await admin.from('payments').update({ invoice_id: invoice.id }).eq('stage_id', st.id).is('invoice_id', null)
+
   // Tell the client, with the bank details and reference (PRD 10, 17). The deposit has its own message.
-  if (!st.is_deposit && job.client_user_id) {
+  // Nothing to ask for if they already paid it all early.
+  if (!st.is_deposit && job.client_user_id && st.amount_paid_pence < amount) {
     const sender = await getTradeSender(admin, job.trade_user_id)
     const payee = await getPayeeDetails(admin, job.trade_user_id)
     const link = await createAccessLink(admin, { clientUserId: job.client_user_id, purpose: 'invoice', targetPath: `/my/invoices/${invoice.id}`, createdBy: job.trade_user_id })
     await messageClient(admin, {
       tradeUserId: job.trade_user_id,
       clientUserId: job.client_user_id,
-      email: invoiceIssuedEmail({ business: sender.businessName, invoiceNumber: invoice.invoice_number, description: invoice.description, totalPence: invoice.total_pence, dueAt: invoice.due_at, link, payee, requestedByTrade: invoice.approval_basis === 'requested_by_trade' }),
+      email: invoiceIssuedEmail({ business: sender.businessName, invoiceNumber: invoice.invoice_number, description: invoice.description, totalPence: invoice.total_pence - invoice.amount_paid_pence, dueAt: invoice.due_at, link, payee, requestedByTrade: invoice.approval_basis === 'requested_by_trade' }),
       sms: smsInvoiceIssued(sender.businessName, invoice.invoice_number, link),
     })
   }
