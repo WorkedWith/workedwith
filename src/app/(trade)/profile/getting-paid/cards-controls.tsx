@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import { openStripeDashboard, setCardLimit, setCardsEnabled, startCardSetup } from '@/actions/cards'
 import { Button, ErrorText, Input, Label, Pill } from '@/components/ui'
 
-export function CardsControls({ account, mock }: { account: { charges: boolean; enabled: boolean; limit: string } | null; mock: boolean }) {
+export function CardsControls({ account, mock, resumeQuoteId = null }: { account: { charges: boolean; enabled: boolean; limit: string } | null; mock: boolean; resumeQuoteId?: string | null }) {
   const [limit, setLimit] = useState(account?.limit ?? '1000')
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
@@ -24,7 +24,7 @@ export function CardsControls({ account, mock }: { account: { charges: boolean; 
           <li>✓ No set up or monthly fee</li>
         </ul>
         <p className="text-sm text-gray-600">Takes about 3 minutes. We fill in what we already know.</p>
-        <Button type="button" disabled={pending} onClick={() => run(startCardSetup)}>{account ? 'Finish setting up Stripe' : 'Set up with Stripe'}</Button>
+        <Button type="button" disabled={pending} onClick={() => run(() => startCardSetup(resumeQuoteId))}>{account ? 'Finish setting up Stripe' : 'Set up with Stripe'}</Button>
         {mock && <p className="text-xs text-gray-400">Test mode: Stripe is simulated.</p>}
         <ErrorText>{error}</ErrorText>
       </div>

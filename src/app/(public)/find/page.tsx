@@ -75,13 +75,11 @@ export default async function FindPage({ searchParams }: PageProps) {
 
         {/* No search yet */}
         {!hasSearch && (
-          <div className="rounded-xl border border-dashed border-gray-200 p-16 text-center">
-            <p className="text-5xl" aria-hidden>🔍</p>
-            <p className="mt-4 text-xl font-semibold text-gray-400">Find a tradesperson near you</p>
-            <p className="mt-2 text-sm text-gray-400">
-              Enter a trade type and postcode above to get started.
-            </p>
-          </div>
+          <ul className="space-y-3 text-sm text-gray-700">
+            <li className="flex gap-3"><span className="font-bold text-brand-amber">✓</span><span>Every review comes from a real job that went through WorkedWith, so it can&apos;t be faked.</span></li>
+            <li className="flex gap-3"><span className="font-bold text-brand-amber">✓</span><span>Quotes come to your own account. You accept, approve any extras and pay there.</span></li>
+            <li className="flex gap-3"><span className="font-bold text-brand-amber">✓</span><span>Free for you, always.</span></li>
+          </ul>
         )}
 
         {/* Error state */}

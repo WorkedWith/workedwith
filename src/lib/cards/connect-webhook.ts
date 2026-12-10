@@ -8,6 +8,7 @@ import { smsChargeback } from '@/lib/sms/copy-v42'
 import { logJobEvent } from '@/lib/jobs/events'
 import { APP_URL } from '@/lib/app-url'
 import { coverPayByBankFee, stripeFeeFor } from './stripe-connect'
+import { getStripeClient } from '@/lib/stripe/client'
 import type { Payment, PaymentStage } from '@/types/v42'
 
 type AdminClient = ReturnType<typeof createAdminClient>
@@ -100,4 +101,29 @@ export async function runChargebackReminders(admin: AdminClient): Promise<number
     await messageTrade(admin, { tradeUserId: cb.trade_id, type: 'payment', title: 'Dispute evidence is due in 3 days', body: '', link: `/jobs/${cb.job_id}`, email: chargebackTradeEmail({ amountPence: cb.amount_pence, jobId: cb.job_id, dueOn: cb.evidence_due_at ? ukDate(cb.evidence_due_at) : null, reminder: true }), sms: smsChargeback(`${APP_URL}/jobs/${cb.job_id}`) })
   }
   return (data ?? []).length
+}
+
+/**
+ * The client is back from paying: check the payment with Stripe straight away, so the page can confirm it
+ * without waiting for the webhook. Records it if Stripe says it's paid (one record per payment, enforced
+ * by a unique index, so this and the webhook can't both record it).
+ */
+export async function confirmReturnedPayment(admin: AdminClient, jobId: string, sessionId: string): Promise<'paid' | 'processing' | 'unknown'> {
+  if (!/^cs_[A-Za-z0-9_]+$/.test(sessionId)) return 'unknown'
+  const { data: job } = await admin.from('jobs').select('trade_user_id').eq('id', jobId).maybeSingle()
+  const { data: acc } = job?.trade_user_id ? await admin.from('trade_card_accounts').select('stripe_account_id').eq('trade_id', job.trade_user_id as string).maybeSingle() : { data: null }
+  const account = acc?.stripe_account_id as string | undefined
+  if (!account || account.startsWith('acct_mock_')) return 'unknown'
+  try {
+    const session = await getStripeClient().checkout.sessions.retrieve(sessionId, {}, { stripeAccount: account })
+    if (session.metadata?.job_id !== jobId) return 'unknown'
+    if (session.payment_status === 'paid') {
+      await handleConnectEvent(admin, { type: 'checkout.session.completed', account, data: { object: session } } as unknown as Stripe.Event)
+      return 'paid'
+    }
+    return session.status === 'complete' ? 'processing' : 'unknown'
+  } catch (err) {
+    console.error('Checking a returned payment failed:', err)
+    return 'unknown'
+  }
 }

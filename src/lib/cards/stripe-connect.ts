@@ -71,15 +71,16 @@ export async function isOldStyleAccount(accountId: string): Promise<boolean> {
   return a.controller?.stripe_dashboard?.type === 'full' && !a.charges_enabled
 }
 
-export async function onboardingLink(accountId: string): Promise<string> {
-  if (cardsMode() === 'mock') return `${APP_URL}/api/cards/return?mock=1&account=${encodeURIComponent(accountId)}`
+export async function onboardingLink(accountId: string, resumeQuoteId?: string | null): Promise<string> {
+  const resume = resumeQuoteId ? `resume=${encodeURIComponent(resumeQuoteId)}` : ''
+  if (cardsMode() === 'mock') return `${APP_URL}/api/cards/return?mock=1&account=${encodeURIComponent(accountId)}${resume ? `&${resume}` : ''}`
   const link = await getStripeClient().accountLinks.create({
     account: accountId,
     type: 'account_onboarding',
     // Only what Stripe needs today: more is asked for later, if the trade's volume ever needs it
     collection_options: { fields: 'currently_due', future_requirements: 'omit' },
-    refresh_url: `${APP_URL}/profile/getting-paid?cards=refresh`,
-    return_url: `${APP_URL}/api/cards/return`,
+    refresh_url: `${APP_URL}/profile/getting-paid?cards=refresh${resume ? `&${resume}` : ''}`,
+    return_url: `${APP_URL}/api/cards/return${resume ? `?${resume}` : ''}`,
   })
   return link.url
 }
@@ -120,7 +121,7 @@ export async function cardCheckout(p: { accountId: string; amountPence: number; 
     line_items: [{ quantity: 1, price_data: { currency: 'gbp', unit_amount: p.amountPence, product_data: { name: p.description } } }],
     payment_intent_data: { metadata: { stage_id: p.stageId, invoice_id: p.invoiceId, job_id: p.jobId, method }, setup_future_usage: undefined },
     metadata: { stage_id: p.stageId, invoice_id: p.invoiceId, job_id: p.jobId, method },
-    success_url: `${APP_URL}/my/jobs/${p.jobId}?card=paid`,
+    success_url: `${APP_URL}/my/jobs/${p.jobId}?card=paid&session={CHECKOUT_SESSION_ID}`,
     cancel_url: `${APP_URL}/my/jobs/${p.jobId}?card=cancelled`,
   }, { stripeAccount: p.accountId })
   return session.url ?? `${APP_URL}/my/jobs/${p.jobId}`

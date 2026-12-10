@@ -33,7 +33,15 @@ export function CardPay({ stageId, balance, allowPart, cards, cardLimit, limitTe
 
   return (
     <div className="space-y-2">
-      {allowPart && <Input inputMode="decimal" aria-label="Amount to pay" value={amount} onChange={e => setAmount(e.target.value)} />}
+      {allowPart && (
+        <label className="block">
+          <span className="mb-1 block text-sm font-medium text-gray-700">Amount to pay</span>
+          <span className="relative block">
+            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base text-gray-500">£</span>
+            <Input inputMode="decimal" className="pl-8" value={amount} onChange={e => setAmount(e.target.value.replace(/[£,\s]/g, ''))} />
+          </span>
+        </label>
+      )}
       <Button type="button" full disabled={!!pending} onClick={() => pay('pay_by_bank')}>
         {pending === 'pay_by_bank' ? 'Opening your bank…' : 'Pay by bank'}
       </Button>
