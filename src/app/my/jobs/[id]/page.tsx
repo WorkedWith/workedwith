@@ -1,3 +1,4 @@
+import { ReportProblem } from '@/components/report-problem'
 import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -47,6 +48,7 @@ export default async function ClientJobPage({ params, searchParams }: { params: 
       <ClientJobSections admin={admin} bundle={bundle} userId={user.id} />
       <JobTimeline admin={admin} jobId={job.id} />
       {current && <a href={`/my/quotes/${current.id}`} className="block min-h-[48px] rounded-2xl border border-gray-200 bg-white p-4 text-sm font-semibold text-brand-navy">See the accepted quote and terms ›</a>}
+      <ReportProblem jobId={job.id} />
     </main>
   )
 }

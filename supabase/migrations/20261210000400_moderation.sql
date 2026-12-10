@@ -1,0 +1,2 @@
+-- Moderation tables (applied 10 Dec 2026 via the Supabase connector): moderation_cases, moderation_notes,
+-- moderation_checkins, moderation_actions; users.suspended_at, suspended_reason, banned_at. RLS on, service role only.

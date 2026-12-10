@@ -37,6 +37,9 @@ export interface User {
   tips_emails?: boolean
   profile_photo_url: string | null
   closed_at?: string | null
+  suspended_at?: string | null
+  suspended_reason?: string | null
+  banned_at?: string | null
 }
 
 export interface TradeProfile {

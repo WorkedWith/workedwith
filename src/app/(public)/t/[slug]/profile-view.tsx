@@ -1,3 +1,4 @@
+import { ReportProblem } from '@/components/report-problem'
 import { ScoreRows, reviewScores } from '@/components/reviews/score-rows'
 import { getActiveInsurance, coverLabel, monthYear, INSURANCE_TOOLTIP } from '@/lib/insurance'
 import { ReviewResponse } from '@/components/review-response'
@@ -590,6 +591,7 @@ export async function TradeProfileView({ slug, preview = false, searchId = null 
             </div>
           </section>
 
+          {currentUser && !isOwner && !preview && <div className="px-1"><ReportProblem aboutSlug={slug} /></div>}
         </div>
       </main>
       {/* ── Contact bar ───────────────────────────────────── */}

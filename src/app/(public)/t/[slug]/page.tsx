@@ -1,3 +1,5 @@
+import { hiddenUserIds } from '@/lib/moderation/standing'
+import { notFound } from 'next/navigation'
 import { formatAreas } from '@/lib/format-areas'
 import { APP_URL } from '@/lib/app-url'
 import type { Metadata } from 'next'
@@ -76,5 +78,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function TradeProfilePage({ params, searchParams }: Props) {
   const { slug } = await params
   const sp = searchParams ? await searchParams : {}
+  // Suspended or banned trades have no public profile
+  const admin = createAdminClient()
+  const { data: tp } = await admin.from('trade_profiles').select('user_id').eq('public_slug', slug).maybeSingle()
+  if (tp && (await hiddenUserIds(admin, [tp.user_id as string])).size > 0) notFound()
   return <TradeProfileView slug={slug} searchId={typeof sp.s === 'string' ? sp.s : null} />
 }

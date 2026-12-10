@@ -1,5 +1,7 @@
 'use server'
 
+import { hiddenUserIds } from '@/lib/moderation/standing'
+
 import { confirmationLabel } from '@/lib/request-outcomes'
 import { getActiveInsurance } from '@/lib/insurance'
 import { getActivePlans, isOnPaidPlan } from '@/lib/plan'
@@ -124,7 +126,8 @@ export async function searchTradespeople(
       trial_ends_at: p.trial_ends_at as string | null,
     })),
   )
-  const rawProfiles = (rawListed ?? []).filter(p => plans.get(p.user_id as string))
+  const hidden = await hiddenUserIds(admin, (rawListed ?? []).map(p => p.user_id as string))
+  const rawProfiles = (rawListed ?? []).filter(p => plans.get(p.user_id as string) && !hidden.has(p.user_id as string))
 
   // Boosts only count where admin has switched them on for this district (PRD 15)
   const { data: boostSetting } = await admin

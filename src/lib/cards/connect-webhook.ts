@@ -2,6 +2,7 @@ import type Stripe from 'stripe'
 import { ukDate } from '@/lib/email/format'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { recordJobPayment, recordPayment } from '@/lib/payments/apply'
+import { openCase } from '@/lib/moderation/cases'
 import { messageTrade } from '@/lib/messages/send'
 import { chargebackTradeEmail } from '@/lib/email/templates-v42'
 import { smsChargeback } from '@/lib/sms/copy-v42'
@@ -77,6 +78,10 @@ export async function closeChargeback(admin: AdminClient, disputeId: string, out
   await admin.from('chargebacks').update({ outcome, closed_at: new Date().toISOString() }).eq('id', cb.id)
   await logJobEvent(admin, cb.job_id, 'chargeback_closed', `Card dispute ${outcome === 'won' ? 'won by the trade' : outcome === 'lost' ? 'lost: the payment was returned to the client' : 'closed'}`, null)
   if (outcome !== 'lost') return
+  {
+    const { data: j } = await admin.from('jobs').select('title, client_user_id, trade_user_id').eq('id', cb.job_id).maybeSingle()
+    await openCase(admin, { kind: 'chargeback', summary: `A card payment on "${(j?.title as string | null) ?? 'a job'}" was disputed with the bank and the client won.`, jobId: cb.job_id, subjectUserId: (j?.client_user_id as string | null) ?? null, otherUserId: (j?.trade_user_id as string | null) ?? null, dedupeKey: `chargeback:${disputeId}` })
+  }
   const { data: p } = await admin.from('payments').select('*').eq('id', cb.payment_id).maybeSingle()
   const first = p as Payment | null
   if (!first) return

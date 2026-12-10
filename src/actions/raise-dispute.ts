@@ -1,5 +1,7 @@
 'use server'
 
+import { openCase } from '@/lib/moderation/cases'
+
 import { sendEmail } from '@/lib/email/send'
 import { disputeRaised } from '@/lib/email/templates'
 import { formatDateLong } from '@/lib/email/format'
@@ -94,6 +96,8 @@ export async function raiseDispute(
   if (insertErr || !dispute) {
     return { success: false, error: 'Failed to raise dispute. Please try again.' }
   }
+
+  await openCase(admin, { kind: 'dispute', severity: 'urgent', summary: `Review disputed: ${String(reason).replace(/_/g, ' ')}.`, reviewId, subjectUserId: respondentId, otherUserId: user.id, reporterId: user.id, reportText: trimmedDetails, dedupeKey: `dispute:${dispute.id}` })
 
   // Mark review as under dispute
   await admin.from('reviews').update({ dispute_status: 'open' }).eq('id', reviewId)

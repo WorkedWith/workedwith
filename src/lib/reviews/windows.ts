@@ -1,3 +1,4 @@
+import { checkPublishedReviews } from '@/lib/moderation/cases'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { ukDate } from '@/lib/email/format'
 import { messageClient, messageTrade, getTradeSender } from '@/lib/messages/send'
@@ -76,6 +77,8 @@ export async function publishWindow(admin: AdminClient, jobId: string): Promise<
     await notify(admin, r.reviewer_id as string, { type: 'review', title: 'Your review is live', link: r.reviewee_type === 'trade' ? `/my/jobs/${jobId}#review` : `/jobs/${jobId}#review` })
   }
   if ((reviews ?? []).length) await logJobEvent(admin, jobId, 'reviews_published', `${(reviews ?? []).length === 2 ? 'Both reviews' : 'One review'} published`, null)
+  // Poor reviews open a moderation case and a check in with both sides (only once live, never during the blind window)
+  await checkPublishedReviews(admin, jobId)
 }
 
 /** Daily: close windows at 14 days (a single review publishes alone), and remind at day 3 and 10. */

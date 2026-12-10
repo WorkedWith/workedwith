@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { getUserSession } from '@/lib/auth/require-trade'
 import { labelFor, publishWindow, type WindowReason } from '@/lib/reviews/windows'
 import { notify } from '@/lib/notify'
+import { openCase } from '@/lib/moderation/cases'
+import { standingOf, STANDING_ERROR } from '@/lib/moderation/standing'
 import { logJobEvent } from '@/lib/jobs/events'
 import { REVIEW_PHOTOS_LIMIT } from '@/lib/gallery-limits'
 import type { RedFlagReason } from '@/types/database'
@@ -45,6 +47,8 @@ export async function submitJobReview(input: JobReviewInput): Promise<R> {
   const s = await getUserSession()
   if (!s) return { ok: false, error: 'Please sign in.' }
   const { admin, userId } = s
+  const standing = await standingOf(admin, userId)
+  if (standing !== 'ok') return { ok: false, error: STANDING_ERROR[standing] }
   const { data: job } = await admin.from('jobs').select('id, status, flow, trade_user_id, client_user_id, is_backdated').eq('id', input.jobId).maybeSingle()
   if (!job || job.flow !== 'quote') return { ok: false, error: 'Job not found.' }
   const role: 'trade' | 'client' | null = job.trade_user_id === userId ? 'trade' : job.client_user_id === userId ? 'client' : null
@@ -111,6 +115,15 @@ export async function submitJobReview(input: JobReviewInput): Promise<R> {
   if (photos.length) await admin.from('review_photos').insert(photos.map(path => ({ review_id: reviewId, path })))
   await admin.from('review_windows').update(role === 'trade' ? { trade_review_submitted: true } : { client_review_submitted: true }).eq('id', w.id)
 
+  // A red flag goes to WorkedWith straight away (never to the client). Aggressive behaviour and unsafe sites are urgent.
+  if (role === 'trade' && input.redFlag) {
+    await openCase(admin, {
+      kind: 'red_flag', severity: input.redFlagReason === 'aggressive_behaviour' || input.redFlagReason === 'unsafe_site' ? 'urgent' : 'normal',
+      summary: `Red flag from the trade on a job (${job.id.slice(0, 8)}): ${(input.redFlagReason ?? 'other').replace(/_/g, ' ')}.`,
+      jobId: job.id, reviewId, subjectUserId: revieweeId, otherUserId: userId, reportText: input.text || null,
+      dedupeKey: `red_flag:${reviewId}`,
+    })
+  }
   if (!mine) await logJobEvent(admin, job.id, 'review_submitted', `${role === 'trade' ? 'Trade' : 'Client'} submitted their review`, userId)
   if (theirs) {
     await publishWindow(admin, job.id)
