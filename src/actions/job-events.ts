@@ -124,21 +124,35 @@ export async function markMaterialsOrdered(jobId: string, photoPath: string | nu
 }
 
 /** Mark started (PRD 7). Blocked inside a person client's 14 days without their early start consent. */
-export async function markJobStarted(jobId: string): Promise<R> {
+/**
+ * Mark the job started, today or on an earlier day (a trade who started a few days ago and didn't
+ * update WorkedWith). An earlier day can't be before the quote was accepted or in the future.
+ */
+export async function markJobStarted(jobId: string, startedOn?: string): Promise<R> {
   const c = await jobFor(jobId)
   if (!c || c.role !== 'trade') return { ok: false, error: 'Job not found.' }
   const { admin, job, userId } = c
   if (job.status !== 'booked') return { ok: false, error: job.status === 'quoted' ? 'The job is booked once the quote is accepted and any deposit is paid.' : 'The job has already started.' }
-  if (needsConsentToStartOn(job, new Date())) {
-    return { ok: false, error: 'The client is still inside their 14 day cancellation period and hasn’t asked for an early start. Send them the request first.' }
+  const today = new Date().toISOString().slice(0, 10)
+  const day = startedOn && /^\d{4}-\d{2}-\d{2}$/.test(startedOn) && startedOn !== today ? startedOn : null
+  let startedAt = new Date()
+  if (day) {
+    if (day > today) return { ok: false, error: 'The start date can’t be in the future. Suggest a start date to the client instead.' }
+    const { data: q } = job.current_quote_id ? await admin.from('quotes').select('accepted_at').eq('id', job.current_quote_id).maybeSingle() : { data: null }
+    const accepted = (q?.accepted_at as string | null)?.slice(0, 10)
+    if (accepted && day < accepted) return { ok: false, error: `The job can’t have started before the quote was accepted on ${ukDate(accepted)}.` }
+    startedAt = new Date(`${day}T09:00:00Z`)
   }
-  const now = new Date().toISOString()
-  await admin.from('jobs').update({ status: 'in_progress', started_at: now }).eq('id', jobId)
-  await logJobEvent(admin, jobId, 'started', 'Job marked started', userId)
+  if (needsConsentToStartOn(job, startedAt)) {
+    return { ok: false, error: day ? 'That day is inside the client’s 14 day cancellation period and they haven’t asked for an early start. Pick a later day, or ask them first.' : 'The client is still inside their 14 day cancellation period and hasn’t asked for an early start. Send them the request first.' }
+  }
+  const startedLabel = day ? ukDate(startedAt, { weekday: true }) : null
+  await admin.from('jobs').update({ status: 'in_progress', started_at: startedAt.toISOString() }).eq('id', jobId)
+  await logJobEvent(admin, jobId, 'started', day ? `Job marked started (started ${startedLabel})` : 'Job marked started', userId)
   if (job.client_user_id) {
     const sender = await getTradeSender(admin, userId)
     const link = await createAccessLink(admin, { clientUserId: job.client_user_id, purpose: 'job', targetPath: `/my/jobs/${jobId}`, createdBy: userId })
-    await messageClient(admin, { tradeUserId: userId, clientUserId: job.client_user_id, email: jobEventClientEmail({ business: sender.businessName, title: job.title ?? 'your job', link, event: 'started' }) })
+    await messageClient(admin, { tradeUserId: userId, clientUserId: job.client_user_id, email: jobEventClientEmail({ business: sender.businessName, title: job.title ?? 'your job', link, event: 'started', startedOn: startedLabel ?? undefined }) })
   }
   revalidate(jobId)
   return { ok: true }
