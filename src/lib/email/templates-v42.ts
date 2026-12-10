@@ -113,7 +113,7 @@ export function tradeQuoteEventEmail(p: { title: string; client: string; event: 
 
 // ── Job events ────────────────────────────────────────────────
 
-export function jobEventClientEmail(p: { business: string; title: string; link: string; event: 'start_proposed' | 'start_confirmed' | 'materials_ordered' | 'consent_requested' | 'started'; date?: string }): EmailContent {
+export function jobEventClientEmail(p: { business: string; title: string; link: string; event: 'start_proposed' | 'start_confirmed' | 'materials_ordered' | 'consent_requested' | 'started'; date?: string ; startedOn?: string }): EmailContent {
   const copy = {
     start_proposed: { s: `${p.business} can start on ${p.date}`, h: 'Does this start date work?', b: [`${p.business} would like to start **${p.title}** on ${p.date}. Confirm it, or suggest a date that suits you better.`], btn: 'Confirm the date' },
     start_confirmed: { s: `${p.title} starts on ${p.date}`, h: 'Start date agreed', b: [`${p.business} will start **${p.title}** on ${p.date}.`], btn: 'See your job' },
@@ -126,7 +126,7 @@ export function jobEventClientEmail(p: { business: string; title: string; link: 
       ],
       btn: 'Give your answer',
     },
-    started: { s: `${p.business} has started ${p.title}`, h: 'Work has started', b: [`${p.business} has started work on **${p.title}**.`], btn: 'See your job' },
+    started: { s: `${p.business} has started ${p.title}`, h: 'Work has started', b: [`${p.business} has started work on **${p.title}**${p.startedOn ? ` (started ${p.startedOn})` : ''}.`], btn: 'See your job' },
   }[p.event]
   return { subject: copy.s, heading: copy.h, paragraphs: copy.b, button: { label: copy.btn, url: url(p.link) } }
 }

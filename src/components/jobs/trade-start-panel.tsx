@@ -1,5 +1,6 @@
 import type { createAdminClient } from '@/lib/supabase/admin'
-import { markJobStarted, requestEarlyStartConsent } from '@/actions/job-events'
+import { requestEarlyStartConsent } from '@/actions/job-events'
+import { MarkStartedForm } from './mark-started-form'
 import { needsConsentToStartOn } from '@/lib/jobs/events'
 import { plannedStartWording } from '@/lib/quotes/wording'
 import { Card, Notice } from '@/components/ui'
@@ -41,7 +42,7 @@ export async function TradeStartPanel({ admin, bundle, userId }: { admin: AdminC
       {notStarted && (
         <div className="mt-4 space-y-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            {job.status === 'booked' && !blockedByConsent && <ActionButton full action={markJobStarted.bind(null, job.id)} confirm="Mark the job as started today?">Mark job started</ActionButton>}
+            {job.status === 'booked' && !blockedByConsent && <MarkStartedForm jobId={job.id} earliest={current.accepted_at ? current.accepted_at.slice(0, 10) : null} />}
             {coversMaterials && !job.materials_ordered_at && job.status === 'booked' && <MaterialsOrderedButton jobId={job.id} />}
           </div>
           <div className="border-t border-gray-100 pt-4">
