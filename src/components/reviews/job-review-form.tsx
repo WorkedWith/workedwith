@@ -31,14 +31,14 @@ const FLAGS: { v: RedFlagReason; l: string }[] = [
 
 /** One form for both sides; the dimensions follow the existing review system. */
 export function JobReviewForm({ jobId, role, initial, initialPhotos }: { jobId: string; role: 'trade' | 'client'; initial: Partial<JobReviewInput> | null; initialPhotos: Record<string, string> }) {
-  const [v, setV] = useState<JobReviewInput>({ jobId, overall: 0, text: '', photoPaths: [], ...initial })
+  const [v, setV] = useState<JobReviewInput>({ jobId, text: '', photoPaths: [], ...initial })
   const [pv, setPv] = useState<Record<string, string>>(initialPhotos)
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
   const set = (p: Partial<JobReviewInput>) => setV(prev => ({ ...prev, ...p }))
   return (
     <div className="space-y-3">
-      <Stars label="Overall" value={v.overall} onChange={n => set({ overall: n })} />
+      <p className="text-sm text-gray-600">Rate each one. Their overall rating is the average.</p>
       {role === 'client' ? (
         <>
           <Stars label="Quality of work" value={v.quality ?? 0} onChange={n => set({ quality: n })} />

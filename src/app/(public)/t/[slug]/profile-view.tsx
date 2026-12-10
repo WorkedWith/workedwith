@@ -474,7 +474,7 @@ export async function TradeProfileView({ slug, preview = false, searchId = null 
               <div className="space-y-4">
                 {reviewList.map(review => {
                   const rid = review.id as string
-                  const rating = review.overall_rating as number | null
+                  const rating = review.overall_rating === null || review.overall_rating === undefined ? null : Number(review.overall_rating)
                   const written = review.written_review as string | null
                   const qualScore = review.quality_score as number | null
                   const commScore = review.communication_score as number | null

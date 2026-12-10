@@ -9,8 +9,8 @@ import { jobLabel } from '@/lib/trade-types'
 
 // ── Score helpers ─────────────────────────────────────────────
 
-function avg(vals: (number | null | undefined)[]): number {
-  const nums = vals.filter((v): v is number => typeof v === 'number')
+function avg(vals: (number | string | null | undefined)[]): number {
+  const nums = vals.map(v => (v === null || v === undefined || v === '' ? NaN : Number(v))).filter(v => Number.isFinite(v))
   if (nums.length === 0) return 0
   return nums.reduce((s, v) => s + v, 0) / nums.length
 }
