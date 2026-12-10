@@ -1,6 +1,11 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
 
 const NAVY = rgb(15 / 255, 31 / 255, 61 / 255)
+const AMBER = rgb(245 / 255, 158 / 255, 11 / 255)
+const LIGHT = rgb(0.965, 0.97, 0.975)
+const AMBER_LIGHT = rgb(1, 0.973, 0.91)
+const GREEN = rgb(0.1, 0.55, 0.25)
+const GREEN_LIGHT = rgb(0.9, 0.97, 0.92)
 const GREY = rgb(0.42, 0.45, 0.5)
 const A4: [number, number] = [595.28, 841.89]
 const MARGIN = 48
@@ -25,6 +30,10 @@ export class PdfWriter {
     return w
   }
 
+  pageCount(): number {
+    return this.doc.getPageCount()
+  }
+
   newPage(): void {
     this.page = this.doc.addPage(A4)
     this.y = A4[1] - MARGIN
@@ -35,7 +44,7 @@ export class PdfWriter {
   }
 
   private ensure(height: number): void {
-    if (this.y - height < MARGIN) this.newPage()
+    if (this.y - height < MARGIN + 30) this.newPage()
   }
 
   private wrap(text: string, size: number, width: number, font: PDFFont): string[] {
@@ -108,6 +117,144 @@ export class PdfWriter {
       if (caption) this.text(caption, { size: 8, color: 'grey' })
     } catch {
       if (caption) this.text(`${caption} (photo could not be included)`, { size: 8, color: 'grey' })
+    }
+  }
+
+  // ── Branded blocks (invoices and credit notes) ────────────────────────
+
+  /** "WorkedWith" wordmark: "Worked" in navy (or white on dark), "With" in amber. */
+  wordmark(x: number, y: number, size: number, onDark = false): number {
+    const a = 'Worked'
+    const b = 'With'
+    this.page.drawText(a, { x, y, size, font: this.bold, color: onDark ? rgb(1, 1, 1) : NAVY })
+    const wa = this.bold.widthOfTextAtSize(a, size)
+    this.page.drawText(b, { x: x + wa, y, size, font: this.bold, color: AMBER })
+    return wa + this.bold.widthOfTextAtSize(b, size)
+  }
+
+  /**
+   * Navy header band across the top: the trade's name and details on the left, the document title,
+   * its number and an optional status pill on the right.
+   */
+  header(p: { name: string; details: string[]; title: string; number: string; status?: { text: string; tone: 'green' | 'amber' } }): void {
+    const h = 118
+    this.page.drawRectangle({ x: 0, y: A4[1] - h, width: A4[0], height: h, color: NAVY })
+    this.page.drawRectangle({ x: 0, y: A4[1] - h - 4, width: A4[0], height: 4, color: AMBER })
+    const name = this.clean(p.name)
+    let size = 20
+    while (size > 12 && this.bold.widthOfTextAtSize(name, size) > 300) size -= 1
+    this.page.drawText(name, { x: MARGIN, y: A4[1] - 52, size, font: this.bold, color: rgb(1, 1, 1) })
+    let y = A4[1] - 70
+    for (const d of p.details.slice(0, 3)) {
+      this.page.drawText(this.clean(d).slice(0, 70), { x: MARGIN, y, size: 9, font: this.font, color: rgb(0.8, 0.83, 0.88) })
+      y -= 12
+    }
+    const title = this.clean(p.title)
+    const tw = this.bold.widthOfTextAtSize(title, 20)
+    this.page.drawText(title, { x: A4[0] - MARGIN - tw, y: A4[1] - 52, size: 20, font: this.bold, color: AMBER })
+    const num = this.clean(p.number)
+    this.page.drawText(num, { x: A4[0] - MARGIN - this.font.widthOfTextAtSize(num, 11), y: A4[1] - 70, size: 11, font: this.font, color: rgb(1, 1, 1) })
+    if (p.status) {
+      const t = this.clean(p.status.text)
+      const w = this.bold.widthOfTextAtSize(t, 9) + 16
+      this.page.drawRectangle({ x: A4[0] - MARGIN - w, y: A4[1] - 96, width: w, height: 16, color: p.status.tone === 'green' ? GREEN_LIGHT : AMBER_LIGHT })
+      this.page.drawText(t, { x: A4[0] - MARGIN - w + 8, y: A4[1] - 91, size: 9, font: this.bold, color: p.status.tone === 'green' ? GREEN : NAVY })
+    }
+    this.y = A4[1] - h - 4 - 28
+  }
+
+  /** Two side by side blocks: free text on the left (Bill to), label and value rows on the right. */
+  twoColumn(left: { title: string; lines: string[] }, right: [string, string][]): void {
+    const top = this.y
+    const half = (A4[0] - 2 * MARGIN) / 2
+    this.page.drawText(this.clean(left.title).toUpperCase(), { x: MARGIN, y: top - 8, size: 8, font: this.bold, color: GREY })
+    let ly = top - 24
+    for (const l of left.lines) {
+      for (const line of this.wrap(l, 10, half - 16, this.font)) {
+        this.page.drawText(line, { x: MARGIN, y: ly, size: 10, font: this.font, color: rgb(0.1, 0.1, 0.1) })
+        ly -= 14
+      }
+    }
+    const rx = MARGIN + half + 8
+    const rw = half - 8
+    const rh = right.length * 18 + 16
+    this.page.drawRectangle({ x: rx, y: top - rh, width: rw, height: rh, color: LIGHT })
+    let ry = top - 20
+    for (const [label, value] of right) {
+      const v = this.clean(value)
+      this.page.drawText(this.clean(label), { x: rx + 10, y: ry, size: 9, font: this.font, color: GREY })
+      this.page.drawText(v, { x: rx + rw - 10 - this.bold.widthOfTextAtSize(v, 9.5), y: ry, size: 9.5, font: this.bold, color: NAVY })
+      ry -= 18
+    }
+    this.y = Math.min(ly, top - rh) - 18
+  }
+
+  /** A table header bar: description on the left, amount on the right. */
+  tableHeader(left: string, right: string): void {
+    this.ensure(24)
+    this.page.drawRectangle({ x: MARGIN, y: this.y - 20, width: A4[0] - 2 * MARGIN, height: 20, color: NAVY })
+    this.page.drawText(this.clean(left), { x: MARGIN + 10, y: this.y - 14, size: 9, font: this.bold, color: rgb(1, 1, 1) })
+    const r = this.clean(right)
+    this.page.drawText(r, { x: A4[0] - MARGIN - 10 - this.bold.widthOfTextAtSize(r, 9), y: this.y - 14, size: 9, font: this.bold, color: rgb(1, 1, 1) })
+    this.y -= 28
+  }
+
+  /** A table line with a hairline under it. */
+  tableRow(label: string, value: string): void {
+    const lines = this.wrap(label, 10, A4[0] - 2 * MARGIN - 140, this.font)
+    this.ensure(lines.length * 14 + 10)
+    const v = this.clean(value)
+    this.page.drawText(v, { x: A4[0] - MARGIN - 10 - this.font.widthOfTextAtSize(v, 10), y: this.y - 10, size: 10, font: this.font, color: rgb(0.1, 0.1, 0.1) })
+    for (const l of lines) {
+      this.page.drawText(l, { x: MARGIN + 10, y: this.y - 10, size: 10, font: this.font, color: rgb(0.1, 0.1, 0.1) })
+      this.y -= 14
+    }
+    this.page.drawLine({ start: { x: MARGIN, y: this.y - 2 }, end: { x: A4[0] - MARGIN, y: this.y - 2 }, thickness: 0.5, color: rgb(0.88, 0.89, 0.91) })
+    this.y -= 10
+  }
+
+  /** Right hand totals: label and value, optionally as the highlighted final line. */
+  total(label: string, value: string, opts: { strong?: boolean } = {}): void {
+    const x = A4[0] - MARGIN - 230
+    const size = opts.strong ? 12 : 10
+    this.ensure(size + 14)
+    if (opts.strong) this.page.drawRectangle({ x, y: this.y - size - 8, width: 230, height: size + 14, color: AMBER_LIGHT })
+    const font = opts.strong ? this.bold : this.font
+    const v = this.clean(value)
+    this.page.drawText(this.clean(label), { x: x + 10, y: this.y - size - 1, size, font, color: opts.strong ? NAVY : GREY })
+    this.page.drawText(v, { x: A4[0] - MARGIN - 10 - font.widthOfTextAtSize(v, size), y: this.y - size - 1, size, font, color: NAVY })
+    this.y -= size + (opts.strong ? 18 : 8)
+  }
+
+  /** A tinted panel with a bold title and lines of text (How to pay, notes). */
+  panel(title: string, lines: string[], tone: 'amber' | 'grey' = 'grey'): void {
+    const width = A4[0] - 2 * MARGIN
+    const wrapped = lines.flatMap(l => this.wrap(l, 9.5, width - 24, this.font))
+    const h = 30 + wrapped.length * 13
+    this.ensure(h + 8)
+    this.page.drawRectangle({ x: MARGIN, y: this.y - h, width, height: h, color: tone === 'amber' ? AMBER_LIGHT : LIGHT })
+    if (tone === 'amber') this.page.drawRectangle({ x: MARGIN, y: this.y - h, width: 3, height: h, color: AMBER })
+    this.page.drawText(this.clean(title), { x: MARGIN + 12, y: this.y - 18, size: 10, font: this.bold, color: NAVY })
+    let y = this.y - 34
+    for (const l of wrapped) {
+      this.page.drawText(l, { x: MARGIN + 12, y, size: 9.5, font: this.font, color: rgb(0.15, 0.15, 0.15) })
+      y -= 13
+    }
+    this.y -= h + 12
+  }
+
+  /** Footer on every page: a hairline, the WorkedWith wordmark and a line of small print. */
+  footer(note: string, fromPage = 0): void {
+    for (const page of this.doc.getPages().slice(fromPage)) {
+      const keep = this.page
+      this.page = page
+      page.drawLine({ start: { x: MARGIN, y: 54 }, end: { x: A4[0] - MARGIN, y: 54 }, thickness: 0.5, color: rgb(0.85, 0.86, 0.88) })
+      const w = this.wordmark(MARGIN, 36, 11)
+      const n = this.clean(note)
+      page.drawText(n, { x: MARGIN + w + 10, y: 37, size: 7.5, font: this.font, color: GREY })
+      const site = 'workedwith.co.uk'
+      page.drawText(site, { x: A4[0] - MARGIN - this.font.widthOfTextAtSize(site, 8), y: 37, size: 8, font: this.font, color: NAVY })
+      this.page = keep
     }
   }
 

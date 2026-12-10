@@ -38,7 +38,10 @@ export async function TradeStagesPanel({ admin, bundle, userId }: { admin: Admin
   const left = stages.filter(s => s.status !== 'cancelled').reduce((t, s) => t + Math.max(0, s.amount_pence - s.amount_paid_pence), 0)
   return (
     <Card>
-      <h2 className="text-lg font-bold text-brand-navy">Stages and payments</h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-lg font-bold text-brand-navy">Stages and payments</h2>
+        {d.invoices.size > 0 && <a href={`/api/exports/invoices-pdf?job=${job.id}`} className="text-sm font-semibold text-brand-navy underline">Invoices (PDF)</a>}
+      </div>
       {canFinish && (
         <div className="mt-3 rounded-xl bg-amber-50 p-4">
           <p className="text-sm font-semibold text-brand-navy">Finished the whole job?</p>

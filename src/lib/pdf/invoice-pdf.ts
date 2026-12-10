@@ -7,72 +7,77 @@ import type { CreditNote } from '@/types/v42'
 
 const date = (iso: string) => ukDate(iso, { year: true })
 
-/** Invoice PDF. Meets the HMRC VAT invoice fields when the trade is VAT registered (PRD 11). */
+/** Invoice PDF, branded: navy header, details box, table, totals, how to pay and a WorkedWith footer. Meets the HMRC VAT invoice fields when the trade is VAT registered (PRD 11). */
 export async function renderInvoicePdf(d: InvoiceDoc, w?: PdfWriter): Promise<PdfWriter> {
   const pdf = w ?? (await PdfWriter.create())
   if (w) pdf.newPage()
+  const first = pdf.pageCount() - 1
   const inv = d.invoice
   const isDeposit = inv.approval_basis === 'deposit'
-  pdf.text(d.trade.name, { size: 18, bold: true, color: 'navy' })
-  if (d.trade.address) pdf.text(d.trade.address, { color: 'grey' })
-  if (d.trade.email) pdf.text(d.trade.email, { color: 'grey' })
-  if (d.trade.vatNumber) pdf.text(`VAT number: ${d.trade.vatNumber}`, { color: 'grey' })
-  pdf.space(10)
-  pdf.text(isDeposit ? `DEPOSIT INVOICE ${inv.invoice_number}` : `INVOICE ${inv.invoice_number}`, { size: 14, bold: true })
-  pdf.row('Invoice date (tax point)', date(inv.issued_at))
-  pdf.row('Due by', date(inv.due_at))
-  pdf.row('Payment reference', inv.invoice_number, { bold: true })
-  pdf.space(6)
-  pdf.text('Bill to', { bold: true })
-  pdf.text(d.client.company ? `${d.client.company}, for the attention of ${d.client.name}` : d.client.name)
-  if (d.client.jobAddress) pdf.text(`Job address: ${d.client.jobAddress}`)
-  pdf.space(6)
-  pdf.text(d.jobTitle, { bold: true })
-  if (d.requestedByTrade) pdf.text('Payment requested by the trade. Not approved by the client.', { bold: true })
-  pdf.rule()
-  for (const l of d.lines) pdf.row(l.description, formatPenceExact(l.amountPence))
-  pdf.rule()
-  if (inv.vat_pence > 0) {
-    pdf.row('Total excluding VAT', formatPenceExact(inv.net_pence))
-    pdf.row('VAT at 20%', formatPenceExact(inv.vat_pence))
-  }
-  pdf.row('Total', formatPenceExact(inv.total_pence), { bold: true, size: 12 })
   const credited = d.credits.reduce((s, c) => s + c.amount_pence, 0)
-  if (inv.amount_paid_pence > 0) pdf.row('Paid so far', formatPenceExact(inv.amount_paid_pence))
-  if (credited > 0) pdf.row('Credited', formatPenceExact(credited))
-  pdf.row('Balance due', formatPenceExact(Math.max(0, inv.total_pence - inv.amount_paid_pence - credited)), { bold: true })
-  for (const p of d.payments) pdf.text(`Paid ${formatPenceExact(p.amount_pence)} on ${paidLine(p)}`, { color: 'grey' })
-  if (inv.status === 'paid') pdf.stamp(`PAID ${new Date(inv.paid_at ?? inv.issued_at).toLocaleDateString('en-GB')}`)
-  pdf.space(10)
-  if (d.payee && inv.status !== 'paid') {
-    pdf.text('How to pay', { bold: true })
-    pdf.text(`Bank transfer to ${d.payee.accountName}, sort code ${formatSortCode(d.payee.sortCode)}, account number ${d.payee.accountNumber}. Use the reference ${inv.invoice_number}.`)
-    pdf.text(`View and pay online: ${d.url}`, { color: 'grey' })
+  const balance = Math.max(0, inv.total_pence - inv.amount_paid_pence - credited)
+  const paid = inv.status === 'paid' || balance === 0
+
+  pdf.header({
+    name: d.trade.name,
+    details: [d.trade.address, d.trade.email, d.trade.vatNumber ? `VAT number ${d.trade.vatNumber}` : null].filter((x): x is string => !!x),
+    title: isDeposit ? 'DEPOSIT INVOICE' : 'INVOICE',
+    number: inv.invoice_number,
+    status: paid ? { text: `PAID ${date(inv.paid_at ?? inv.issued_at)}`, tone: 'green' } : { text: `DUE BY ${date(inv.due_at)}`, tone: 'amber' },
+  })
+  pdf.twoColumn(
+    { title: 'Bill to', lines: [d.client.company ? `${d.client.company}, for the attention of ${d.client.name}` : d.client.name, ...(d.client.jobAddress ? [d.client.jobAddress] : [])] },
+    [['Invoice date (tax point)', date(inv.issued_at)], ['Due by', date(inv.due_at)], ['Payment reference', inv.invoice_number]],
+  )
+  pdf.text(d.jobTitle, { size: 12, bold: true, color: 'navy', gap: 4 })
+  if (d.requestedByTrade) pdf.text('Payment requested by the trade. Not approved by the client.', { bold: true, gap: 6 })
+  pdf.tableHeader('Description', 'Amount')
+  for (const l of d.lines) pdf.tableRow(l.description, formatPenceExact(l.amountPence))
+  pdf.space(4)
+  if (inv.vat_pence > 0) {
+    pdf.total('Total excluding VAT', formatPenceExact(inv.net_pence))
+    pdf.total('VAT at 20%', formatPenceExact(inv.vat_pence))
   }
-  pdf.space(10)
-  pdf.text('Sent via WorkedWith. WorkedWith never holds your money: you pay the trade directly.', { size: 8, color: 'grey' })
+  pdf.total('Total', formatPenceExact(inv.total_pence))
+  if (inv.amount_paid_pence > 0 && !paid) pdf.total('Paid so far', formatPenceExact(inv.amount_paid_pence))
+  if (credited > 0) pdf.total('Credited', formatPenceExact(credited))
+  pdf.total(paid ? 'Paid in full' : 'Balance due', formatPenceExact(paid ? inv.amount_paid_pence : balance), { strong: true })
+  pdf.space(8)
+  if (d.payments.length > 0) pdf.panel('Payments received', d.payments.map(p => `${formatPenceExact(p.amount_pence)} on ${paidLine(p)}`))
+  if (d.payee && !paid) {
+    pdf.panel('How to pay', [
+      `Bank transfer to ${d.payee.accountName}`,
+      `Sort code ${formatSortCode(d.payee.sortCode)}   Account number ${d.payee.accountNumber}`,
+      `Reference ${inv.invoice_number} (please use this so your payment is matched)`,
+      `Or view and pay online: ${d.url}`,
+    ], 'amber')
+  }
+  pdf.footer('Sent via WorkedWith. WorkedWith never holds your money: you pay the trade directly.', first)
   return pdf
 }
 
 export async function renderCreditNotePdf(cn: CreditNote, d: InvoiceDoc, w?: PdfWriter): Promise<PdfWriter> {
   const pdf = w ?? (await PdfWriter.create())
   if (w) pdf.newPage()
-  pdf.text(d.trade.name, { size: 18, bold: true, color: 'navy' })
-  if (d.trade.address) pdf.text(d.trade.address, { color: 'grey' })
-  if (d.trade.vatNumber) pdf.text(`VAT number: ${d.trade.vatNumber}`, { color: 'grey' })
-  pdf.space(10)
-  pdf.text(`CREDIT NOTE ${cn.credit_note_number}`, { size: 14, bold: true })
-  pdf.row('Date', date(cn.issued_at))
-  pdf.row('Against invoice', d.invoice.invoice_number)
-  pdf.text(d.client.company ? `${d.client.company}, for the attention of ${d.client.name}` : d.client.name)
-  pdf.rule()
-  pdf.row(cn.reason, formatPenceExact(cn.amount_pence))
+  const first = pdf.pageCount() - 1
+  pdf.header({
+    name: d.trade.name,
+    details: [d.trade.address, d.trade.vatNumber ? `VAT number ${d.trade.vatNumber}` : null].filter((x): x is string => !!x),
+    title: 'CREDIT NOTE',
+    number: cn.credit_note_number,
+  })
+  pdf.twoColumn(
+    { title: 'Issued to', lines: [d.client.company ? `${d.client.company}, for the attention of ${d.client.name}` : d.client.name] },
+    [['Date', date(cn.issued_at)], ['Against invoice', d.invoice.invoice_number]],
+  )
+  pdf.tableHeader('Reason', 'Amount')
+  pdf.tableRow(cn.reason, formatPenceExact(cn.amount_pence))
+  pdf.space(4)
   if (cn.vat_pence > 0) {
-    pdf.row('Excluding VAT', formatPenceExact(cn.net_pence))
-    pdf.row('VAT at 20%', formatPenceExact(cn.vat_pence))
+    pdf.total('Excluding VAT', formatPenceExact(cn.net_pence))
+    pdf.total('VAT at 20%', formatPenceExact(cn.vat_pence))
   }
-  pdf.row('Total credited', formatPenceExact(cn.amount_pence), { bold: true })
-  pdf.space(10)
-  pdf.text('Sent via WorkedWith.', { size: 8, color: 'grey' })
+  pdf.total('Total credited', formatPenceExact(cn.amount_pence), { strong: true })
+  pdf.footer('Sent via WorkedWith.', first)
   return pdf
 }
