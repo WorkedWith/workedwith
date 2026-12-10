@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { creditNotesCsv, invoicesCsv, paymentsCsv } from '@/lib/exports/build'
 import { loadInvoiceDoc } from '@/lib/invoices/document'
-import { renderInvoicePdf } from '@/lib/pdf/invoice-pdf'
+import { renderInvoicePdf, renderInvoiceStatementPdf } from '@/lib/pdf/invoice-pdf'
 import { PdfWriter } from '@/lib/pdf/writer'
 
 export const dynamic = 'force-dynamic'
@@ -28,17 +28,19 @@ async function invoicesPdfFor(admin: ReturnType<typeof createAdminClient>, userI
   if (p.from) q = q.gte('issued_at', p.from)
   if (p.to) q = q.lte('issued_at', `${p.to}T23:59:59.999Z`)
   const { data } = await q.order('issued_at').limit(200)
-  const parts: Uint8Array[] = []
-  for (const row of data ?? []) {
-    const doc = await loadInvoiceDoc(admin, row.id as string)
-    if (doc) parts.push(await (await renderInvoicePdf(doc)).bytes())
-  }
-  if (parts.length === 0) {
+  const docs = (await Promise.all((data ?? []).map(row => loadInvoiceDoc(admin, row.id as string)))).filter((d): d is NonNullable<typeof d> => !!d)
+  let bytes: Uint8Array
+  if (docs.length === 0) {
     const empty = await PdfWriter.create()
     empty.text('No invoices for this choice yet.')
-    parts.push(await empty.bytes())
+    bytes = await empty.bytes()
+  } else {
+    // A job: one statement page listing every invoice. A date range (for records or an accountant):
+    // the statement first, then each full invoice
+    const statement = await (await renderInvoiceStatementPdf(docs, p.jobId ? 'Job statement' : `${p.from ?? ''} to ${p.to ?? ''}`)).bytes()
+    const each = p.jobId ? [] : await Promise.all(docs.map(async d => (await renderInvoicePdf(d)).bytes()))
+    bytes = each.length ? await PdfWriter.merge([statement, ...each]) : statement
   }
-  const bytes = await PdfWriter.merge(parts)
   const name = p.from && p.to ? `workedwith-invoices-${p.from}-to-${p.to}` : `workedwith-${title}`
   return new NextResponse(Buffer.from(bytes), { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${name}.pdf"` } })
 }

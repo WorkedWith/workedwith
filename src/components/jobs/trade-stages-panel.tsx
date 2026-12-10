@@ -111,7 +111,7 @@ export async function TradeStagesPanel({ admin, bundle, userId }: { admin: Admin
         })}
       </ol>
       {d.invoices.size > 0 && (
-        <a href={`/api/exports/invoices-pdf?job=${job.id}`} className="mt-4 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-brand-navy underline">⬇ Download this job’s invoices (PDF)</a>
+        <a href={`/api/exports/invoices-pdf?job=${job.id}`} className="mt-4 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-brand-navy underline">⬇ Download a statement of this job’s invoices (PDF)</a>
       )}
     </Card>
   )

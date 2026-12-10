@@ -131,7 +131,7 @@ export async function ClientStagesPanel({ admin, bundle, userId }: { admin: Admi
             </li>
           ))}
         </ol>
-        {d.invoices.size > 0 && <a href={`/api/exports/invoices-pdf?job=${job.id}`} className="mt-3 inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-navy underline">⬇ Download this job’s invoices (PDF)</a>}
+        {d.invoices.size > 0 && <a href={`/api/exports/invoices-pdf?job=${job.id}`} className="mt-3 inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-navy underline">⬇ Download a statement of this job’s invoices (PDF)</a>}
       </Card>
     </>
   )
