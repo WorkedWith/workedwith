@@ -10,7 +10,8 @@ import type { RedFlagReason } from '@/types/database'
 
 export type JobReviewInput = {
   jobId: string
-  overall: number
+  /** No longer asked: worked out from the detailed ratings. Kept optional for old callers. */
+  overall?: number
   communication?: number
   // client reviewing the trade
   quality?: number
@@ -47,7 +48,12 @@ export async function submitJobReview(input: JobReviewInput): Promise<R> {
   if (!w || w.flow !== 'quote') return { ok: false, error: 'Reviews open once the job is paid, a payment is 30 days overdue, or the job is cancelled after it started.' }
   if (w.closed_at || (w.window_closes_at && new Date(w.window_closes_at) < new Date())) return { ok: false, error: 'The review window has closed.' }
 
-  if (!score(input.overall)) return { ok: false, error: 'Pick an overall rating.' }
+  // There's no separate overall question: the overall is the average of the detailed ratings, so every one is needed
+  const dims = role === 'client'
+    ? [input.quality, input.reliability, input.value, input.communication]
+    : [input.payment, input.scopeClarity, input.siteAccess, input.communication]
+  if (dims.some(d => !score(d))) return { ok: false, error: 'Give a star rating for each one.' }
+  const overall = Math.round((dims.reduce<number>((t, d) => t + (score(d) ?? 0), 0) / dims.length) * 10) / 10
   const text = input.text.trim()
   if (text.length > 500) return { ok: false, error: 'Keep the review to 500 characters.' }
   if (role === 'trade' && input.redFlag && !input.redFlagReason) return { ok: false, error: 'Pick a reason for the red flag.' }
@@ -65,7 +71,7 @@ export async function submitJobReview(input: JobReviewInput): Promise<R> {
     reviewee_id: revieweeId,
     reviewer_type: role,
     reviewee_type: role === 'trade' ? 'client' as const : 'trade' as const,
-    overall_rating: score(input.overall),
+    overall_rating: overall,
     communication_score: score(input.communication),
     quality_score: role === 'client' ? score(input.quality) : null,
     reliability_score: role === 'client' ? score(input.reliability) : null,

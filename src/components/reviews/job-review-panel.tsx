@@ -15,7 +15,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'n
 
 function toInput(r: Review, paths: string[]): Partial<JobReviewInput> {
   return {
-    overall: r.overall_rating ?? 0, communication: r.communication_score ?? undefined, quality: r.quality_score ?? undefined,
+    communication: r.communication_score ?? undefined, quality: r.quality_score ?? undefined,
     reliability: r.reliability_score ?? undefined, value: r.value_score ?? undefined, payment: r.payment_score ?? undefined,
     scopeClarity: r.scope_clarity_score ?? undefined, siteAccess: r.site_access_score ?? undefined, redFlag: r.red_flag,
     redFlagReason: r.red_flag_reason, wouldWorkAgain: r.would_work_again, text: r.written_review ?? '', photoPaths: paths,
@@ -73,7 +73,7 @@ export async function JobReviewPanel({ admin, bundle, userId, role }: { admin: A
               <p className="text-sm font-semibold text-gray-900">{r.reviewer_id === userId ? 'Your review' : 'Their review of you'}</p>
               <span className="flex items-center gap-2">
                 {r.label && <Pill tone={r.label === 'paid_job' ? 'green' : r.label === 'unpaid' ? 'red' : 'grey'}>{LABEL_TEXT[r.label as ReviewLabel]}</Pill>}
-                <span className="text-brand-amber" aria-label={`${r.overall_rating} out of 5`}>{'★'.repeat(r.overall_rating ?? 0)}<span className="text-gray-300">{'★'.repeat(5 - (r.overall_rating ?? 0))}</span></span>
+                <span className="flex items-center gap-1.5"><span className="text-brand-amber" aria-label={`${Number(r.overall_rating ?? 0).toFixed(1)} out of 5`}>{'★'.repeat(Math.round(Number(r.overall_rating ?? 0)))}<span className="text-gray-300">{'★'.repeat(5 - Math.round(Number(r.overall_rating ?? 0)))}</span></span><span className="text-sm font-semibold tabular-nums text-gray-700">{Number(r.overall_rating ?? 0).toFixed(1)}</span></span>
               </span>
             </div>
             {r.written_review && <p className="mt-2 text-sm text-gray-700">{r.written_review}</p>}

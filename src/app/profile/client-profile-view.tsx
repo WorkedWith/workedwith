@@ -163,7 +163,7 @@ export async function ClientProfileView({ userId, fullName, clientProfile, photo
               {reviews.map(r => (
                 <li key={r.id} className="border-b border-gray-100 pb-4 last:border-0 last:pb-0">
                   <div className="flex items-center justify-between">
-                    {r.overall_rating ? <Stars value={r.overall_rating} /> : <span />}
+                    {r.overall_rating ? <Stars value={Number(r.overall_rating)} /> : <span />}
                     <span className="text-xs text-gray-500">
                       {new Date(r.submitted_at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
                     </span>

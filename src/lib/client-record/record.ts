@@ -97,7 +97,7 @@ export async function computeClientRecord(admin: AdminClient, clientId: string):
     redFlagCount: (cp.red_flag_count as number) ?? 0,
     scores: { payment: Number(cp.payment_reliability_score ?? 0), communication: Number(cp.communication_score ?? 0), scopeClarity: Number(cp.scope_clarity_score ?? 0) },
     reviews: (rv ?? []).map(r => ({
-      id: r.id as string, rating: r.overall_rating as number | null, text: r.written_review as string | null,
+      id: r.id as string, rating: r.overall_rating === null ? null : Number(r.overall_rating), text: r.written_review as string | null,
       label: r.label ? LABEL_TEXT[r.label as ReviewLabel] : null, date: (r.published_at ?? r.submitted_at) as string,
       trade: tradeOf.get(r.reviewer_id as string) ?? 'Trade',
       photos: (ph ?? []).filter(p => p.review_id === r.id).map(p => urls.get(p.path as string)).filter((x): x is string => !!x),

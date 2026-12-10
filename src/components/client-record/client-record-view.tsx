@@ -36,7 +36,7 @@ export function ClientRecordView({ r, forClient = false }: { r: ClientRecord; fo
             {r.reviews.map(rv => (
               <li key={rv.id} className="rounded-xl border border-gray-200 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <span className="text-brand-amber">{'★'.repeat(rv.rating ?? 0)}<span className="text-gray-300">{'★'.repeat(5 - (rv.rating ?? 0))}</span></span>
+                  <span className="flex items-center gap-1.5"><span className="text-brand-amber">{'★'.repeat(Math.round(rv.rating ?? 0))}<span className="text-gray-300">{'★'.repeat(5 - Math.round(rv.rating ?? 0))}</span></span><span className="font-semibold tabular-nums text-gray-700">{Number(rv.rating ?? 0).toFixed(1)}</span></span>
                   <span className="flex items-center gap-2">{rv.label && <Pill tone={rv.label === 'Paid job' ? 'green' : rv.label === 'Unpaid' ? 'red' : 'grey'}>{rv.label}</Pill>}<span className="text-xs text-gray-500">{rv.trade}, {new Date(rv.date).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</span></span>
                 </div>
                 {rv.redFlag && <p className="mt-2 rounded-lg bg-red-50 px-2 py-1 text-sm text-red-800">Red flag{rv.redFlagReason ? `: ${FLAG_TEXT[rv.redFlagReason] ?? rv.redFlagReason}` : ''}</p>}
