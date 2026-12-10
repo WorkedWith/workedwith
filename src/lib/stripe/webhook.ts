@@ -8,7 +8,7 @@ import { boostPriceId, planPriceId } from './prices'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { refreshPlanState } from '@/lib/plan'
 import type { SubscriptionStatus } from '@/types/database'
-import { handleConnectEvent } from '@/lib/cards/connect-webhook'
+import { coverOutstandingPayByBankFees, handleConnectEvent } from '@/lib/cards/connect-webhook'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
@@ -65,6 +65,8 @@ export async function handleStripeWebhook(body: string, sig: string): Promise<vo
   // Events from trades' own connected Stripe accounts (optional cards, phase 13)
   if (event.account) {
     await handleConnectEvent(admin, event)
+    // Catch up any pay by bank fee whose amount Stripe hadn't worked out when the payment was recorded
+    await coverOutstandingPayByBankFees(admin).catch(err => console.error('Covering outstanding pay by bank fees failed:', err))
     return
   }
 
