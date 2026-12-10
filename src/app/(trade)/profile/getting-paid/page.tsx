@@ -29,7 +29,7 @@ const ACCOUNTING_MESSAGES: Record<string, { tone: 'green' | 'amber' | 'red'; tex
   failed: { tone: 'red', text: 'We could not connect your accounting software. Please try again.' },
 }
 
-export default async function GettingPaidPage({ searchParams }: { searchParams: { bank?: string; accounting?: string } }) {
+export default async function GettingPaidPage({ searchParams }: { searchParams: { bank?: string; accounting?: string; cards?: string; resume?: string } }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/sign-in')
@@ -38,6 +38,7 @@ export default async function GettingPaidPage({ searchParams }: { searchParams: 
   if (!tp) redirect('/onboarding/trade')
 
   const bank = await getBankAccountSummary(admin, user.id)
+  const resume = searchParams.resume && /^[0-9a-f-]{36}$/.test(searchParams.resume) ? searchParams.resume : null
   const message = searchParams.bank ? RETURN_MESSAGES[searchParams.bank] : searchParams.accounting ? ACCOUNTING_MESSAGES[searchParams.accounting] : undefined
 
   const showBankConnection = !isMockOpenBanking() || process.env.VERCEL_ENV !== 'production'
@@ -48,8 +49,15 @@ export default async function GettingPaidPage({ searchParams }: { searchParams: 
       <PageTitle title="Getting paid" sub="How your clients pay you." back={{ href: '/profile/settings', label: 'Edit profile' }} />
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
 
+      {resume && (
+        <Notice tone={searchParams.cards === 'ready' ? 'green' : 'blue'}>
+          {searchParams.cards === 'ready' ? 'Pay by bank is set up. ' : 'Your quote is saved as a draft. '}
+          <a href={`/quotes/${resume}/edit`} className="font-semibold underline">Back to your quote</a>
+        </Notice>
+      )}
+
       {/* Online payments first: pay by bank is the main way clients pay */}
-      <CardsSection userId={user.id} />
+      <CardsSection userId={user.id} resumeQuoteId={resume} />
 
       <Card>
         <h2 className="text-lg font-bold text-brand-navy">Bank details</h2>

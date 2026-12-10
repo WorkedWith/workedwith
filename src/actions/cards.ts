@@ -16,7 +16,7 @@ type R<T = undefined> = { ok: true; data?: T } | { ok: false; error: string }
 const PATH = '/profile/getting-paid'
 
 /** Accept cards (optional, any time): connect Stripe, set up so Stripe handles pricing (PRD 4). */
-export async function startCardSetup(): Promise<R<{ url: string }>> {
+export async function startCardSetup(resumeQuoteId?: string | null): Promise<R<{ url: string }>> {
   const s = await getTradeSession()
   if (!s) return { ok: false, error: 'Please sign in as a trade.' }
   const { data: existing } = await s.admin.from('trade_card_accounts').select('stripe_account_id').eq('trade_id', s.userId).maybeSingle()
@@ -41,7 +41,8 @@ export async function startCardSetup(): Promise<R<{ url: string }>> {
       if (replace) await s.admin.from('trade_card_accounts').update({ stripe_account_id: accountId, charges_enabled: false, payouts_enabled: false, updated_at: new Date().toISOString() }).eq('trade_id', s.userId)
       else await s.admin.from('trade_card_accounts').insert({ trade_id: s.userId, stripe_account_id: accountId })
     }
-    return { ok: true, data: { url: await onboardingLink(accountId) } }
+    const resume = resumeQuoteId && /^[0-9a-f-]{36}$/.test(resumeQuoteId) ? resumeQuoteId : null
+    return { ok: true, data: { url: await onboardingLink(accountId, resume) } }
   } catch (err) {
     console.error('Card set up failed:', err)
     return { ok: false, error: 'We could not reach Stripe. Please try again.' }

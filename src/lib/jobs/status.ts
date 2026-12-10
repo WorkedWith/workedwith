@@ -23,7 +23,7 @@ export const JOB_STATUS_LABEL: Record<string, string> = {
   disputed: 'Disputed',
 }
 
-export type JobFilter = 'all' | 'quotes' | 'booked' | 'in_progress' | 'awaiting_payment' | 'paid'
+export type JobFilter = 'all' | 'drafts' | 'quotes' | 'booked' | 'in_progress' | 'awaiting_payment' | 'paid'
 
 export function jobFilterOf(job: Pick<Job, 'status'>, stages: Pick<PaymentStage, 'status'>[]): JobFilter {
   if (job.status === 'quoted') return 'quotes'

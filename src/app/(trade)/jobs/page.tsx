@@ -11,6 +11,7 @@ export const metadata = { title: 'Jobs | WorkedWith' }
 
 const FILTERS: { key: JobFilter; label: string }[] = [
   { key: 'all', label: 'All' },
+  { key: 'drafts', label: 'Drafts' },
   { key: 'quotes', label: 'Quotes' },
   { key: 'booked', label: 'Booked' },
   { key: 'in_progress', label: 'In progress' },
@@ -65,7 +66,7 @@ export default async function JobsPage({ searchParams }: { searchParams: { f?: s
       title: (j.title as string | null) ?? 'Job',
       client: q ? (q.client_company_name ?? q.client_name) : '',
       status: j.status as string,
-      filter: jobFilterOf({ status: j.status as never }, st),
+      filter: (q?.status === 'draft' ? 'drafts' : jobFilterOf({ status: j.status as never }, st)) as JobFilter,
       start: plannedStartShort(q?.planned_start_type, q?.planned_start_date, j.agreed_start_date as string | null),
       next: nextStepForTrade({ status: j.status as never, agreed_start_date: j.agreed_start_date as string | null, started_at: j.started_at as string | null }, q, st),
       total: (j.total_pence as number | null) ?? q?.total_pence ?? 0,

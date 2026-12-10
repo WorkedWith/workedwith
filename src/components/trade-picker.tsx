@@ -110,7 +110,8 @@ export function TradePicker({ value, onChange, id, placeholder = 'Choose a trade
               />
               {!q && <p className="mt-2 text-xs text-gray-400">Listed A to Z. Specialisms sit under their trade.</p>}
             </div>
-            <ul className="min-h-0 flex-1 overflow-y-auto pb-6">
+            {/* Scrolling the list puts the keyboard away so the whole list can be seen */}
+            <ul className="min-h-0 flex-1 overflow-y-auto pb-6" onTouchMove={() => searchRef.current?.blur()} onScroll={() => { if (document.activeElement === searchRef.current) searchRef.current?.blur() }}>
               {rows.length === 0 && !showOther && (
                 <li className="px-4 py-6 text-sm text-gray-500">No trades match. Try another word.</li>
               )}

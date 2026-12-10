@@ -9,7 +9,7 @@ import { PercentInput } from './percent-input'
 import type { SectionProps } from './builder-types'
 import type { DepositFor, NonRefundableFrom } from '@/types/v42'
 
-export function DepositSection({ q, set, vatRegistered, onlinePayReady = true }: SectionProps & { vatRegistered: boolean; onlinePayReady?: boolean }) {
+export function DepositSection({ q, set, vatRegistered, onlinePayReady = true, onSetUpPayByBank }: SectionProps & { vatRegistered: boolean; onlinePayReady?: boolean; onSetUpPayByBank?: () => void }) {
   const d = q.deposit
   const setD = (patch: Partial<typeof d>) => set({ deposit: { ...d, ...patch } })
   const total = quoteTotals(q.lines, vatRegistered && q.vatApplies, q.discounts).totalPence
@@ -25,8 +25,8 @@ export function DepositSection({ q, set, vatRegistered, onlinePayReady = true }:
       {d.required && !onlinePayReady && (
         <div className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
           Want your client to pay this deposit with one tap? Set up pay by bank: it&apos;s free for you and takes about 3 minutes.{' '}
-          <a href="/profile/getting-paid" target="_blank" rel="noopener" className="font-semibold underline">Set it up</a>
-          <span className="block text-xs text-amber-800">Opens in a new tab, so this quote stays as it is. Your client can still pay by bank transfer either way.</span>
+          <button type="button" onClick={onSetUpPayByBank} className="font-semibold underline">Set it up</button>
+          <span className="block text-xs text-amber-800">We save this quote as a draft first and bring you back to it. Your client can still pay by bank transfer either way.</span>
         </div>
       )}
       {d.required && (

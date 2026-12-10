@@ -48,14 +48,20 @@ export async function ClientJobsList({ userId }: { userId: string }) {
                 </div>
                 <span className="shrink-0 text-base font-bold tabular-nums">{formatPence(total)}</span>
               </div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
-                <div className="h-full bg-brand-amber" style={{ width: `${total ? Math.min(100, Math.round((paid / total) * 100)) : 0}%` }} />
-              </div>
-              <div className="mt-2 flex flex-wrap justify-between gap-2 text-sm">
-                <span className="text-gray-600">Planned start: {plannedStartShort(q.planned_start_type, q.planned_start_date, j.agreed_start_date as string | null)}</span>
-                <span className="text-gray-600">Paid {formatPence(paid)}</span>
-              </div>
-              {next && <p className="mt-2 text-sm font-semibold text-brand-navy">{next}</p>}
+              {next && (
+                <span className={`mt-3 inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${/to pay|overdue|due/i.test(next) ? 'bg-amber-100 text-amber-900' : 'bg-gray-100 text-gray-700'}`}>{next}</span>
+              )}
+              <p className="mt-3 text-sm text-gray-600">Start: {plannedStartShort(q.planned_start_type, q.planned_start_date, j.agreed_start_date as string | null)}</p>
+              {paid > 0 ? (
+                <div className="mt-2">
+                  <div className="flex justify-between text-xs text-gray-600"><span>Paid {formatPence(paid)} of {formatPence(total)}</span><span>{Math.min(100, Math.round((paid / total) * 100))}%</span></div>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
+                    <div className="h-full rounded-full bg-brand-amber" style={{ width: `${total ? Math.min(100, Math.round((paid / total) * 100)) : 0}%` }} />
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-1 text-sm text-gray-500">Nothing paid yet</p>
+              )}
             </a>
           </li>
         )

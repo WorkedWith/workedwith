@@ -71,6 +71,15 @@ export function QuoteBuilder({ initial, businessName, vatRegistered, onlinePayRe
       } else if (!r.ok) setError(r.error)
     })
   }
+  /** Deposit prompt: save the quote as a draft, then go and set up pay by bank, and come back to it. */
+  function saveThenSetUpPayByBank() {
+    setError(null)
+    start(async () => {
+      const r = await saveQuoteDraft(q)
+      if (r.ok && r.data) window.location.href = `/profile/getting-paid?resume=${r.data.quoteId}`
+      else if (!r.ok) setError(`${r.error} Save the quote first, then set up pay by bank in Getting paid.`)
+    })
+  }
   function send() {
     setError(null)
     if (blockers.length) {
@@ -129,7 +138,7 @@ export function QuoteBuilder({ initial, businessName, vatRegistered, onlinePayRe
           <Section id="items" problems={problemsIn('items')}><LinesSection q={q} set={set} savedItems={savedItems} vatRegistered={vatRegistered} /></Section>
           {!q.workDone && (
             <>
-              <Section id="deposit" problems={problemsIn('deposit')}><DepositSection q={q} set={set} vatRegistered={vatRegistered} onlinePayReady={onlinePayReady} /></Section>
+              <Section id="deposit" problems={problemsIn('deposit')}><DepositSection q={q} set={set} vatRegistered={vatRegistered} onlinePayReady={onlinePayReady} onSetUpPayByBank={saveThenSetUpPayByBank} /></Section>
               <Section id="payment" problems={problemsIn('payment')}><PaymentSection q={q} set={set} vatRegistered={vatRegistered} /></Section>
               <Section id="start" problems={problemsIn('start')}><StartSection q={q} set={set} /></Section>
             </>
