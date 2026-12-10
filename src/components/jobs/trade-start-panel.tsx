@@ -4,6 +4,7 @@ import { StartActions } from './start-actions'
 import { needsConsentToStartOn } from '@/lib/jobs/events'
 import { plannedStartWording } from '@/lib/quotes/wording'
 import { Card, Notice } from '@/components/ui'
+import { InfoToggle } from '@/components/info-toggle'
 import { ActionButton } from './action-button'
 import { ConfirmStartButton } from './start-date-forms'
 import { MaterialsOrderedButton } from './materials-button'
@@ -46,9 +47,8 @@ export async function TradeStartPanel({ admin, bundle, userId }: { admin: AdminC
           {job.status === 'quoted' && current.deposit_required && <p className="text-sm text-gray-600">You can mark the job started once the deposit is paid.</p>}
           {job.status === 'booked' && blockedByConsent && (
             <div className="space-y-2">
-              <Notice tone="blue">
-                The client is inside their 14 day cancellation period until {fmt(job.cancellation_period_ends_at ?? '')} and hasn’t asked for an early start. If you start without it, you may not be able to charge for work done.
-              </Notice>
+              <Notice tone="blue">The client can cancel until {fmt(job.cancellation_period_ends_at ?? '')}. Ask them for an early start first.</Notice>
+              <InfoToggle label="Why this matters">Clients have a 14 day cancellation period by law. If you start inside it without their written request, you may not be able to charge for the work done.</InfoToggle>
               <ActionButton variant="outline" action={requestEarlyStartConsent.bind(null, job.id)} done="Request sent to the client.">
                 {job.early_start_requested_at ? 'Send the request again' : 'Ask the client for an early start'}
               </ActionButton>

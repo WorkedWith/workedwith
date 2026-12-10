@@ -4,6 +4,7 @@ import { LABEL_TEXT, type ReviewLabel } from '@/lib/reviews/windows'
 import { Card, Pill } from '@/components/ui'
 import { PhotoStrip } from '@/components/jobs/photo-strip'
 import { JobReviewForm } from './job-review-form'
+import { InfoToggle } from '@/components/info-toggle'
 import { ScoreRows, CLIENT_SCORE_LABELS, TRADE_SCORE_LABELS } from './score-rows'
 import type { JobBundle } from '@/lib/jobs/load'
 import type { Review } from '@/types/database'
@@ -43,17 +44,16 @@ export async function JobReviewPanel({ admin, bundle, userId, role }: { admin: A
         <h2 className="text-lg font-bold text-brand-navy">Reviews</h2>
         {open && !mine && (
           <>
-            <div className="mt-2 rounded-xl bg-gray-50 p-4 text-sm text-gray-700">
-              <p className="font-semibold text-brand-navy">How reviews work</p>
-              <ul className="mt-2 space-y-1.5">
-                <li className="flex gap-2"><span className="text-brand-amber">●</span><span>You have until {fmt(w.window_closes_at as string)} to leave yours.</span></li>
-                <li className="flex gap-2"><span className="text-brand-amber">●</span><span>Neither of you sees the other&apos;s review first. Both go live together once you&apos;ve both reviewed, or on {fmt(w.window_closes_at as string)}.</span></li>
-                <li className="flex gap-2"><span className="text-brand-amber">●</span><span>{role === 'client'
+            <p className="mt-1 text-sm text-gray-600">Due by {fmt(w.window_closes_at as string)}. Hidden until you&apos;ve both reviewed.</p>
+            <InfoToggle label="How reviews work" className="mt-1">
+              <ul className="space-y-1.5">
+                <li>Neither of you sees the other&apos;s review first. Both go live together once you&apos;ve both reviewed, or on {fmt(w.window_closes_at as string)}.</li>
+                <li>{role === 'client'
                   ? 'Once live, your review shows on their public WorkedWith profile, where other clients can read it.'
-                  : 'Once live, your review goes on the client’s record. It’s never public: only verified trades who quote them or look them up can see it.'}</span></li>
-                <li className="flex gap-2"><span className="text-brand-amber">●</span><span>You can change it until they submit theirs. After that it stays. They can reply once, and you can dispute a review that breaks the rules.</span></li>
+                  : 'Once live, your review goes on the client’s record. It’s never public: only verified trades who quote them or look them up can see it.'}</li>
+                <li>You can change it until they submit theirs. After that it stays. They can reply once, and a review that breaks the rules can be disputed.</li>
               </ul>
-            </div>
+            </InfoToggle>
             <div className="mt-4"><JobReviewForm jobId={bundle.job.id} role={role} initial={null} initialPhotos={{}} /></div>
           </>
         )}

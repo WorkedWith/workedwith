@@ -48,6 +48,14 @@ export async function TradeQuotePanel({ admin, bundle, businessName }: { admin: 
         </div>
       )}
 
+      {q.status === 'accepted' && (bundle.job.total_pence ?? q.total_pence) !== q.total_pence && (
+        <div className="mt-3 rounded-xl bg-gray-50 p-3 text-sm">
+          <div className="flex justify-between"><span className="text-gray-600">Quote</span><span className="tabular-nums">{formatPence(q.total_pence)}</span></div>
+          <div className="flex justify-between"><span className="text-gray-600">Agreed extras</span><span className="tabular-nums">{(bundle.job.total_pence ?? 0) > q.total_pence ? '+' : ''}{formatPence((bundle.job.total_pence ?? 0) - q.total_pence)}</span></div>
+          <div className="mt-1 flex justify-between border-t border-gray-200 pt-1 font-semibold text-brand-navy"><span>Job total now</span><span className="tabular-nums">{formatPence(bundle.job.total_pence ?? 0)}</span></div>
+        </div>
+      )}
+
       <div className="mt-4">
         <QuoteDocument q={{
           businessName, title: q.title, description: q.description, clientName: q.client_name, clientCompany: q.client_company_name,

@@ -99,7 +99,7 @@ export default async function JobsPage({ searchParams }: { searchParams: { f?: s
             </a>
             <a href="/jobs?f=booked" className="rounded-xl bg-white/10 px-3 py-2.5">
               <p className="text-xl font-bold tabular-nums">{count('booked') + count('in_progress')}</p>
-              <p className="text-xs text-white/70">Booked and on</p>
+              <p className="text-xs text-white/70">Active jobs</p>
             </a>
             <a href="/jobs?f=awaiting_payment" className="rounded-xl bg-white/10 px-3 py-2.5">
               <p className="text-xl font-bold tabular-nums">{formatPence(owed)}</p>

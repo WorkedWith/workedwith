@@ -23,18 +23,18 @@ function useRun() {
 
 function Toggle({ label, children, variant = 'primary' }: { label: string; children: React.ReactNode; variant?: 'primary' | 'outline' | 'ghost' }) {
   const [open, setOpen] = useState(false)
-  if (!open) return <Button type="button" variant={variant} onClick={() => setOpen(true)}>{label}</Button>
+  if (!open) return <Button type="button" full variant={variant} onClick={() => setOpen(true)}>{label}</Button>
   return <div className="w-full space-y-3 rounded-xl border border-gray-200 p-3">{children}<button type="button" onClick={() => setOpen(false)} className="min-h-[40px] text-sm text-gray-500 underline">Cancel</button></div>
 }
 
 /** Mark done (or resubmit). Photos and a note are optional, usable one handed on site. */
-export function MarkDoneForm({ stageId, resubmit }: { stageId: string; resubmit?: boolean }) {
+export function MarkDoneForm({ stageId, resubmit, last = false }: { stageId: string; resubmit?: boolean; last?: boolean }) {
   const [paths, setPaths] = useState<string[]>([])
   const [pv, setPv] = useState<Record<string, string>>({})
   const [note, setNote] = useState('')
   const { pending, error, run } = useRun()
   return (
-    <Toggle label={resubmit ? 'Fixed: send it back to the client' : 'Mark stage complete'}>
+    <Toggle label={resubmit ? 'Fixed: send it back to the client' : last ? 'Mark stage complete (finishes the job)' : 'Mark stage complete'}>
       <PhotoPicker folder="stages" paths={paths} previews={pv} onChange={(p, v) => { setPaths(p); setPv(v) }} label="Add photos (optional)" />
       <TextArea rows={2} aria-label="Note (optional)" placeholder="Note for the client (optional)" value={note} onChange={e => setNote(e.target.value)} />
       <Button type="button" full disabled={pending} onClick={() => run(() => markStageDone(stageId, paths, note))}>{pending ? 'Sending…' : 'Send to the client to approve'}</Button>
@@ -52,7 +52,7 @@ export function MarkJobCompleteForm({ jobId, remaining, variant = 'primary' }: {
   return (
     <Toggle label="Mark job complete" variant={variant}>
       <p className="text-sm text-gray-700">The client is asked to check the job and approve it. Once they approve, the {remaining} left is due within your payment terms.</p>
-      <PhotoPicker folder="stages" paths={paths} previews={pv} onChange={(p, v) => { setPaths(p); setPv(v) }} label="Add photos of the finished job (optional)" />
+      <PhotoPicker folder="stages" paths={paths} previews={pv} onChange={(p, v) => { setPaths(p); setPv(v) }} label="Add photos (optional)" />
       <TextArea rows={2} aria-label="Note (optional)" placeholder="Note for the client (optional)" value={note} onChange={e => setNote(e.target.value)} />
       <Button type="button" full disabled={pending} onClick={() => run(() => markJobComplete(jobId, paths, note))}>{pending ? 'Sending…' : 'Send to the client to approve'}</Button>
       <ErrorText>{error}</ErrorText>

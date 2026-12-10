@@ -13,6 +13,7 @@ import { IssueThread } from './issue-thread'
 import { RaiseIssueForm } from './stage-forms'
 import { ClientPayExtras, loadOnlinePay } from './client-pay-extras'
 import { PayTowardsJob } from './pay-towards-job'
+import { InfoToggle } from '@/components/info-toggle'
 import type { JobBundle } from '@/lib/jobs/load'
 
 type AdminClient = ReturnType<typeof createAdminClient>
@@ -73,7 +74,7 @@ export async function ClientStagesPanel({ admin, bundle, userId }: { admin: Admi
             <ActionButton full action={approveStage.bind(null, s.id)}>{lastOne && s.status === 'awaiting_approval' ? 'Approve the job' : `Approve ${s.name}`}</ActionButton>
             {s.status === 'awaiting_approval' && <RaiseIssueForm stageId={s.id} />}
           </div>
-          <p className="mt-2 text-xs text-gray-500">Approving makes this stage due within the trade’s payment terms. Nothing is approved unless you approve it.</p>
+          <InfoToggle label="What approving means" className="mt-2">Approving makes this stage due within the trade’s payment terms. Nothing is ever approved for you, and if something isn’t right you can raise it instead.</InfoToggle>
         </Card>
       ))}
 
@@ -116,10 +117,7 @@ export async function ClientStagesPanel({ admin, bundle, userId }: { admin: Admi
       )}
 
       <Card>
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-brand-navy">Stages</h2>
-          {d.invoices.size > 0 && <a href={`/api/exports/invoices-pdf?job=${job.id}`} className="text-sm font-semibold text-brand-navy underline">Invoices (PDF)</a>}
-        </div>
+        <h2 className="text-base font-bold text-brand-navy">Stages</h2>
         <ol className="mt-2 divide-y divide-gray-100">
           {stages.map(s => (
             <li key={s.id} className="py-3">
@@ -133,6 +131,7 @@ export async function ClientStagesPanel({ admin, bundle, userId }: { admin: Admi
             </li>
           ))}
         </ol>
+        {d.invoices.size > 0 && <a href={`/api/exports/invoices-pdf?job=${job.id}`} className="mt-3 inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-navy underline">⬇ Download this job’s invoices (PDF)</a>}
       </Card>
     </>
   )
