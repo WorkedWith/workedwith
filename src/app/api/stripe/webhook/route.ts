@@ -13,6 +13,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ received: true })
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Webhook error'
+    console.error('Stripe webhook rejected:', message)
     return NextResponse.json({ error: message }, { status: 400 })
   }
 }
