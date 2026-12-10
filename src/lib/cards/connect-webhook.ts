@@ -127,3 +127,31 @@ export async function confirmReturnedPayment(admin: AdminClient, jobId: string, 
     return 'unknown'
   }
 }
+
+/**
+ * Pay by bank fees WorkedWith still owes trades. Stripe only works out the fee a few seconds after the
+ * payment completes, so the first try often finds no fee yet. A pay by bank payment with no fee recorded
+ * is one we haven't covered: look the fee up now and send it back. Runs after every connected account
+ * event and each morning. Idempotent per payment (the transfer has its own idempotency key).
+ */
+export async function coverOutstandingPayByBankFees(admin: AdminClient): Promise<number> {
+  const since = new Date(Date.now() - 30 * 86400000).toISOString()
+  const { data: rows } = await admin.from('payments').select('id, stage_id, stripe_payment_intent_id')
+    .eq('method', 'pay_by_bank').is('stripe_fee_pence', null).not('stripe_payment_intent_id', 'is', null).gte('created_at', since).limit(20)
+  let covered = 0
+  for (const r of rows ?? []) {
+    const pi = r.stripe_payment_intent_id as string
+    const { data: st } = await admin.from('payment_stages').select('job_id').eq('id', r.stage_id as string).maybeSingle()
+    const { data: job } = st ? await admin.from('jobs').select('trade_user_id').eq('id', st.job_id as string).maybeSingle() : { data: null }
+    const { data: acc } = job?.trade_user_id ? await admin.from('trade_card_accounts').select('stripe_account_id').eq('trade_id', job.trade_user_id as string).maybeSingle() : { data: null }
+    const account = acc?.stripe_account_id as string | undefined
+    if (!account) continue
+    const fee = await stripeFeeFor(account, pi)
+    if (fee === null) continue // still not worked out; try again next time
+    if (fee === 0 || await coverPayByBankFee(account, pi, fee)) {
+      await admin.from('payments').update({ stripe_fee_pence: 0 }).eq('id', r.id as string)
+      covered++
+    }
+  }
+  return covered
+}

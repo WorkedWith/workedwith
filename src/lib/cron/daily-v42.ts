@@ -1,3 +1,4 @@
+import { coverOutstandingPayByBankFees } from '@/lib/cards/connect-webhook'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { runTrialMaintenance } from '@/lib/plan-maintenance'
 import { runTradeLifecycleEmails } from '@/lib/lifecycle/trade-emails'
@@ -30,6 +31,7 @@ export async function runDailyV42(admin: AdminClient): Promise<Record<string, un
     ['reviewWindows', () => runReviewWindows(admin)],
     ['accountingSync', () => runAccountingSync(admin)],
     ['chargebackReminders', () => runChargebackReminders(admin)],
+    ['payByBankFees', () => coverOutstandingPayByBankFees(admin)],
     ['retention', () => runRetention(admin)],
   ]
   for (const [name, fn] of steps) {
