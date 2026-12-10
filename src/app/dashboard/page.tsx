@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/images/thumb'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -219,7 +220,7 @@ export default async function DashboardPage() {
                   <div className="flex-shrink-0 flex flex-col items-center gap-1">
                     {profile_photo_url ? (
                       <img
-                        src={profile_photo_url}
+                        src={thumb(profile_photo_url, 256)}
                         alt="Profile photo"
                         className="w-16 h-16 rounded-full object-cover"
                       />

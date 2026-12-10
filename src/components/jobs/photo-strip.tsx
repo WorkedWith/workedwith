@@ -6,7 +6,7 @@ export function PhotoStrip({ paths, urls }: { paths: string[]; urls: Map<string,
       {shown.map(u => (
         <a key={u} href={u} target="_blank" rel="noreferrer" className="shrink-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={u} alt="Photo of the work" className="h-20 w-20 rounded-lg object-cover" />
+          <img src={u} alt="Photo of the work" loading="lazy" decoding="async" className="h-20 w-20 rounded-lg object-cover" />
         </a>
       ))}
     </div>

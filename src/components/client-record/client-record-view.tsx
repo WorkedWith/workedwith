@@ -39,7 +39,7 @@ export function ClientRecordView({ r, forClient = false }: { r: ClientRecord; fo
                 {rv.photos.length > 0 && (
                   <div className="mt-2 flex gap-2 overflow-x-auto">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {rv.photos.map(u => <img key={u} src={u} alt="Photo from the review" className="h-16 w-16 rounded-lg object-cover" />)}
+                    {rv.photos.map(u => <img key={u} src={u} alt="Photo from the review" loading="lazy" decoding="async" className="h-16 w-16 rounded-lg object-cover" />)}
                   </div>
                 )}
                 {rv.response && <p className="mt-2 rounded-lg bg-gray-50 p-2 text-sm"><span className="font-semibold">{forClient ? 'Your response' : 'Client’s response'}:</span> {rv.response}</p>}

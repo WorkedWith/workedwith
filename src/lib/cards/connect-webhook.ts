@@ -7,7 +7,7 @@ import { chargebackTradeEmail } from '@/lib/email/templates-v42'
 import { smsChargeback } from '@/lib/sms/copy-v42'
 import { logJobEvent } from '@/lib/jobs/events'
 import { APP_URL } from '@/lib/app-url'
-import { stripeFeeFor } from './stripe-connect'
+import { coverPayByBankFee, stripeFeeFor } from './stripe-connect'
 import type { Payment, PaymentStage } from '@/types/v42'
 
 type AdminClient = ReturnType<typeof createAdminClient>
@@ -29,7 +29,11 @@ export async function handleConnectEvent(admin: AdminClient, event: Stripe.Event
       if (!stageId || !pi || s.payment_status !== 'paid' || !s.amount_total) break
       const { data: dup } = await admin.from('payments').select('id').eq('stripe_payment_intent_id', pi).maybeSingle()
       if (dup) break
-      await recordPayment(admin, { stageId, amountPence: s.amount_total, method: s.metadata?.method === 'pay_by_bank' ? 'pay_by_bank' : 'card', stripePaymentIntentId: pi, stripeFeePence: await stripeFeeFor(account, pi) })
+      const method = s.metadata?.method === 'pay_by_bank' ? 'pay_by_bank' : 'card'
+      const fee = await stripeFeeFor(account, pi)
+      // Pay by bank is free to the trade: WorkedWith sends the fee back, so it isn't the trade's cost
+      const covered = method === 'pay_by_bank' ? await coverPayByBankFee(account, pi, fee) : false
+      await recordPayment(admin, { stageId, amountPence: s.amount_total, method, stripePaymentIntentId: pi, stripeFeePence: covered ? 0 : fee })
       break
     }
     case 'charge.dispute.created': {

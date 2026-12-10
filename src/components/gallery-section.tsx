@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/images/thumb'
 import type { GalleryImagePublic } from '@/actions/gallery/get-gallery-images'
 import { ReportPhotoButton } from '@/components/report-photo-button'
 
@@ -15,7 +16,7 @@ export function GallerySection({ images, supabaseUrl }: Props) {
               <div className="aspect-square overflow-hidden rounded-xl bg-gray-100">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={`${supabaseUrl}/storage/v1/object/public/featured-job-images/${img.storage_path}`}
+                  src={thumb(`${supabaseUrl}/storage/v1/object/public/featured-job-images/${img.storage_path}`, 640)}
                   alt={img.caption ?? 'Photo of their work'}
                   className="h-full w-full object-cover"
                   loading="lazy"

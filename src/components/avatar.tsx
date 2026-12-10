@@ -4,6 +4,7 @@
  * The colour comes from the name, so the same person always looks the same.
  * Pass tradeIcon to add a small trade badge on the corner.
  */
+import { thumb } from '@/lib/images/thumb'
 import { TradeIcon } from '@/components/trade-icon'
 
 export function initialsOf(name: string): string {
@@ -58,7 +59,7 @@ export function Avatar({
   const circle = photoUrl ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={photoUrl}
+      src={thumb(photoUrl, 256)}
       alt={`${name} profile photo`}
       className={`${sizeClass} ${ringClass} shrink-0 rounded-full object-cover`}
     />

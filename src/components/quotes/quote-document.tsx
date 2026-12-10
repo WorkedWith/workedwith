@@ -86,7 +86,7 @@ export function QuoteDocument({ q }: { q: QuoteView }) {
         {q.photos && q.photos.length > 0 && (
           <div className="mt-3 grid grid-cols-3 gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {q.photos.map((p, i) => <img key={i} src={p.url} alt="Photo from the trade" className="aspect-square w-full rounded-lg object-cover" />)}
+            {q.photos.map((p, i) => <img key={i} src={p.url} alt="Photo from the trade" loading="lazy" decoding="async" className="aspect-square w-full rounded-lg object-cover" />)}
           </div>
         )}
       </section>

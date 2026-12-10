@@ -7,6 +7,7 @@ import { isMockOpenBanking } from '@/lib/open-banking'
 import { Card, Notice, PageShell, PageTitle, Row } from '@/components/ui'
 import { SetupStrip } from '@/components/setup-strip'
 import { BankDetailsForm } from './bank-details-form'
+import { CardsSection } from './cards-section'
 import { ConnectionCard } from './connection-card'
 import { GettingPaidExtras } from './getting-paid-extras'
 import { SimulateTransfer } from './simulate-transfer'
@@ -44,8 +45,11 @@ export default async function GettingPaidPage({ searchParams }: { searchParams: 
   return (
     <PageShell>
       <SetupStrip userId={user.id} />
-      <PageTitle title="Getting paid" sub="Where clients pay you, and how invoices mark themselves paid." back={{ href: '/profile/settings', label: 'Edit profile' }} />
+      <PageTitle title="Getting paid" sub="How your clients pay you." back={{ href: '/profile/settings', label: 'Edit profile' }} />
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
+
+      {/* Online payments first: pay by bank is the main way clients pay */}
+      <CardsSection userId={user.id} />
 
       <Card>
         <h2 className="text-lg font-bold text-brand-navy">Bank details</h2>
