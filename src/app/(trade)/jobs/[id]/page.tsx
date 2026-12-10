@@ -1,3 +1,4 @@
+import { ReportProblem } from '@/components/report-problem'
 import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -52,6 +53,7 @@ export default async function JobPage({ params, searchParams }: { params: { id: 
         <div className="space-y-5">
           <ClientRecordPanel admin={admin} clientUserId={job.client_user_id} tradeId={user.id} />
           <JobTimeline admin={admin} jobId={job.id} />
+          <ReportProblem jobId={job.id} />
         </div>
       </div>
     </PageShell>

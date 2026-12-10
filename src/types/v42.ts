@@ -449,7 +449,34 @@ export interface QuoteRequest {
 
 export interface SeededProfileVisit { id: string; seeded_profile_id: string; page: 'profile' | 'claim'; created_at: string }
 
+export type ModerationCase = {
+  id: string
+  kind: 'poor_review' | 'red_flag' | 'dispute' | 'pattern_receiving' | 'pattern_giving' | 'chargeback' | 'overdue' | 'report'
+  severity: 'urgent' | 'normal'
+  status: 'open' | 'closed'
+  summary: string
+  job_id: string | null
+  review_id: string | null
+  subject_user_id: string | null
+  other_user_id: string | null
+  reporter_id: string | null
+  report_text: string | null
+  dedupe_key: string | null
+  opened_at: string
+  closed_at: string | null
+  closed_by: string | null
+  outcome: 'no_action' | 'warning' | 'suspended' | 'banned' | null
+  digest_sent_at: string | null
+}
+export type ModerationNote = { id: string; case_id: string; author_id: string | null; body: string; created_at: string }
+export type ModerationCheckin = { id: string; case_id: string; user_id: string; role: 'reviewed' | 'reviewer' | 'party'; token_hash: string; sent_at: string; replied_at: string | null; reply: string | null }
+export type ModerationAction = { id: string; user_id: string; case_id: string | null; action: 'warning' | 'suspend' | 'unsuspend' | 'ban'; reason: string; taken_by: string | null; created_at: string }
+
 export type V42Tables = {
+  moderation_cases: TableDef<ModerationCase, 'kind' | 'summary'>
+  moderation_notes: TableDef<ModerationNote, 'case_id' | 'body'>
+  moderation_checkins: TableDef<ModerationCheckin, 'case_id' | 'user_id' | 'role' | 'token_hash'>
+  moderation_actions: TableDef<ModerationAction, 'user_id' | 'action' | 'reason'>
   seeded_profile_visits: TableDef<SeededProfileVisit, 'seeded_profile_id' | 'page'>
   quote_requests: TableDef<QuoteRequest, 'client_name' | 'client_mobile' | 'client_email' | 'job_address' | 'description'>
   early_access: TableDef<EarlyAccess, 'name' | 'business_name' | 'trade' | 'postcode' | 'email'>

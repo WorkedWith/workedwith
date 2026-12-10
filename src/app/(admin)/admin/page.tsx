@@ -33,6 +33,7 @@ async function fetchCounts() {
 
 export default async function AdminDashboard() {
   const counts = await fetchCounts()
+  const { count: openCases } = await createAdminClient().from('moderation_cases').select('id', { count: 'exact', head: true }).eq('status', 'open')
 
   return (
     <div className="max-w-4xl">
@@ -42,6 +43,12 @@ export default async function AdminDashboard() {
       <div className="mb-8">
         <h2 className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-3">Action required</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <QueueCard
+            href="/admin/moderation"
+            label="Moderation cases"
+            count={openCases ?? 0}
+            urgent={(openCases ?? 0) > 0}
+          />
           <QueueCard
             href="/admin/verification"
             label="Pending verifications"

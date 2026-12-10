@@ -1,5 +1,7 @@
 'use server'
 
+import { standingOf, STANDING_ERROR } from '@/lib/moderation/standing'
+
 import type { LineKind } from '@/types/v42'
 import { ukDate } from '@/lib/email/format'
 
@@ -56,6 +58,8 @@ export async function sendQuote(input: QuoteDraftInput): Promise<R<{ quoteId: st
   const ctx = await tradeContext()
   if (!ctx) return { ok: false, error: 'Please sign in as a trade.' }
   const { admin, userId } = ctx
+  const standing = await standingOf(admin, userId)
+  if (standing !== 'ok') return { ok: false, error: STANDING_ERROR[standing] }
 
   const problems = quoteProblems(input)
   if (problems.length) return { ok: false, error: problems[0] }
@@ -205,6 +209,8 @@ export async function acceptQuote(input: { quoteId: string; termsAgreed: boolean
   const c = await clientQuote(input.quoteId)
   if (!c) return { ok: false, error: 'Please sign in to accept this quote.' }
   const { admin, userId, bundle, job } = c
+  const standing = await standingOf(admin, userId)
+  if (standing !== 'ok') return { ok: false, error: STANDING_ERROR[standing] }
   const q = bundle.quote
   if (!['sent', 'viewed'].includes(q.status)) return { ok: false, error: 'This quote can’t be accepted now. It may have been updated or withdrawn.' }
   if (new Date(`${q.valid_until}T23:59:59Z`) < new Date()) return { ok: false, error: 'This quote has expired. Ask the trade for a new one.' }
