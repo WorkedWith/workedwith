@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 const STEPS = [
   { title: 'Quote from your phone', body: 'Client, job and price. A simple quote goes in under a minute, on site or at your desk.' },
   { title: 'The client accepts', body: 'In their own account, with your terms and any deposit. You get a clear record of them agreeing.' },
-  { title: 'Do the work', body: 'Mark stages done with photos. Extras go to the client to approve before you start them.' },
+  { title: 'Do the work', body: 'Mark stages done, with photos if you like. Extras go to the client to approve before you start them.' },
   { title: 'Get paid', body: 'They pay by bank transfer straight to you. The invoice marks itself paid and late payments are chased for you.' },
 ]
 

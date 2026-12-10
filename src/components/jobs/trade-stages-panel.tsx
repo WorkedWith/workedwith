@@ -17,7 +17,7 @@ type AdminClient = ReturnType<typeof createAdminClient>
 const DUE = ['approved', 'requested_by_trade', 'part_paid', 'overdue']
 const days = (iso: string | null) => (iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000) : 0)
 
-/** Stages with status, mark done with photos, issues, request payment anyway and payments (PRD 18). */
+/** Stages with status, mark done (photos optional), issues, request payment anyway and payments (PRD 18). */
 export async function TradeStagesPanel({ admin, bundle, userId }: { admin: AdminClient; bundle: JobBundle; userId: string }) {
   const { stages, job } = bundle
   if (stages.length === 0) return null

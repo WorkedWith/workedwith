@@ -27,17 +27,17 @@ function Toggle({ label, children, variant = 'primary' }: { label: string; child
   return <div className="w-full space-y-3 rounded-xl border border-gray-200 p-3">{children}<button type="button" onClick={() => setOpen(false)} className="min-h-[40px] text-sm text-gray-500 underline">Cancel</button></div>
 }
 
-/** Mark done (or resubmit) with at least one photo, usable one handed on site. */
+/** Mark done (or resubmit). Photos and a note are optional, usable one handed on site. */
 export function MarkDoneForm({ stageId, resubmit }: { stageId: string; resubmit?: boolean }) {
   const [paths, setPaths] = useState<string[]>([])
   const [pv, setPv] = useState<Record<string, string>>({})
   const [note, setNote] = useState('')
   const { pending, error, run } = useRun()
   return (
-    <Toggle label={resubmit ? 'Fixed: resubmit with photos' : 'Mark done with photos'}>
-      <PhotoPicker folder="stages" paths={paths} previews={pv} onChange={(p, v) => { setPaths(p); setPv(v) }} label="Take or add photos" />
+    <Toggle label={resubmit ? 'Fixed: send it back to the client' : 'Mark done'}>
+      <PhotoPicker folder="stages" paths={paths} previews={pv} onChange={(p, v) => { setPaths(p); setPv(v) }} label="Add photos (optional)" />
       <TextArea rows={2} aria-label="Note (optional)" placeholder="Note for the client (optional)" value={note} onChange={e => setNote(e.target.value)} />
-      <Button type="button" full disabled={pending || paths.length === 0} onClick={() => run(() => markStageDone(stageId, paths, note))}>{pending ? 'Sending…' : 'Send to the client to approve'}</Button>
+      <Button type="button" full disabled={pending} onClick={() => run(() => markStageDone(stageId, paths, note))}>{pending ? 'Sending…' : 'Send to the client to approve'}</Button>
       <ErrorText>{error}</ErrorText>
     </Toggle>
   )

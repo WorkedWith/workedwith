@@ -40,13 +40,13 @@ export async function TradeStartPanel({ admin, bundle, userId }: { admin: AdminC
 
       {notStarted && (
         <div className="mt-4 space-y-4">
-          <div>
-            <p className="mb-2 text-sm font-medium text-gray-800">{job.agreed_start_date ? 'Change the planned start' : 'Propose a planned start'}</p>
-            <ProposeStartForm jobId={job.id} label="Send to the client" askConsentBefore={null} />
-          </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            {job.status === 'booked' && !blockedByConsent && <ActionButton full action={markJobStarted.bind(null, job.id)} confirm="Mark the job as started today?">Mark job started</ActionButton>}
             {coversMaterials && !job.materials_ordered_at && job.status === 'booked' && <MaterialsOrderedButton jobId={job.id} />}
-            {job.status === 'booked' && !blockedByConsent && <ActionButton action={markJobStarted.bind(null, job.id)} confirm="Mark the job as started today?">Mark job started</ActionButton>}
+          </div>
+          <div className="border-t border-gray-100 pt-4">
+            <p className="mb-2 text-sm font-medium text-gray-800">{job.agreed_start_date ? 'Need a different start date?' : 'Not starting yet? Suggest a start date'}</p>
+            <ProposeStartForm jobId={job.id} label="Send to the client" askConsentBefore={null} />
           </div>
           {job.status === 'quoted' && current.deposit_required && <p className="text-sm text-gray-600">You can mark the job started once the deposit is paid.</p>}
           {job.status === 'booked' && blockedByConsent && (
