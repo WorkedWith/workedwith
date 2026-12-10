@@ -38,26 +38,35 @@ export function PhotoPicker({ paths, previews, onChange, folder, max = 10, label
     })
   }
 
+  // Compact: small square thumbnails in a row with a small add tile, so photos never take over a form
   return (
     <div>
-      {paths.length > 0 && (
-        <ul className="mb-3 grid grid-cols-4 gap-2">
+      <input ref={input} type="file" accept="image/*" multiple className="hidden" onChange={e => pick(e.target.files)} />
+      {paths.length === 0 ? (
+        <button type="button" onClick={() => input.current?.click()} disabled={pending}
+          className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-gray-300 bg-white px-3 text-sm font-medium text-brand-navy disabled:opacity-50">
+          <span aria-hidden>📷</span>{pending ? 'Uploading…' : label}
+        </button>
+      ) : (
+        <ul className="flex flex-wrap gap-2">
           {paths.map(p => (
-            <li key={p} className="relative aspect-square overflow-hidden rounded-lg bg-gray-100">
+            <li key={p} className="relative h-14 w-14 overflow-hidden rounded-lg bg-gray-100">
               {local[p] && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={local[p]} alt="" className="h-full w-full object-cover" />
               )}
-              <button type="button" onClick={() => onChange(paths.filter(x => x !== p), local)} aria-label="Remove photo" className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-sm text-white">✕</button>
+              <button type="button" onClick={() => onChange(paths.filter(x => x !== p), local)} aria-label="Remove photo" className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-[10px] text-white">✕</button>
             </li>
           ))}
+          {paths.length < max && (
+            <li>
+              <button type="button" onClick={() => input.current?.click()} disabled={pending} aria-label={label}
+                className="flex h-14 w-14 flex-col items-center justify-center rounded-lg border border-dashed border-gray-300 text-[11px] font-medium text-gray-600 disabled:opacity-50">
+                <span aria-hidden className="text-base">{pending ? '…' : '+'}</span>{pending ? 'Adding' : 'Add'}
+              </button>
+            </li>
+          )}
         </ul>
-      )}
-      <input ref={input} type="file" accept="image/*" multiple className="hidden" onChange={e => pick(e.target.files)} />
-      {paths.length < max && (
-        <button type="button" onClick={() => input.current?.click()} disabled={pending} className="min-h-[48px] rounded-xl border-2 border-dashed border-gray-300 px-4 text-sm font-semibold text-brand-navy disabled:opacity-50">
-          {pending ? 'Uploading…' : `📷 ${label}`}
-        </button>
       )}
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
     </div>

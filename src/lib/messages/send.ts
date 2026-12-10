@@ -89,7 +89,7 @@ async function notificationLink(admin: AdminClient, url: string | undefined): Pr
 }
 
 function firstLine(text: string): string {
-  const plain = text.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
+  const plain = text.replace(/<[^>]+>/g, '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim()
   return plain.length > 160 ? `${plain.slice(0, 157).trimEnd()}…` : plain
 }
 

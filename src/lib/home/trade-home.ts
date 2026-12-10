@@ -12,7 +12,7 @@ const DUE = ['approved', 'requested_by_trade', 'part_paid', 'overdue']
 
 /** Everything on the trade's home (PRD 18): figures, "needs you" and the set up checklist. */
 export async function loadTradeHome(admin: AdminClient, userId: string): Promise<{ figures: HomeFigures; needs: NeedItem[]; checklist: Checklist }> {
-  const { data: jobs } = await admin.from('jobs').select('id, title, status, agreed_start_date, booked_at, deposit_outcome').eq('flow', 'quote').eq('trade_user_id', userId)
+  const { data: jobs } = await admin.from('jobs').select('id, title, status, agreed_start_date, booked_at, deposit_outcome, client_user_id').eq('flow', 'quote').eq('trade_user_id', userId)
   const jobIds = (jobs ?? []).map(j => j.id as string)
   const title = new Map((jobs ?? []).map(j => [j.id as string, (j.title as string | null) ?? 'Job']))
   const { data: st } = jobIds.length ? await admin.from('payment_stages').select('*').in('job_id', jobIds) : { data: [] }
@@ -58,7 +58,14 @@ export async function loadTradeHome(admin: AdminClient, userId: string): Promise
   for (const c of cbs ?? []) needs.push({ key: `cb-${c.job_id}`, text: `Card payment disputed on ${title.get(c.job_id as string) ?? 'a job'}`, href: `/jobs/${c.job_id}`, tone: 'red' })
   if (jobIds.length) {
     const { data: windows } = await admin.from('review_windows').select('job_id').in('job_id', jobIds).eq('flow', 'quote').is('closed_at', null).eq('trade_review_submitted', false)
-    for (const w of windows ?? []) needs.push({ key: `rv-${w.job_id}`, text: `Write your review: ${title.get(w.job_id as string)}`, href: `/jobs/${w.job_id}#review`, tone: 'blue' })
+    const clientOf = new Map((jobs ?? []).map(j => [j.id as string, j.client_user_id as string | null]))
+    const clientIds = Array.from(new Set((windows ?? []).map(w => clientOf.get(w.job_id as string)).filter((x): x is string => !!x)))
+    const { data: cus } = clientIds.length ? await admin.from('users').select('id, full_name').in('id', clientIds) : { data: [] }
+    const nameOf = new Map((cus ?? []).map(u => [u.id as string, (u.full_name as string | null) ?? 'your client']))
+    for (const w of windows ?? []) {
+      const who = nameOf.get(clientOf.get(w.job_id as string) ?? '') ?? 'your client'
+      needs.push({ key: `rv-${w.job_id}`, text: `Review ${who} (${title.get(w.job_id as string)})`, href: `/jobs/${w.job_id}#review`, tone: 'blue' })
+    }
   }
 
   const { data: tp } = await admin.from('trade_profiles').select('company_name, business_email, operating_areas, bio').eq('user_id', userId).maybeSingle()

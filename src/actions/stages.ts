@@ -419,3 +419,36 @@ export async function clientConfirmPayment(paymentId: string, kind: 'paid_elsewh
   revalidate(job.id)
   return { ok: true }
 }
+
+/**
+ * The trade sent a stage (or the whole job) to the client by mistake: take it back. Only stages still
+ * waiting for approval, so nothing has been invoiced or approved. The client is told it isn't finished.
+ */
+export async function undoStagesDone(jobId: string, stageId: string | null): Promise<R> {
+  const s = await getUserSession()
+  if (!s) return { ok: false, error: 'Please sign in.' }
+  const { data: j } = await s.admin.from('jobs').select('*').eq('id', jobId).maybeSingle()
+  const job = j as unknown as Job | null
+  if (!job || job.trade_user_id !== s.userId) return { ok: false, error: 'Job not found.' }
+  let q = s.admin.from('payment_stages').select('*').eq('job_id', jobId).eq('status', 'awaiting_approval')
+  if (stageId) q = q.eq('id', stageId)
+  const { data: rows } = await q
+  const stages = (rows ?? []) as PaymentStage[]
+  if (stages.length === 0) return { ok: false, error: 'Nothing is waiting for the client to approve.' }
+  for (const st of stages) {
+    await s.admin.from('payment_stages').update({ status: 'upcoming', marked_done_at: null, approval_reminder_5_at: null, approval_reminder_10_at: null, approval_reminder_14_at: null }).eq('id', st.id)
+  }
+  await logJobEvent(s.admin, jobId, 'stage_done', `Trade took back ${stages.map(x => x.name).join(', ')}: not finished yet`, s.userId)
+  if (job.client_user_id) {
+    const sender = await getTradeSender(s.admin, s.userId)
+    const link = await createAccessLink(s.admin, { clientUserId: job.client_user_id, purpose: 'job', targetPath: `/my/jobs/${jobId}`, createdBy: s.userId })
+    await messageClient(s.admin, { tradeUserId: s.userId, clientUserId: job.client_user_id, type: 'stage', email: {
+      subject: `${sender.businessName}: ${job.title ?? 'your job'} isn't finished yet`,
+      heading: 'Not finished yet',
+      paragraphs: [`${sender.businessName} sent ${stages.length === 1 ? `the ${stages[0].name} stage` : 'the job'} to you to approve a little early, and has taken it back. There's nothing for you to do for now. You'll hear from them when it's ready to check.`],
+      button: { label: 'See your job', url: link },
+    } })
+  }
+  revalidate(jobId)
+  return { ok: true }
+}

@@ -11,11 +11,11 @@ export function PayTowardsJob({ jobId, leftPence, cards, cardLimit }: { jobId: s
   return (
     <div>
       <h2 className="text-base font-bold text-brand-navy">Pay towards the job</h2>
-      <p className="mt-1 text-sm text-gray-600">Want to pay something now? Pay any amount from £10, up to the {formatPence(leftPence)} left. It goes towards the stages in order.</p>
+      <p className="mt-1 text-sm text-gray-600">Pay any amount from £10, up to the {formatPence(leftPence)} left.</p>
       {open ? (
         <div className="mt-3 space-y-2">
           <CardPay jobId={jobId} balance="" allowPart cards={cards} cardLimit={cardLimit} limitText={cards ? `Cards are limited to ${formatPence(cardLimit)} a payment.` : null} />
-          <p className="text-xs text-gray-500">Paying early doesn&apos;t approve any work. You still check and approve each stage when it&apos;s done.</p>
+          <p className="text-xs text-gray-500">It goes towards the stages in order. Paying early doesn&apos;t approve any work: you still approve each stage when it&apos;s done.</p>
         </div>
       ) : (
         <div className="mt-3"><Button type="button" variant="outline" full onClick={() => setOpen(true)}>Pay an amount</Button></div>

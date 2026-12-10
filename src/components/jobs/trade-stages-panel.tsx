@@ -2,7 +2,7 @@ import type { createAdminClient } from '@/lib/supabase/admin'
 import { loadStageDetails } from '@/lib/stages/details'
 import { stageLabel, METHOD_LABEL, isPaidElsewhere } from '@/lib/payments/labels'
 import { canRequestPaymentAnyway } from '@/lib/jobs/cancel'
-import { sendApprovalReminder } from '@/actions/stages'
+import { sendApprovalReminder, undoStagesDone } from '@/actions/stages'
 import { formatPence, penceToInput } from '@/lib/money'
 import { Card, Pill } from '@/components/ui'
 import { ActionButton } from './action-button'
@@ -35,18 +35,22 @@ export async function TradeStagesPanel({ admin, bundle, userId }: { admin: Admin
   // Stages still to do. With only one left, finishing it finishes the job, so one button says that.
   const toDo = stages.filter(s => !s.is_deposit && (s.status === 'upcoming' || s.status === 'issue_raised'))
   const canFinish = job.status === 'in_progress' && toDo.length > 0
+  const awaiting = stages.filter(s => s.status === 'awaiting_approval')
   const left = stages.filter(s => s.status !== 'cancelled').reduce((t, s) => t + Math.max(0, s.amount_pence - s.amount_paid_pence), 0)
   return (
     <Card>
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-bold text-brand-navy">Stages and payments</h2>
-        {d.invoices.size > 0 && <a href={`/api/exports/invoices-pdf?job=${job.id}`} className="text-sm font-semibold text-brand-navy underline">Invoices (PDF)</a>}
-      </div>
-      {canFinish && (
+      <h2 className="text-lg font-bold text-brand-navy">Stages and payments</h2>
+      {canFinish && toDo.length > 1 && (
         <div className="mt-3 rounded-xl bg-amber-50 p-4">
           <p className="text-sm font-semibold text-brand-navy">Finished the whole job?</p>
-          <p className="mt-1 text-sm text-gray-700">{toDo.length === 1 ? 'This sends the job to the client to check and approve.' : `This sends all ${toDo.length} remaining stages to the client to check and approve in one go.`}</p>
+          <p className="mt-1 text-sm text-gray-700">Sends all {toDo.length} remaining stages to the client to approve in one go.</p>
           <div className="mt-3"><MarkJobCompleteForm jobId={job.id} remaining={formatPence(left)} /></div>
+        </div>
+      )}
+      {awaiting.length > 1 && job.status === 'in_progress' && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gray-50 p-3 text-sm">
+          <span className="text-gray-700">{awaiting.length} stages are with the client to approve.</span>
+          <ActionButton variant="ghost" confirm="Take these stages back? The client is told the job isn’t finished yet." action={undoStagesDone.bind(null, job.id, null)}>Undo, not finished yet</ActionButton>
         </div>
       )}
       <ol className="mt-3 space-y-4">
@@ -67,7 +71,7 @@ export async function TradeStagesPanel({ admin, bundle, userId }: { admin: Admin
                 </div>
                 <Pill tone={s.status === 'paid' ? 'green' : s.status === 'issue_raised' || s.status === 'overdue' ? 'red' : DUE.includes(s.status) ? 'amber' : 'grey'}>{stageLabel(s)}</Pill>
               </div>
-              {s.status === 'awaiting_approval' && <p className="mt-1 text-sm text-gray-600">Waiting {days(s.marked_done_at)} {days(s.marked_done_at) === 1 ? 'day' : 'days'} for the client. Reminders go at day 5, 10 and 14.</p>}
+              {s.status === 'awaiting_approval' && <p className="mt-1 text-sm text-gray-600">{days(s.marked_done_at) === 0 ? 'Sent to the client today to approve.' : `You’ve been waiting ${days(s.marked_done_at)} ${days(s.marked_done_at) === 1 ? 'day' : 'days'} for the client to approve this.`} We remind them on day 5, 10 and 14.</p>}
               {s.client_says_paid_at && DUE.includes(s.status) && <p className="mt-1 text-sm text-blue-800">The client says they have paid. Chasing is paused for up to 3 working days.</p>}
               {s.request_note && <p className="mt-1 text-sm text-gray-600">Your request note: {s.request_note}</p>}
               {evidence.map(e => (
@@ -94,7 +98,8 @@ export async function TradeStagesPanel({ admin, bundle, userId }: { admin: Admin
               )}
               {job.status !== 'cancelled' && (
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                  {s.status === 'upcoming' && !s.is_deposit && job.status === 'in_progress' && toDo.length > 1 && <MarkDoneForm stageId={s.id} />}
+                  {s.status === 'upcoming' && !s.is_deposit && job.status === 'in_progress' && <MarkDoneForm stageId={s.id} last={toDo.length === 1} />}
+                  {s.status === 'awaiting_approval' && awaiting.length === 1 && job.status === 'in_progress' && <ActionButton variant="ghost" confirm="Take this stage back? The client is told it isn’t finished yet." action={undoStagesDone.bind(null, job.id, s.id)}>Undo, not finished yet</ActionButton>}
                   {s.status === 'issue_raised' && <MarkDoneForm stageId={s.id} resubmit />}
                   {s.status === 'awaiting_approval' && <ActionButton variant="ghost" action={sendApprovalReminder.bind(null, s.id)} done="Reminder sent.">Send a reminder</ActionButton>}
                   {requestable && <RequestAnywayForm stageId={s.id} />}
@@ -105,6 +110,9 @@ export async function TradeStagesPanel({ admin, bundle, userId }: { admin: Admin
           )
         })}
       </ol>
+      {d.invoices.size > 0 && (
+        <a href={`/api/exports/invoices-pdf?job=${job.id}`} className="mt-4 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-brand-navy underline">⬇ Download this job’s invoices (PDF)</a>
+      )}
     </Card>
   )
 }
