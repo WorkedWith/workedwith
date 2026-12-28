@@ -1,5 +1,7 @@
 'use server'
 
+import { sendMetaServerEvent } from '@/lib/meta/capi'
+
 import { recordSignal } from '@/lib/integrity/evaluate'
 import { sendWelcomeNote } from '@/lib/lifecycle/trade-emails'
 import { createClient } from '@/lib/supabase/server'
@@ -17,6 +19,8 @@ export type CreateTradeProfileInput = {
   username: string
   operating_areas: string[]
   seeded_token?: string
+  /** Shared with the browser pixel event so Meta counts the sign up once (no personal data) */
+  meta_event_id?: string
 }
 
 export type CreateTradeProfileResult =
@@ -234,6 +238,7 @@ export async function createTradeProfile(
   }
 
   await recordSignal(admin, user.id, 'signup')
+  await sendMetaServerEvent({ event: 'CompleteRegistration', eventId: input.meta_event_id, email: user.email, path: '/onboarding/trade', params: { content_name: 'trade_signup' } })
 
   return { success: true }
 }

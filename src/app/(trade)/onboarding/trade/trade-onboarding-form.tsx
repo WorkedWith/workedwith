@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { TRADE_TYPES } from '@/lib/trade-types'
 import { createTradeProfile, type CreateTradeProfileInput } from '@/actions/create-trade-profile'
 import { addTradeRole } from '@/actions/add-role'
+import { newEventId, trackMeta } from '@/lib/meta/pixel'
 import { checkUsername } from '@/actions/check-username'
 import { OperatingAreasPicker } from '@/components/operating-areas-picker'
 import type { DistrictEntry } from '@/actions/resolve-district'
@@ -36,6 +37,7 @@ export function TradeOnboardingForm({
 }) {
   const router = useRouter()
   const [stepIndex, setStepIndex] = useState(0)
+  const [eventId] = useState(newEventId)
   const step = STEPS[stepIndex]
   const [isPending, startTransition] = useTransition()
 
@@ -125,11 +127,14 @@ export function TradeOnboardingForm({
         username: username.trim().toLowerCase(),
         operating_areas: operatingAreas.map(e => e.code),
         seeded_token: seededToken,
+        meta_event_id: eventId,
       }
       const result = upgrading
         ? await addTradeRole(payload)
         : await createTradeProfile(payload)
       if (result.success) {
+        // Meta sign up event (only sent if they accepted marketing cookies); same ID as the server copy
+        trackMeta('CompleteRegistration', { content_name: 'trade_signup' }, eventId)
         router.push(redirectTo ?? (upgrading ? '/dashboard' : '/welcome'))
       } else if (result.field) {
         setFieldErrors({ [result.field]: result.error })

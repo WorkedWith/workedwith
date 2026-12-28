@@ -1,3 +1,5 @@
+import { CookieSettingsLink } from '@/components/cookie-banner'
+
 export function MarketingFooter() {
   return (
     <footer className="bg-brand-navy px-4 py-12 text-white/70 sm:px-6">
@@ -15,6 +17,7 @@ export function MarketingFooter() {
         <div className="space-y-2 text-sm">
           <a href="/terms" className="block hover:text-white">Terms</a>
           <a href="/privacy" className="block hover:text-white">Privacy</a>
+          <CookieSettingsLink className="block text-left hover:text-white" />
         </div>
       </div>
       <p className="mx-auto mt-10 max-w-6xl text-xs text-white/40">

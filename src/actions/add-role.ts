@@ -1,5 +1,7 @@
 'use server'
 
+import { sendMetaServerEvent } from '@/lib/meta/capi'
+
 import { suggestUsername } from '@/lib/username'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
@@ -97,6 +99,7 @@ export async function addTradeRole(
     return { success: false, error: 'Profile created but account update failed. Please contact support.' }
   }
 
+  await sendMetaServerEvent({ event: 'CompleteRegistration', eventId: input.meta_event_id, email: user.email, path: '/onboarding/trade', params: { content_name: 'trade_signup' } })
   return { success: true }
 }
 
