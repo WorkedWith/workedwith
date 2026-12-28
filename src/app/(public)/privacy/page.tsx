@@ -42,7 +42,7 @@ export default async function PrivacyPage() {
           </Section>
 
           <Section n={6} title="Who we share data with">
-            <p>Supabase: database and authentication. Resend: transactional email. Twilio: SMS verification. Stripe: subscription billing. AWS Rekognition: automated image moderation for profile photos. Companies House API: business verification. If you are a client, signed in tradespeople can look up your WorkedWith profile using your username, email address or mobile number, and each lookup is logged. What they see depends on their plan, and your full name is never shown. We do not sell your data. We do not use your data for advertising.</p>
+            <p>Supabase: database and authentication. Resend: transactional email. Twilio: SMS verification. Stripe: subscription billing. AWS Rekognition: automated image moderation for profile photos. Companies House API: business verification. Meta: advertising measurement, only if you accept marketing cookies (see Cookies). If you are a client, signed in tradespeople can look up your WorkedWith profile using your username, email address or mobile number, and each lookup is logged. What they see depends on their plan, and your full name is never shown. We do not sell your data. We only use it to measure our own adverts if you accept marketing cookies.</p>
           </Section>
 
           <Section n={7} title="Data retention">
@@ -53,8 +53,9 @@ export default async function PrivacyPage() {
             <p>Under UK GDPR you have the right to access, correct, or delete your personal data, object to processing, and data portability. Contact <a href="mailto:hello@workedwith.co.uk" className="text-brand-amber hover:underline">hello@workedwith.co.uk</a>. We will respond within 30 days.</p>
           </Section>
 
-          <Section n={9} title="Cookies">
-            <p>We use only essential session cookies required to operate the platform. We do not use tracking or advertising cookies.</p>
+          <Section n={9} title="Cookies" id="cookies">
+            <p>We use essential cookies to keep you signed in and to remember your cookie choice. These are always on.</p>
+            <p>If you choose &quot;Accept all&quot;, we also use the Meta Pixel (from Meta Platforms Ireland Ltd) to measure how our adverts on Facebook and Instagram perform, for example how many people sign up after seeing one. It sets Meta cookies and shares page visits and sign ups with Meta. When you sign up, we may also send Meta a scrambled (hashed) copy of your email address so it can match the sign up to an advert; Meta can&apos;t read the email from it. None of this happens unless you accept, and you can change your mind at any time with &quot;Cookie settings&quot; at the bottom of our pages.</p>
           </Section>
 
           <Section n={10} title="Security">
@@ -72,9 +73,9 @@ export default async function PrivacyPage() {
   )
 }
 
-function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+function Section({ n, title, id, children }: { n: number; title: string; id?: string; children: React.ReactNode }) {
   return (
-    <section>
+    <section id={id} className="scroll-mt-24">
       <h2 className="text-lg font-bold text-brand-navy mb-3">{n}. {title}</h2>
       <div className="text-gray-700 leading-relaxed space-y-3">{children}</div>
     </section>

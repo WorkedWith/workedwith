@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { newEventId, trackMeta } from '@/lib/meta/pixel'
 import { useFormState, useFormStatus } from 'react-dom'
 import { joinEarlyAccess, type EarlyAccessState } from '@/actions/join-early-access'
 import { TRADE_TYPES } from '@/lib/trade-types'
@@ -35,6 +36,16 @@ function Submit() {
 
 export function EarlyAccessForm({ source }: { source?: string }) {
   const [state, action] = useFormState<EarlyAccessState, FormData>(joinEarlyAccess, { ok: false })
+  // Event ID made in the browser (not during server render), shared with the server copy of the event
+  const [eventId, setEventId] = useState('')
+  useEffect(() => { setEventId(newEventId()) }, [])
+  const sentRef = useRef(false)
+  useEffect(() => {
+    if (state.ok && state.isNew && state.eventId && !sentRef.current) {
+      sentRef.current = true
+      trackMeta('CompleteRegistration', { content_name: 'early_access' }, state.eventId)
+    }
+  }, [state])
   if (state.ok) {
     const first = state.name?.split(/\s+/)[0]
     return (
@@ -63,6 +74,7 @@ export function EarlyAccessForm({ source }: { source?: string }) {
   }
   return (
     <form action={action} className="space-y-4">
+      <input type="hidden" name="meta_event_id" value={eventId} />
       <div className="mb-6">
         <h2 className="text-xl font-bold text-brand-navy">Join the early access list</h2>
         <p className="mt-1 text-sm text-gray-500">Takes a minute. We only use this to tell you when we open.</p>

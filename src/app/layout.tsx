@@ -3,6 +3,9 @@ import { Inter } from 'next/font/google'
 import './globals.css'
 import { PwaSetup } from '@/components/pwa-setup'
 import { ActivityBar } from '@/components/activity-bar'
+import { Suspense } from 'react'
+import { CookieBanner } from '@/components/cookie-banner'
+import { MetaPixel } from '@/components/meta-pixel'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -22,6 +25,8 @@ export const metadata: Metadata = {
   manifest: '/manifest.json',
   appleWebApp: { capable: true, title: 'WorkedWith', statusBarStyle: 'black-translucent' },
   icons: { apple: '/apple-touch-icon.png' },
+  // Meta Business domain verification: must be in the server rendered <head>
+  other: { 'facebook-domain-verification': 'srjvtp6rlucd4cpqb1zkszbhwoahmy' },
 }
 
 export const viewport: Viewport = {
@@ -39,6 +44,8 @@ export default function RootLayout({
         <ActivityBar />
         {children}
         <PwaSetup />
+        <CookieBanner />
+        <Suspense fallback={null}><MetaPixel /></Suspense>
       </body>
     </html>
   )
