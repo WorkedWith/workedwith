@@ -13,15 +13,21 @@ const inter = Inter({
   display: 'swap',
 })
 
+const SITE_TITLE = 'WorkedWith | Every job agreed. Every job paid.'
+const SITE_DESCRIPTION = 'Quoting, invoicing and payments for UK trades, where your clients build a reputation too. No transaction fees, and always free for clients.'
+
 export const metadata: Metadata = {
-  title: 'WorkedWith | Know who you\'re working with',
-  description: 'The only platform where both the tradesperson and the client have a reputation to protect. Mutual reviews. ID checks. Real accountability.',
+  metadataBase: new URL('https://workedwith.co.uk'),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
   openGraph: {
-    title: 'WorkedWith | Know who you\'re working with',
-    description: 'The only platform where both the tradesperson and the client have a reputation to protect. Mutual reviews. ID checks. Real accountability.',
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
     siteName: 'WorkedWith',
     type: 'website',
+    locale: 'en_GB',
   },
+  twitter: { card: 'summary_large_image', title: SITE_TITLE, description: SITE_DESCRIPTION },
   manifest: '/manifest.json',
   appleWebApp: { capable: true, title: 'WorkedWith', statusBarStyle: 'black-translucent' },
   icons: { apple: '/apple-touch-icon.png' },

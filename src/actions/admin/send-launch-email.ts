@@ -32,7 +32,7 @@ export async function sendLaunchEmail(confirm: string): Promise<LaunchSendResult
   for (const r of rows ?? []) {
     // Altrincham and Hale get the founding line, and it's honoured at sign up even after the first 50
     const founding = inFoundingArea([outwardCode((r.postcode as string | null) ?? '')])
-    const res = await sendNote(r.email as string, launchDayNote({ name: r.name as string, founding }), {
+    const res = await sendNote(r.email as string, launchDayNote({ name: (r.name as string | null) ?? null, founding }), {
       kind: 'launch', unsubscribeUrl: `mailto:adam@workedwith.co.uk?subject=remove`,
     })
     if (res.ok) {

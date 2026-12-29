@@ -2,12 +2,11 @@ import { APP_URL } from '@/lib/app-url'
 import type { EmailContent } from '@/lib/email/layout'
 
 /** Sent once, straight after someone joins the early access list. */
-export function earlyAccessConfirmation(name: string): EmailContent {
-  const first = name.trim().split(/\s+/)[0] || 'there'
+export function earlyAccessConfirmation(): EmailContent {
   return {
     subject: "You're on the WorkedWith early access list",
     preheader: "We'll email you the day we open, with 30 days free.",
-    heading: `Thanks ${first}, you're on the list`,
+    heading: "Thanks, you're on the list",
     paragraphs: [
       "WorkedWith opens soon. We'll email you the day it does, so you get in before everyone else.",
       "Here's what you'll be able to do:",
