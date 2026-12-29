@@ -25,43 +25,16 @@ export const metadata: Metadata = {
   },
 }
 
-/**
- * One version per advert, picked by ?v=a|b|c on the advert link, opening with that advert's own headline.
- * No v (or anything else) gets version a. The version is saved with the sign up, inside source.
- */
-const VERSIONS = {
-  // A: "That client"
-  a: {
-    lines: ['Your clients have'],
-    amber: 'a reputation too.',
-    sub: 'Quoting and invoicing for UK trades. See how a client has paid other trades before you take the job.',
-  },
-  // B: "Extras approved"
-  b: {
-    lines: ['Every extra', 'approved'],
-    amber: 'before you do it.',
-    sub: 'Quoting and invoicing for UK trades. Clients approve every extra from their own account, and get reviewed too.',
-  },
-  // C: "Getting paid"
-  c: {
-    lines: ['Quote it.', 'Get it approved.'],
-    amber: 'Get paid.',
-    sub: 'Quoting and invoicing for UK trades. Reminders go out in your business name, and your client gets reviewed too.',
-  },
-} as const
-type Version = keyof typeof VERSIONS
-
+// One page for every advert while the adverts themselves are being tested. One line from each advert below.
 const TICKS = [
-  'Clients approve quotes and extras from their own account',
-  'Paid straight to your bank, with reminders sent for you',
-  'Every client gets reviewed after the job',
+  'See how a client has paid other trades before you take the job',
+  'Every extra approved by your client before you do it',
+  'Paid straight to your bank, with late payments chased for you',
 ]
 
 /** Landing page for adverts: headline, form, three ticks, then a look at the app. */
-export default function EarlyAccessPage({ searchParams }: { searchParams: { from?: string; v?: string } }) {
-  const v: Version = searchParams.v && searchParams.v in VERSIONS ? (searchParams.v as Version) : 'a'
-  const copy = VERSIONS[v]
-  const source = [searchParams.from?.slice(0, 50), searchParams.v ? v : null].filter(Boolean).join(':')
+export default function EarlyAccessPage({ searchParams }: { searchParams: { from?: string } }) {
+  const source = searchParams.from?.slice(0, 60)
   return (
     <div className="min-h-screen bg-brand-navy">
       <header className="px-5 pt-5 sm:px-6">
@@ -77,18 +50,17 @@ export default function EarlyAccessPage({ searchParams }: { searchParams: { from
             <p className="mb-3 inline-block rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-brand-amber">
               Opening soon. Your 30 days free start the day we open.
             </p>
-            {/* Each line set on purpose so the advert's headline never breaks mid phrase */}
             <h1 className="text-[2.35rem] font-extrabold leading-[1.05] tracking-tight sm:text-[3.4rem]">
-              {copy.lines.map(l => <span key={l} className="block">{l}</span>)}
-              <span className="block text-brand-amber">{copy.amber}</span>
+              <span className="block">Every job agreed.</span>
+              <span className="block text-brand-amber">Every job paid.</span>
             </h1>
-            <p className="mt-4 text-lg leading-snug text-white/75">{copy.sub}</p>
+            <p className="mt-4 text-lg leading-snug text-white/75">Quoting and invoicing for UK trades, where your clients build a reputation too.</p>
             <ul className="mt-6 hidden space-y-3 lg:block">
               {TICKS.map(t => <Tick key={t} text={t} />)}
             </ul>
           </div>
           <div className="rounded-2xl bg-white p-5 shadow-xl sm:p-8">
-            <EarlyAccessForm source={source || undefined} />
+            <EarlyAccessForm source={source} />
           </div>
           <ul className="space-y-3 text-white lg:hidden">
             {TICKS.map(t => <Tick key={t} text={t} />)}
