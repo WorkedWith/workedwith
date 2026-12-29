@@ -32,20 +32,20 @@ export const metadata: Metadata = {
 const VERSIONS = {
   // A: "That client"
   a: {
-    line1: 'Your clients have',
-    line2: 'a reputation too.',
+    lines: ['Your clients have'],
+    amber: 'a reputation too.',
     sub: 'Quoting and invoicing for UK trades. See how a client has paid other trades before you take the job.',
   },
   // B: "Extras approved"
   b: {
-    line1: 'Every extra approved',
-    line2: 'before you do it.',
+    lines: ['Every extra', 'approved'],
+    amber: 'before you do it.',
     sub: 'Quoting and invoicing for UK trades, where your clients have a reputation to protect. Price it on site, and they approve it from their own account.',
   },
   // C: "Getting paid"
   c: {
-    line1: 'Quote it. Get it approved.',
-    line2: 'Get paid.',
+    lines: ['Quote it.', 'Get it approved.'],
+    amber: 'Get paid.',
     sub: 'Quoting and invoicing for UK trades. Reminders go out in your business name, and your client gets reviewed too.',
   },
 } as const
@@ -77,9 +77,10 @@ export default function EarlyAccessPage({ searchParams }: { searchParams: { from
             <p className="mb-3 inline-block rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-brand-amber">
               Opening soon. Your 30 days free start the day we open.
             </p>
-            <h1 className="text-balance text-[2.35rem] font-extrabold leading-[1.05] tracking-tight sm:text-[3.4rem]">
-              {copy.line1}
-              <span className="block text-brand-amber">{copy.line2}</span>
+            {/* Each line set on purpose so the advert's headline never breaks mid phrase */}
+            <h1 className="text-[2.35rem] font-extrabold leading-[1.05] tracking-tight sm:text-[3.4rem]">
+              {copy.lines.map(l => <span key={l} className="block">{l}</span>)}
+              <span className="block text-brand-amber">{copy.amber}</span>
             </h1>
             <p className="mt-4 text-lg leading-snug text-white/75">{copy.sub}</p>
             <ul className="mt-6 hidden space-y-3 lg:block">
