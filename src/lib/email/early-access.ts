@@ -22,8 +22,8 @@ export function earlyAccessConfirmation(): EmailContent {
     closing: [
       "It's £19.99 a month after a 30 day free trial, with no card needed to start. Your clients never pay a penny.",
       "Know another trade who'd want this? Forward them this email.",
-      "Any questions, just reply. It comes straight to me.",
-      "Adam, WorkedWith",
+      "Any questions, just reply.",
+      "The WorkedWith team",
     ],
     button: { label: 'See how it works', url: `${APP_URL}/for-trades` },
     small: [

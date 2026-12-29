@@ -160,7 +160,7 @@ export function launchDayNote(p: { name: string | null; founding: boolean }): Ou
         : 'It\'s free for 30 days, no card needed, then £19.99 a month.',
       `Sign up: ${TRADE_LINKS.joinTrade}`,
     ],
-    signature: ['Adam', 'WorkedWith'],
+    signature: ['The WorkedWith team'],
     smallPrint: `You're getting this because you joined the early access list at workedwith.co.uk. Reply "remove" and we'll take you off the list.${company ? ` ${company}` : ''} [Privacy policy](https://workedwith.co.uk/privacy)`,
   }
 }
