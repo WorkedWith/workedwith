@@ -5,9 +5,20 @@ import { EarlyAccessForm } from './early-access-form'
 export const metadata: Metadata = {
   title: 'Get early access | WorkedWith',
   description: 'Quote, get paid and stop chasing. WorkedWith opens soon for UK trades. Join the list and get in first.',
+  // A page's own share settings replace the site ones, so the picture and the rest are repeated here
   openGraph: {
     title: 'Get early access to WorkedWith',
     description: 'Quote, get paid and stop chasing. WorkedWith opens soon for UK trades. Join the list and get in first.',
+    siteName: 'WorkedWith',
+    type: 'website',
+    locale: 'en_GB',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'WorkedWith: every job agreed, every job paid' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Get early access to WorkedWith',
+    description: 'Quote, get paid and stop chasing. WorkedWith opens soon for UK trades. Join the list and get in first.',
+    images: ['/opengraph-image'],
   },
 }
 
@@ -30,10 +41,10 @@ export default function EarlyAccessPage({ searchParams }: { searchParams: { from
         </div>
       </header>
       <main className="px-5 pb-14 pt-6 sm:px-6 sm:pt-12">
-        <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-16">
+        <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-center lg:gap-16">
           <div className="text-white">
             <h1 className="text-[2.6rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl">
-              Quote it. Get paid.
+              <span className="sm:whitespace-nowrap">Quote it. Get paid.</span>
               <span className="block text-brand-amber">Stop chasing.</span>
             </h1>
             <p className="mt-4 text-lg leading-snug text-white/75">
