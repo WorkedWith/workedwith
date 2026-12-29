@@ -47,9 +47,6 @@ export default function EarlyAccessPage({ searchParams }: { searchParams: { from
       <main className="px-5 pb-14 pt-6 sm:px-6 sm:pt-12">
         <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1.25fr_1fr] lg:items-center lg:gap-16">
           <div className="text-white">
-            <p className="mb-3 inline-block rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-brand-amber">
-              Opening soon. Your 30 days free start the day we open.
-            </p>
             <h1 className="text-[2.35rem] font-extrabold leading-[1.05] tracking-tight sm:text-[3.4rem]">
               <span className="block">Every job agreed.</span>
               <span className="block text-brand-amber">Every job paid.</span>
