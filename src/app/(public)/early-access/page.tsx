@@ -87,6 +87,8 @@ export default function EarlyAccessPage({ searchParams }: { searchParams: { from
           30 days free, no card needed, then £19.99 a month. Always free for your clients.
         </p>
       </main>
+      {/* Thin line so the page and the footer, both navy, read as separate */}
+      <div className="border-t border-white/20" />
       <MarketingFooter />
     </div>
   )
