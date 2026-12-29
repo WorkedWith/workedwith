@@ -72,9 +72,9 @@ export function EarlyAccessForm({ source }: { source?: string }) {
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="meta_event_id" value={eventId} />
-      <div className="mb-6">
-        <h2 className="text-xl font-bold text-brand-navy">Join the early access list</h2>
-        <p className="mt-1 text-sm text-gray-500">Takes 20 seconds. We&apos;ll email you the day we open.</p>
+      <div className="mb-2">
+        <h2 className="text-xl font-bold text-brand-navy">Get in first</h2>
+        <p className="mt-0.5 text-sm text-gray-500">Takes 20 seconds. We&apos;ll email you the day we open.</p>
       </div>
       <input type="hidden" name="source" value={source ?? ''} />
       <div>
