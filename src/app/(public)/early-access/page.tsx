@@ -40,7 +40,7 @@ const VERSIONS = {
   b: {
     lines: ['Every extra', 'approved'],
     amber: 'before you do it.',
-    sub: 'Quoting and invoicing for UK trades, where your clients have a reputation to protect. Price it on site, and they approve it from their own account.',
+    sub: 'Quoting and invoicing for UK trades. Clients approve every extra from their own account, and get reviewed too.',
   },
   // C: "Getting paid"
   c: {
