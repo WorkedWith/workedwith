@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { MarketingFooter } from '@/components/marketing/site/marketing-footer'
 import { EarlyAccessForm } from './early-access-form'
 import { AppPreview } from './app-preview'
+import { JoinButton } from './join-button'
 
 const SHARE_DESCRIPTION = 'Quoting and invoicing for UK trades, where your clients have a reputation to protect too. Opening soon: join the list and get in first.'
 
@@ -37,26 +38,26 @@ export default function EarlyAccessPage({ searchParams }: { searchParams: { from
   const source = searchParams.from?.slice(0, 60)
   return (
     <div className="min-h-screen bg-brand-navy">
-      <header className="px-5 pt-5 sm:px-6">
+      <header className="px-5 pt-4 sm:px-6 sm:pt-5">
         <div className="mx-auto max-w-5xl">
           <a href="/" className="text-xl font-bold tracking-tight text-white">
             Worked<span className="text-brand-amber">With</span>
           </a>
         </div>
       </header>
-      <main className="px-5 pb-14 pt-6 sm:px-6 sm:pt-12">
-        <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1.25fr_1fr] lg:items-center lg:gap-16">
+      <main className="px-5 pb-14 pt-4 sm:px-6 sm:pt-12">
+        <div className="mx-auto grid max-w-5xl gap-5 lg:grid-cols-[1.25fr_1fr] lg:items-center lg:gap-16">
           <div className="text-white">
             <h1 className="text-[2.35rem] font-extrabold leading-[1.05] tracking-tight sm:text-[3.4rem]">
               <span className="block">Every job agreed.</span>
               <span className="block text-brand-amber">Every job paid.</span>
             </h1>
-            <p className="mt-4 text-lg leading-snug text-white/75">Quoting and invoicing for UK trades, where your clients build a reputation too.</p>
+            <p className="mt-3 text-lg leading-snug text-white/75">Quoting and invoicing for UK trades, where your clients build a reputation too.</p>
             <ul className="mt-6 hidden space-y-3 lg:block">
               {TICKS.map(t => <Tick key={t} text={t} />)}
             </ul>
           </div>
-          <div className="rounded-2xl bg-white p-5 shadow-xl sm:p-8">
+          <div id="join" className="scroll-mt-4 rounded-2xl bg-white p-5 shadow-xl sm:p-8">
             <EarlyAccessForm source={source} />
           </div>
           <ul className="space-y-3 text-white lg:hidden">
@@ -69,7 +70,7 @@ export default function EarlyAccessPage({ searchParams }: { searchParams: { from
             <h2 className="text-2xl font-bold sm:text-3xl">Both sides on record</h2>
             <p className="mt-3 leading-relaxed text-white/70">
               Your client accepts the quote and every extra in their own account, so nothing is agreed on a nod.
-              When the job&apos;s paid, you review each other. Neither review shows until you&apos;ve both submitted, so it&apos;s fair both ways.
+              When the job&apos;s done, you review each other. Reviews stay hidden until you&apos;ve both submitted, or the review window closes, so neither side can retaliate.
             </p>
             <p className="mt-3 leading-relaxed text-white/70">
               Every job adds to the client&apos;s record, so the next trade can see how they pay before quoting.
@@ -78,7 +79,11 @@ export default function EarlyAccessPage({ searchParams }: { searchParams: { from
           <AppPreview />
         </section>
 
-        <p className="mx-auto mt-12 max-w-5xl text-sm text-white/55">
+        <div className="mx-auto mt-12 max-w-5xl">
+          <JoinButton />
+        </div>
+
+        <p className="mx-auto mt-6 max-w-5xl text-sm text-white/55">
           30 days free, no card needed, then £19.99 a month. Always free for your clients.
         </p>
       </main>
