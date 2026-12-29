@@ -51,10 +51,10 @@ export default function EarlyAccessPage({ searchParams }: { searchParams: { from
               Opening soon. Your 30 days free start the day we open.
             </p>
             <h1 className="text-[2.35rem] font-extrabold leading-[1.05] tracking-tight sm:text-[3.4rem]">
-              <span className="block">Your clients have</span>
-              <span className="block text-brand-amber">a reputation too.</span>
+              <span className="block">Every job agreed.</span>
+              <span className="block text-brand-amber">Every job paid.</span>
             </h1>
-            <p className="mt-4 text-lg leading-snug text-white/75">Quoting and invoicing for UK trades. Quote it, get it approved, get paid, and review every client after the job.</p>
+            <p className="mt-4 text-lg leading-snug text-white/75">Quoting and invoicing for UK trades, where your clients build a reputation too.</p>
             <ul className="mt-6 hidden space-y-3 lg:block">
               {TICKS.map(t => <Tick key={t} text={t} />)}
             </ul>
