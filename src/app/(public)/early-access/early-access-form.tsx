@@ -70,9 +70,9 @@ export function EarlyAccessForm({ source }: { source?: string }) {
     )
   }
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} className="space-y-3.5">
       <input type="hidden" name="meta_event_id" value={eventId} />
-      <div className="mb-2">
+      <div className="mb-1">
         <h2 className="text-xl font-bold text-brand-navy">Get in first</h2>
         <p className="mt-0.5 text-sm text-gray-500">We open soon. Takes 20 seconds.</p>
       </div>
