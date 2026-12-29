@@ -1,14 +1,17 @@
 import type { Metadata } from 'next'
 import { MarketingFooter } from '@/components/marketing/site/marketing-footer'
 import { EarlyAccessForm } from './early-access-form'
+import { AppPreview } from './app-preview'
+
+const SHARE_DESCRIPTION = 'Quoting and invoicing for UK trades, where your clients have a reputation to protect too. Opening soon: join the list and get in first.'
 
 export const metadata: Metadata = {
   title: 'Get early access | WorkedWith',
-  description: 'Quote, get paid and stop chasing. WorkedWith opens soon for UK trades. Join the list and get in first.',
+  description: SHARE_DESCRIPTION,
   // A page's own share settings replace the site ones, so the picture and the rest are repeated here
   openGraph: {
     title: 'Get early access to WorkedWith',
-    description: 'Quote, get paid and stop chasing. WorkedWith opens soon for UK trades. Join the list and get in first.',
+    description: SHARE_DESCRIPTION,
     siteName: 'WorkedWith',
     type: 'website',
     locale: 'en_GB',
@@ -17,20 +20,48 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Get early access to WorkedWith',
-    description: 'Quote, get paid and stop chasing. WorkedWith opens soon for UK trades. Join the list and get in first.',
+    description: SHARE_DESCRIPTION,
     images: ['/opengraph-image'],
   },
 }
 
+/**
+ * One version per advert, picked by ?v=a|b|c on the advert link, opening with that advert's own headline.
+ * No v (or anything else) gets version a. The version is saved with the sign up, inside source.
+ */
+const VERSIONS = {
+  // A: "That client"
+  a: {
+    line1: 'Your clients have',
+    line2: 'a reputation too.',
+    sub: 'Quoting and invoicing for UK trades. See how a client has paid other trades before you take the job.',
+  },
+  // B: "Extras approved"
+  b: {
+    line1: 'Every extra approved',
+    line2: 'before you do it.',
+    sub: 'Quoting and invoicing for UK trades, where your clients have a reputation to protect. Price it on site, and they approve it from their own account.',
+  },
+  // C: "Getting paid"
+  c: {
+    line1: 'Quote it. Get it approved.',
+    line2: 'Get paid.',
+    sub: 'Quoting and invoicing for UK trades. Reminders go out in your business name, and your client gets reviewed too.',
+  },
+} as const
+type Version = keyof typeof VERSIONS
+
 const TICKS = [
-  'Clients approve quotes and extras in writing',
-  'Paid straight to your bank, no fees',
-  'Late payments chased for you',
+  'Clients approve quotes and extras from their own account',
+  'Paid straight to your bank, with reminders sent for you',
+  'Every client gets reviewed after the job',
 ]
 
-/** Landing page for adverts: headline, form, three ticks. Nothing else to read before signing up. */
-export default function EarlyAccessPage({ searchParams }: { searchParams: { from?: string } }) {
-  const { from } = searchParams
+/** Landing page for adverts: headline, form, three ticks, then a look at the app. */
+export default function EarlyAccessPage({ searchParams }: { searchParams: { from?: string; v?: string } }) {
+  const v: Version = searchParams.v && searchParams.v in VERSIONS ? (searchParams.v as Version) : 'a'
+  const copy = VERSIONS[v]
+  const source = [searchParams.from?.slice(0, 50), searchParams.v ? v : null].filter(Boolean).join(':')
   return (
     <div className="min-h-screen bg-brand-navy">
       <header className="px-5 pt-5 sm:px-6">
@@ -41,27 +72,43 @@ export default function EarlyAccessPage({ searchParams }: { searchParams: { from
         </div>
       </header>
       <main className="px-5 pb-14 pt-6 sm:px-6 sm:pt-12">
-        <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-center lg:gap-16">
+        <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1.25fr_1fr] lg:items-center lg:gap-16">
           <div className="text-white">
-            <h1 className="text-[2.6rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl">
-              <span className="sm:whitespace-nowrap">Quote it. Get paid.</span>
-              <span className="block text-brand-amber">Stop chasing.</span>
-            </h1>
-            <p className="mt-4 text-lg leading-snug text-white/75">
-              The app for UK trades. Opening soon, and early sign ups get in first.
+            <p className="mb-3 inline-block rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-brand-amber">
+              Opening soon. Your 30 days free start the day we open.
             </p>
+            <h1 className="text-balance text-[2.35rem] font-extrabold leading-[1.05] tracking-tight sm:text-[3.4rem]">
+              {copy.line1}
+              <span className="block text-brand-amber">{copy.line2}</span>
+            </h1>
+            <p className="mt-4 text-lg leading-snug text-white/75">{copy.sub}</p>
             <ul className="mt-6 hidden space-y-3 lg:block">
               {TICKS.map(t => <Tick key={t} text={t} />)}
             </ul>
           </div>
           <div className="rounded-2xl bg-white p-5 shadow-xl sm:p-8">
-            <EarlyAccessForm source={from} />
+            <EarlyAccessForm source={source || undefined} />
           </div>
           <ul className="space-y-3 text-white lg:hidden">
             {TICKS.map(t => <Tick key={t} text={t} />)}
           </ul>
         </div>
-        <p className="mx-auto mt-8 max-w-5xl text-sm text-white/55">
+
+        <section className="mx-auto mt-14 grid max-w-5xl items-center gap-8 lg:mt-20 lg:grid-cols-2 lg:gap-16">
+          <div className="text-white">
+            <h2 className="text-2xl font-bold sm:text-3xl">Both sides on record</h2>
+            <p className="mt-3 leading-relaxed text-white/70">
+              Your client accepts the quote and every extra in their own account, so nothing is agreed on a nod.
+              When the job&apos;s paid, you review each other. Neither review shows until you&apos;ve both submitted, so it&apos;s fair both ways.
+            </p>
+            <p className="mt-3 leading-relaxed text-white/70">
+              Every job adds to the client&apos;s record, so the next trade can see how they pay before quoting.
+            </p>
+          </div>
+          <AppPreview />
+        </section>
+
+        <p className="mx-auto mt-12 max-w-5xl text-sm text-white/55">
           30 days free, no card needed, then £19.99 a month. Always free for your clients.
         </p>
       </main>
