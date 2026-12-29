@@ -73,7 +73,7 @@ const REQ = { clientName: 'Priya Shah', clientMobile: '07700 900123', clientEmai
 
 /** The trade journey, in the order a trade receives them. */
 export const EMAIL_SAMPLES_JOURNEY: EmailSample[] = [
-  { id: 'T1', group: 'Trade journey', label: 'Joined early access (straight away)', to: 'Early access sign up', content: earlyAccessConfirmation('Sam Hughes') },
+  { id: 'T1', group: 'Trade journey', label: 'Joined early access (straight away)', to: 'Early access sign up', content: earlyAccessConfirmation() },
   { id: 'R1', group: 'Quote requests', label: 'New request (to the trade)', to: 'WorkedWith trade', content: qr.quoteRequestTradeEmail({ ...REQ, requestId: '00000000-0000-0000-0000-000000000000' }) },
   { id: 'R2', group: 'Quote requests', label: 'New request (unclaimed listing)', to: 'Seeded business email', content: qr.quoteRequestSeededEmail({ ...REQ, businessName: 'Hale Electrical Ltd', claimUrl: `${APP_URL}/claim/example` }) },
   { id: 'R3', group: 'Quote requests', label: 'Request sent (to the client)', to: 'Client who asked', content: qr.quoteRequestClientEmail({ clientName: 'Priya Shah', businessName: 'Hale Electrical Ltd', description: REQ.description }) },
